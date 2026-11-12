@@ -16,6 +16,7 @@ from emails import outlook_vivo
 from rede import rede_local
 from painel import saude
 from sistema import armazem
+from central import cota_google
 from painel.estado_correio import _kw_ligacao
 from sistema.log_util import configurar_logging
 from central.sheets import STATUS_ROTULO_A1, nome_intervalo
@@ -327,7 +328,8 @@ class EnvioMixin:
                 avisos.append(f"{nome}: {diferente[2:]}")
         return {"avisos": avisos, "conferidas": conferidas, "pedido": sol.get("nome", "")}
 
-    FILA_STATUS_SEGUNDOS = 3.0   # quanto tempo a leitura da fila de envios (Google) vale para quem pergunta o status
+    FILA_STATUS_SEGUNDOS = 20.0   # quanto tempo a leitura da fila de envios (Google) vale para quem pergunta o status
+    VAGAS_PARA_A_VOLTA = 2        # leituras do minuto que o status NUNCA toma da volta do Painel (a cota é só 6/min)
 
     def _fila_para_status(self):
         """A fila de envios para responder "e o meu envio?" (09/11/2026, fluidez). Antes CADA consulta da tela ia ao Google
@@ -342,6 +344,12 @@ class EnvioMixin:
         if not self._lendo_fila_status.acquire(blocking=False):
             return guardada[1] if guardada else None
         try:
+            # 12/11/2026: a tela pergunta a cada 2 s e a cota do Painel é de 6 leituras/min. Com leitura própria a cada
+            # pergunta, o envio ficava "carregando" 40 s+ (240 esperas na cota) e a volta de 15 s do Painel travava.
+            # Sem vaga sobrando, o status sai da fila que a volta já leu (no máximo 15 s velha), sem esperar.
+            c = cota_google.atual().consumo()
+            if c["leituras"] >= c["limite_leituras"] - self.VAGAS_PARA_A_VOLTA:
+                return None
             lida = self.backend.ler_abas(self.central, [envio_nf.ABA_FILA])[0].get(envio_nf.ABA_FILA, [[]])
             fresca = envio_nf.dobrar_fila(lida)
             self._fila_status = (time.monotonic(), fresca)
@@ -356,4 +364,7 @@ class EnvioMixin:
         local = self.envio_nf.locais.get(id_envio)
         if local and local["estado"] != "enviando":
             return local
+        da_volta = self.envio_nf.situacao(id_envio)   # a fila que a volta de 15 s do Painel já leu: de graça
+        if da_volta["estado"] in ("enviado", "falhou"):
+            return da_volta
         return self.envio_nf.situacao(id_envio, self._fila_para_status())

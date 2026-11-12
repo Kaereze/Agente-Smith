@@ -9,6 +9,13 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicada] — 2026-11-12 (envio de e-mail "carregando pra sempre")
+
+### Corrigido
+- O aviso de envio ficava rodando sem fim e o Painel inteiro travava durante o envio: a tela perguntava "e o meu envio?"
+  a cada 2 s e cada pergunta esperava vaga na cota do Google (6 leituras/min no Painel; 240 esperas medidas). Agora o status
+  usa a fila que a volta de 15 s já leu, só lê o Google a cada 20 s e nunca toma as 2 últimas vagas do minuto da volta.
+
 ## [2026.11.12.1] — 2026-11-12 (NF amarela: "possível NF")
 
 Regra do João: a NF só fica verde com CPF/CNPJ **e** check-in **e** check-out iguais aos do pedido. O resto é amarela, para a pessoa conferir e enviar a NF ou excluir o e-mail.

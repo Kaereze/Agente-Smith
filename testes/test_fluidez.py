@@ -1,3 +1,4 @@
+import pytest
 """Fluidez do Painel (09/11/2026): o que a tela pede o tempo todo precisa responder rápido e sem refazer trabalho à toa."""
 import copy
 import hashlib
@@ -83,13 +84,36 @@ class _Backend:
         return {envio_nf.ABA_FILA: [envio_nf.CAB_FILA]}, {}
 
 
+@pytest.fixture(autouse=True)
+def _cota_com_folga(monkeypatch):   # a cota real do processo de testes já pode estar gasta por outros testes
+    from central import cota_google
+    monkeypatch.setattr(cota_google, "atual", lambda: types.SimpleNamespace(consumo=lambda: {"leituras": 0, "limite_leituras": 6}))
+
+
 def _estado_de_mentira(backend):
     classe = next(c for c in vars(estado_envio).values() if isinstance(c, type) and hasattr(c, "situacao_envio"))
     e = types.SimpleNamespace(backend=backend, central="planilha", _fila_status=None, _lendo_fila_status=threading.Lock(),
-                              FILA_STATUS_SEGUNDOS=3.0, envio_nf=types.SimpleNamespace(locais={}, fila={"x": 1}, situacao=lambda i, f: {"estado": "aguardando", "fila": f}))
+                              FILA_STATUS_SEGUNDOS=3.0, VAGAS_PARA_A_VOLTA=2, envio_nf=types.SimpleNamespace(locais={}, fila={"x": 1}, situacao=lambda i, f=None: {"estado": "aguardando", "fila": f}))
     e._fila_para_status = types.MethodType(classe._fila_para_status, e)
     e.situacao_envio = types.MethodType(classe.situacao_envio, e)
     return e
+
+
+def test_status_sem_vaga_na_cota_nao_le_o_google_nem_espera(monkeypatch):
+    """12/11/2026: o envio ficava "carregando" porque cada pergunta da tela esperava vaga na cota de 6 leituras/min."""
+    from central import cota_google
+    monkeypatch.setattr(cota_google, "atual", lambda: types.SimpleNamespace(consumo=lambda: {"leituras": 5, "limite_leituras": 6}))
+    b = _Backend()
+    e = _estado_de_mentira(b)
+    r = e.situacao_envio("ENV-1")
+    assert b.leituras == 0 and r["fila"] is None   # sai da fila que a volta do Painel já leu
+
+
+def test_status_ja_resolvido_na_volta_nao_vai_ao_google():
+    b = _Backend()
+    e = _estado_de_mentira(b)
+    e.envio_nf.situacao = lambda i, f=None: {"estado": "enviado", "pc": "X"}
+    assert e.situacao_envio("ENV-1")["estado"] == "enviado" and b.leituras == 0
 
 
 def test_consultas_seguidas_do_status_leem_o_google_uma_vez_so():
