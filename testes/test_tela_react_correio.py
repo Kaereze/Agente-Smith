@@ -169,3 +169,25 @@ def test_menu_do_operador_tema_e_ajuda(pagina):
 
 def test_a_janela_do_app_sabe_que_a_tela_esta_viva(pagina):
     assert pagina.evaluate("window.__telaInteira === true && typeof window.__painelVivo === 'function' && window.__painelVivo() < 60000")
+
+
+def test_agentes_do_smith_em_react_mapa_detalhe_e_lista(pagina):
+    """27/11/2026: a aba Agentes do Smith é React (não é mais a página antiga num quadro). O mapa vem do servidor, a lista
+    mostra os agentes que rodam sozinhos e escolher um abre o detalhe com o estado de cada PC."""
+    pagina.goto(pagina.url.split("#")[0] + "#agentes")
+    pagina.wait_for_selector(".ag-no", timeout=15000)
+    assert pagina.locator("iframe").count() == 0
+    assert pagina.locator(".ag-no").count() >= 170 and pagina.locator(".ag-item").count() >= 19
+    assert pagina.locator(".ag-chip[aria-pressed='true']").inner_text() == "Produção"            # abre no caminho da produção
+    pagina.locator(".ag-item").first.click()
+    pagina.wait_for_selector(".ag-painel")
+    assert "AGORA" in pagina.locator(".ag-painel").inner_text().upper()
+    assert pagina.locator(".ag-no.sel").count() == 1
+    pagina.keyboard.press("Escape")
+    pagina.wait_for_selector(".ag-painel", state="detached")
+    pagina.locator(".ag-chip:has-text('Pedido')").click()
+    assert pagina.locator(".ag-chip[aria-pressed='true']").inner_text() == "Pedido"
+    assert pagina.locator(".ag-lig.quente").count() > 0 and pagina.locator(".ag-lig.apagada").count() > 0
+    pagina.locator(".ag-no[data-id='main']").focus()
+    pagina.keyboard.press("Enter")                                                               # também pelo teclado
+    pagina.wait_for_selector(".ag-painel:has-text('Entrega para')")

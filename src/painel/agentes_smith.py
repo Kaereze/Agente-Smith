@@ -7,7 +7,7 @@ de inventar um estado. Só LÊ: não grava nada, não pede nada a nenhum PC.
 
 Estados: "ok" | "atencao" | "parado" | "desligado". Resposta de estado(): {"atualizado", "pcs_total", "pcs_ligados",
 "agentes": {id_do_agente: [{"pc": agente, "est": estado, "texto": frase}]}}. Os ids são os blocos do mapa
-(app_ui/agentes/mapa.html), que são os nomes dos módulos de src/.
+(app_ui/agentes/mapa.json, desenhados pela aba em React app_react/src/telas/agentes/), que são os nomes dos módulos de src/.
 """
 import datetime
 

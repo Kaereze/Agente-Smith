@@ -813,16 +813,18 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                 self.send_header("Content-Length", str(len(corpo)))
                 self.end_headers()
                 return self.wfile.write(corpo)
-            if url.path in ("/agentes/mapa", "/api/agentes", "/api/desempenho"):   # aba Agentes do Smith (28/10/2026): só o administrador, no PC dele
+            if url.path in ("/api/agentes/mapa", "/api/agentes", "/api/desempenho"):   # aba Agentes do Smith (28/10/2026): só o administrador, no PC dele
                 if not e_admin_aqui(estado.cfg, nome_do_agente(), liberado()):
                     return self._json({"erro": "Só o administrador vê esta aba, no PC dele."}, 403)
                 if url.path == "/api/agentes":
                     return self._json(agentes_smith.estado(estado.pcs()))
                 if url.path == "/api/desempenho":   # quanto cada etapa do servidor demora (desempenho.py); só nomes e milissegundos
                     return self._json({"servidor": desempenho.MEDIDOR.resumo(), "versao": estado.versao})
-                corpo, gz = comprimir_se_vale((PASTA_UI / "agentes" / "mapa.html").read_bytes(), self.headers.get("Accept-Encoding"))
+                # os blocos e ligações do mapa (27/11/2026: a aba é React, telas/agentes/; os dados ficam fora do pacote da tela,
+                # que vai para todos os PCs, e só saem daqui para o administrador)
+                corpo, gz = comprimir_se_vale((PASTA_UI / "agentes" / "mapa.json").read_bytes(), self.headers.get("Accept-Encoding"))
                 self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Type", "application/json; charset=utf-8")
                 if gz:
                     self.send_header("Content-Encoding", "gzip")
                     self.send_header("Vary", "Accept-Encoding")

@@ -2,7 +2,11 @@
 import datetime
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
+
+import pytest
 
 from painel import agentes_smith
 import app_servidor
@@ -86,32 +90,55 @@ def test_agente_sem_sinal_real_nao_aparece_na_resposta():
 
 def test_rota_so_do_administrador_e_arquivo_fora_da_lista_publica():
     fonte = fonte_servidor(RAIZ)
-    trecho = fonte[fonte.index('if url.path in ("/agentes/mapa", "/api/agentes", "/api/desempenho")'):]
+    trecho = fonte[fonte.index('if url.path in ("/api/agentes/mapa", "/api/agentes", "/api/desempenho")'):]
     trecho = trecho[:trecho.index("estatico = ESTATICOS.get(url.path)")]
     assert "e_admin_aqui(estado.cfg, nome_do_agente(), liberado())" in trecho and "403" in trecho
-    assert trecho.index("e_admin_aqui") < trecho.index("agentes_smith.estado") < trecho.index("mapa.html")   # nada é lido antes de checar
+    assert trecho.index("e_admin_aqui") < trecho.index("agentes_smith.estado") < trecho.index("mapa.json")   # nada é lido antes de checar
     assert not [c for c in app_servidor.ESTATICOS if c.startswith("/agentes")]                                # o mapa não sai pela lista pública
 
 
-def _blocos_do_mapa():
-    html = (RAIZ / "app_ui" / "agentes" / "mapa.html").read_text(encoding="utf-8")
-    return html, {n["id"] for n in json.loads(re.search(r"var N = (\[.*\]);", html).group(1))}
+MAPA = RAIZ / "app_ui" / "agentes" / "mapa.json"
+TELA_AGENTES = RAIZ / "app_react" / "src" / "telas" / "agentes"
+
+
+def _mapa():
+    return json.loads(MAPA.read_text(encoding="utf-8"))
 
 
 def test_mapa_tem_todos_os_modulos_de_src():
-    """O mapa precisa conter tudo (pedido do João, 28/10/2026). Módulo novo em src/? Acrescente o bloco em `var N` e as ligações
-    em `var E` de app_ui/agentes/mapa.html (e no Mapa do sistema.drawio): Segundo Cérebro/3 Mapa do projeto/Mapa visual do sistema.md."""
-    _, blocos = _blocos_do_mapa()
+    """O mapa precisa conter tudo (pedido do João, 28/10/2026). Módulo novo em src/? Acrescente o bloco em "N" e as ligações
+    em "E" de app_ui/agentes/mapa.json (e no Mapa do sistema.drawio): Segundo Cérebro/3 Mapa do projeto/Mapa visual do sistema.md."""
+    blocos = {n["id"] for n in _mapa()["N"]}
     faltando = [m for m in modulos(RAIZ) if m not in blocos]
     assert not faltando, f"módulo(s) de src/ fora do mapa de Agentes do Smith: {faltando}"
 
 
-def test_mapa_lista_so_agentes_que_existem_e_nao_chama_a_internet():
-    html, blocos = _blocos_do_mapa()
-    ids = re.findall(r'\["([a-z_]+)", "[^"]+", "[^"]+", "(?:João|4 PCs)"\]', html)
-    assert len(ids) >= 19 and not [i for i in ids if i not in blocos]
-    assert "/api/agentes" in html
-    assert not re.search(r"""(?:src|href)=["']https?://|fetch\(["']https?://|@import""", html)     # sem fonte nem script de fora
+def test_mapa_coerente_e_agentes_que_existem():
+    m = _mapa()
+    blocos = {n["id"] for n in m["N"]}
+    assert not [e for e in m["E"] if e[0] not in blocos or e[1] not in blocos]                    # toda ligação liga dois blocos
+    assert not [f for f in m["FR"] for i in f["m"] if i not in blocos]                           # todo quadro tem blocos de verdade
+    caminhos = {f["id"] for f in m["FLOWS"]}
+    assert not [e for e in m["E"] if e[2] not in caminhos]
+    ids = [a[0] for a in m["AG"]]
+    assert len(ids) >= 19 and not [i for i in ids if i not in blocos] and all(a[3] in ("João", "4 PCs") for a in m["AG"])
+
+
+def test_mapa_fala_da_tela_de_hoje():
+    """27/11/2026: a tela é React (app_react). Nenhum bloco aponta para os arquivos da tela antiga, que saíram."""
+    texto = MAPA.read_text(encoding="utf-8")
+    assert not re.search(r"app_ui/(?:[a-z_]+\.js|index\.html|pecas/|fontes/)|Nada de React|agentes/mapa\.html", texto)
+
+
+def test_tela_dos_agentes_le_o_mapa_do_servidor_e_nao_chama_a_internet():
+    """Os blocos do mapa não entram no pacote da tela (que vai para todos os PCs): a aba pede ao servidor, que só entrega ao administrador."""
+    fontes = "".join(p.read_text(encoding="utf-8") for p in [*TELA_AGENTES.glob("*.js*"), RAIZ / "app_react" / "src" / "telas" / "Agentes.jsx"])
+    assert "/api/agentes/mapa" in fontes and "/api/agentes" in fontes
+    assert not re.search(r"import[^;]*mapa\.json", fontes)                                              # nada importado direto
+    assert not re.search(r"https?://", fontes.replace("http://www.w3.org/2000/svg", ""))
+    montada = "".join(p.read_text(encoding="utf-8", errors="replace") for p in (RAIZ / "app_ui" / "v2" / "assets").glob("*.js"))
+    if montada:
+        assert "Hóspede pede a nota" not in montada                                                # o texto dos blocos fica fora do pacote
 
 
 def test_pc_so_painel_sem_outlook_nao_vira_atencao_no_guardiao():
@@ -123,3 +150,32 @@ def test_pc_so_painel_sem_outlook_nao_vira_atencao_no_guardiao():
         assert _est(res, id_agente, "Afonso")["est"] == "ok", id_agente                 # o resto do PC dele segue sendo conferido
     ruim = agentes_smith.estado([_pc("Cristian", outlook="aberto sem janela")], AGORA)  # PC com Outlook de verdade continua avisando
     assert _est(ruim, "outlook_vivo", "Cristian")["est"] == "atencao"
+
+
+def _node_estado(expr):
+    if not shutil.which("node"):
+        pytest.skip("Node não instalado")
+    url = (TELA_AGENTES / "estado.js").as_uri()
+    codigo = f"import * as e from '{url}';\nconsole.log(JSON.stringify(((e) => {expr})(e)));"
+    saida = subprocess.run(["node", "--input-type=module", "-e", codigo], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert saida.returncode == 0, saida.stderr
+    return json.loads(saida.stdout)
+
+
+def test_tela_sem_sinal_nunca_vira_estado_inventado():
+    ag = '[["conferente", "Conferente", "a cada 1 a 2 min", "4 PCs"], ["faxina", "Faxina diária", "1 vez por dia", "João"]]'
+    r = _node_estado(f"e.montarAgentes({ag}, {{agentes: {{conferente: [{{pc: 'Clara', est: 'ok', texto: 'ok'}}, "
+                     f"{{pc: 'Bernardo', est: 'desligado', texto: 'PC sem sinal.'}}]}}}})")
+    assert r["faxina"]["pcs"] == [{"pc": "João", "est": "semdado", "texto": "O Painel ainda não recebe sinal ao vivo deste agente."}]
+    g = _node_estado(f"e.agregado(e.montarAgentes({ag}, {{agentes: {{conferente: [{{pc: 'Clara', est: 'ok', texto: 'ok'}}, "
+                     f"{{pc: 'Bernardo', est: 'desligado', texto: 'x'}}]}}}}).conferente)")
+    assert g == {"est": "ok", "resumo": "Em dia em 1 de 2 PCs (Bernardo desligado). a cada 1 a 2 min."}
+
+
+def test_tela_frase_de_cima_conta_o_que_pede_atencao():
+    ag = '[["conferente", "Conferente", "x", "4 PCs"], ["saude", "Saúde", "x", "4 PCs"], ["faxina", "Faxina", "x", "João"]]'
+    dados = "{pcs_ligados: 3, pcs_total: 4, agentes: {conferente: [{pc: 'Clara', est: 'parado', texto: 'parou'}], saude: [{pc: 'Clara', est: 'atencao', texto: 'lento'}]}}"
+    assert _node_estado(f"e.fraseResumo(e.montarAgentes({ag}, {dados}), {dados}, false)") == \
+        "1 está parado e 1 pede atenção. 1 ainda sem sinal ao vivo. 3 de 4 PCs ligados."
+    assert _node_estado(f"e.ordenados(e.montarAgentes({ag}, {dados})).map((a) => a.id)") == ["conferente", "saude", "faxina"]
+    assert _node_estado("e.fraseResumo({}, null, true)") == "Não consegui ler o estado dos PCs agora."

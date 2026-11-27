@@ -22,7 +22,7 @@ A tela antiga (`app_ui/*.js`, `index.html`, `estilo.css`, `pecas/`) foi **apagad
 | Robô (ligar/pausar, avisos com "Como resolver"), Monitoramento (Atualizar PC, cadastro de hotéis), Visão geral, Gerência | `telas/` |
 | Tempos e limites do `ajustes.json` na tela | `ajustes.js` → `aj("grupo.nome", padrão)` (padrão igual ao de `src/sistema/ajustes_tabela.py`; `test_ajustes.py` confere) |
 | Testes de tela | `testes/test_tela_react.py` (servidor), `testes/test_tela_react_correio.py` (navegador, Playwright) |
-| O que o servidor entrega | `src/app_servidor.py`: `PAGINAS_DA_TELA`, `arquivo_da_tela_nova`, `_marca_pagina` (da pasta `v2`), `/ajustes.js`, `/assinaturas/`, `/agentes/mapa` |
+| O que o servidor entrega | `src/app_servidor.py`: `PAGINAS_DA_TELA`, `arquivo_da_tela_nova`, `_marca_pagina` (da pasta `v2`), `/ajustes.js`, `/assinaturas/`, `/api/agentes/mapa` (os dados do mapa, só para o administrador) |
 
 ## Telas do Painel
 | Quero mexer em… | Tela (front) | Dados (servidor) |
@@ -128,15 +128,15 @@ A tela antiga (`app_ui/*.js`, `index.html`, `estilo.css`, `pecas/`) foi **apagad
 ## Aba Agentes do Smith (só administrador)
 | Quero mexer em… | Onde |
 |---|---|
-| Os **blocos e as ligações** do mapa, os caminhos e os quadros | `app_ui/agentes/mapa.html`: `var N` (blocos), `var E` (ligações), `var FR` (quadros), `var PROD` (caminho de produção). Espelho editável: `3 Mapa do projeto/Mapa do sistema.drawio` |
-| **Quais agentes** aparecem na lista e como se chamam | `var AG` no script do `mapa.html` (o id é o nome do módulo em `src/`) |
+| Os **blocos e as ligações** do mapa, os caminhos e os quadros | `app_ui/agentes/mapa.json`: `N` (blocos), `E` (ligações), `FR` (quadros), `PROD` (caminho de produção), `FLOWS` (caminhos), `NOTAS`. O desenho da aba (React) fica em `app_react/src/telas/agentes/`. Espelho editável: `3 Mapa do projeto/Mapa do sistema.drawio` |
+| **Quais agentes** aparecem na lista e como se chamam | `AG` em `app_ui/agentes/mapa.json` (o id é o nome do módulo em `src/`); as frases e cores do estado em `app_react/src/telas/agentes/estado.js` |
 | O **estado ao vivo** (o que conta como ok, atenção, parado) | `src/painel/agentes_smith.py` → `estado` (limites: `COPIA_ATENCAO_MIN`, `COPIA_PARADA_MIN`) |
 | **Qual arquivo da tela (08/11)** | lista e busca de e-mail → `correio_lista.js`; abrir e-mail, texto, anexo → `correio_leitura.js`; faixa e Enviar/Receber → `correio_faixa.js`; ficha e formulário → `correio_ficha.js`; ações e pastas → `correio_acoes.js`. Resumo e Visão geral → `painel_visao.js`; janela Enviar NF → `painel_enviar_nf.js`; Máquinas → `painel_maquinas.js`; relatórios → `painel_relatorios.js`. Carregar dados, prazos e busca → `telas_dados.js`; filtros, lista de pedidos, ficha → `telas_notas.js`; tema, ajuda, operador → `telas_janela.js`. Estilo → `estilo.css`. Arquivo `.js` novo: crie em `app_ui/` e ponha o `<script>` no `index.html` (o servidor entrega sozinho) |
 | **Dado novo em `estado/` (08/11)** | declare em `src/sistema/armazem.py` (para que serve, se tem dado de hóspede, quanto tempo fica) e use `armazem.caminho("arquivo")`; depois rode `python ferramentas/mapa_dos_dados.py`. Quem viu o dado: `src/privacidade/acessos.py`; pedido do titular: `ferramentas/pedido_titular.py` |
 | **Resumo do dia: cartões e gráficos (07/11)** | desenho e animação em `app_ui/pecas/resumo_dia.js` + `.css`; os números são calculados em `resumoDiaHtml()`, `app_ui/painel.js`; teste `testes/test_resumo_dia.py` |
 | **O que falta para emitir a NF (30/10)** | `app_ui/pecas/regras_nf.js` (`faltaDados`, `faltaExtras`, validação de CPF/CNPJ/CEP; teste `testes/test_regras_nf.py`); texto da mensagem em `modeloPedirFalta`, `app_ui/painel.js` |
 | **Rota nova da API (30/10)** | uma linha em `GET` ou `POST` de `src/painel/rotas_api.py` (endereço → função do `Estado`); HTTP, token e erros ficam em `criar_handler`, em `src/app_servidor.py` |
-| **Quem pode ver** | `e_admin_aqui` em `src/app_servidor.py`; as rotas `/agentes/mapa` e `/api/agentes` ficam antes dos arquivos públicos (`ESTATICOS`) |
+| **Quem pode ver** | `e_admin_aqui` em `src/app_servidor.py`; as rotas `/api/agentes/mapa` e `/api/agentes` ficam antes dos arquivos públicos (`ESTATICOS`) |
 | O botão no menu e o quadro | `app_ui/index.html` (`#nav-agentes`, `#v-agentes`, `#agentes-quadro`) e `agentesQuadro` em `app_ui/painel.js` |
 | Regras que seguram tudo | `testes/test_agentes_smith.py` (todo módulo de `src/` precisa de bloco no mapa) |
 

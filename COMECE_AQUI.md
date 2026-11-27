@@ -23,7 +23,7 @@ Se você é o Claude: leia também `CLAUDE.md` e o índice `Segundo Cérebro (Ag
 
 | Pasta | O que é | Pode mexer? |
 |---|---|---|
-| `app_ui/` | O que o servidor do Painel entrega pronto: `v2/` é **a tela montada** (gerada pelo `app_react`; não edite à mão), `assinaturas/` os selos dos e-mails, `agentes/mapa.html` o mapa dos Agentes do Smith e o ícone. A tela antiga em JavaScript saiu em 27/11/2026 | Só `assinaturas/` e o mapa |
+| `app_ui/` | O que o servidor do Painel entrega pronto: `v2/` é **a tela montada** (gerada pelo `app_react`; não edite à mão), `assinaturas/` os selos dos e-mails, `agentes/mapa.json` os blocos do mapa dos Agentes do Smith (a aba é React; o servidor só entrega ao administrador) e o ícone. A tela antiga em JavaScript saiu em 27/11/2026 | Só `assinaturas/` e o mapa |
 | `app_react/` | **A tela do Painel em React** (27/11/2026), em componentes: `src/componentes/` (botões, ícones, gráficos, janela, avisos, tela de carregamento K; ex.: um só `BotaoEnviarNF.jsx` para todas as telas), `src/moldura/` (cápsula, topo, rodapé, menu "Quem está neste PC", ajuda), `src/telas/` (Visão geral, Caixa de entrada e `correio/`, Robô, Monitoramento…), `src/dados/` (as contas e regras, só com dados reais). Montar: `cd app_react`, `npm install` (1ª vez), `npm run build` → sai em `app_ui/v2/`. Os 4 PCs não instalam nada | Sim, para mudar a tela |
 | `src/` | **O programa** (Python). Aqui ficam só os programas que os PCs abrem pelo nome (`app_servidor.py`, `conferente.py`, `sincronizar.py`...). O resto está nas pastas abaixo | Sim, com cuidado |
 | `src/painel/` | O servidor do Painel e as contas das telas | Sim |

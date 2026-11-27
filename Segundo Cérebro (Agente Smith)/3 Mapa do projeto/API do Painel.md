@@ -23,7 +23,7 @@ Tudo em `src/app_servidor.py` → `criar_handler`. `POST` exige o cabeçalho `X-
 | `/api/atividade` | Log da equipe |
 | `/api/agentes` | Aba Agentes do Smith: estado ao vivo dos agentes (só o administrador no PC principal; 403 para os outros) |
 | `/api/desempenho` | Tempo de cada etapa do servidor (média, p95, máximo); só o administrador no PC principal |
-| `/agentes/mapa` | Página do mapa da aba (HTML), com a mesma regra de acesso |
+| `/api/agentes/mapa` | Blocos, ligações e quadros do mapa da aba (JSON de `app_ui/agentes/mapa.json`), com a mesma regra de acesso. Desde 27/11/2026 (antes: a página `/agentes/mapa`) |
 | `/fontes/...` | Fontes IBM Plex (cache longo) |
 
 ## Ação (POST)
