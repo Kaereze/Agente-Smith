@@ -15,6 +15,9 @@ tags: [cerebro/regras]
 - **Nunca mexer em produção sem ele confirmar**, mesmo se pedir de passagem: Mail Analytics intocado, os 4 PCs, Outlook real, planilhas.
 - **Paleta das telas novas = a da Auditoria** (cinzas, azul, âmbar, vermelho). **Sem verde** e sem tom verde nos fundos.
 
+## Design com base nas leis de UX (30/11/2026)
+Em design, usar as Leis da UX (lawsofux.com), as heurísticas de Nielsen e a lei de Murphy, dizendo qual justifica cada mudança ([[ADR-13 Design do Painel justificado pelas Leis da UX e por Nielsen]]).
+
 ## Dados e segurança
 - **Testes, documentos, diário e exemplos usam só dados inventados**: nunca CPF, CNPJ, nome ou e-mail real de hóspede. Provou algo com dado real? Só na conversa; ao salvar, troque por inventado (ex.: CPF 111.444.777-35, "MARCOS EXEMPLO").
 - **Nunca** senha, token, chave do Google ou segredo do Mail Analytics no cofre ou no GitHub ([[Credenciais]]).

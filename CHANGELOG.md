@@ -9,6 +9,21 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.11.30] — 2026-11-30 (visibilidade do Painel; enviada ao GitHub **sem etiqueta**: os outros PCs não se atualizam sozinhos)
+
+Pedido do usuário: usar as Leis da UX, as heurísticas de Nielsen e a lei de Murphy para melhorar a visibilidade. O servidor em Python não mudou.
+
+- **Mudou:** na Visão geral, "O que precisa de atenção agora?" é o primeiro bloco, com o **número grande** na cor do assunto (o de hóspedes sem resposta em destaque; zero fica cinza).
+- **Mudou:** "Ver e-mails" e "Ver prontas" abrem a Caixa de entrada **já filtrada** (`#semresposta`, `#prontas`), com o filtro à vista e um X para tirar. Nas prontas, os pedidos sem e-mail na lista aparecem num grupo no fim.
+- **Mudou:** o rodapé diz **quantas coisas pedem atenção**; o clique lista cada motivo com o atalho para resolver. O robô aparece como "N atrasados" quando há aviso do servidor.
+- **Corrigido:** CPF, CNPJ, telefone, CEP e datas não quebram mais em duas linhas na ficha do hóspede.
+- **Corrigido:** o Robô mandava "conferir se está ligado" mesmo ligado. Rodapé, Visão geral e Robô seguem o mesmo aviso do servidor (só no horário do robô).
+- **Adicionado:** o nome de cada aba aparece na hora ao lado do ícone (mouse ou teclado).
+- **Adicionado:** **Lista compacta** em Exibir (esconde a prévia; guardada no PC).
+- **Mudou:** a ficha do hóspede não repete o "Enviar NF" na faixa; entre 900 e 1279 px, Responder e Excluir mantêm o nome; botão desativado mais legível; letra mínima de 12 px.
+- **Corrigido:** `Automacoes/liberar_rede.ps1` não pede a senha de administrador quando a rede entre os PCs já está liberada.
+- Testes: `testes/test_tela_react_visibilidade.py`.
+
 ## [2026.11.27] — 2026-11-27 (a tela do Painel toda em React, no vidro verde e creme; a tela antiga saiu)
 
 Ao atualizar, cada PC reinicia o Painel e já abre a tela nova. O motor (Outlook, planilhas, robô, servidor) não mudou.

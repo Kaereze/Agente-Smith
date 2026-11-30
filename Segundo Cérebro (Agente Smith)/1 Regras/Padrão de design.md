@@ -25,6 +25,14 @@ tags: [cerebro/regras]
 | Escrita | Cada bloco responde a uma pergunta, com a resposta em frase antes do gráfico e um "como ler"; nunca número inventado (P2) |
 | Conferência | Antes de entregar: fotos em 1920, 1440, 1100 e 390 px, claro e escuro, sem texto cortado (`foto_*` no scratchpad, Playwright) |
 
+### Acréscimos de 30/11/2026 (visibilidade)
+- **O que pede atenção vem primeiro** e o número é o que se lê primeiro (grande, na cor do assunto; zero fica cinza). Botão que promete uma lista abre a lista já filtrada.
+- **Rodapé:** "N coisas pedem atenção" abre os motivos com atalho; "Tudo funcionando" quando não há nenhum.
+- **Número que se confere e se copia** (CPF, CNPJ, telefone, CEP, data) nunca quebra de linha.
+- **Letra mínima de 12 px** (teste em `testes/test_tela_react_visibilidade.py`).
+- **Cápsula:** o nome da aba aparece ao lado do ícone com mouse ou teclado. **Exibir → Lista compacta** na Caixa de entrada.
+- Regra de base: [[ADR-13 Design do Painel justificado pelas Leis da UX e por Nielsen]].
+
 ## ~~Valendo desde 20/10/2026: Prévia 5 (Outlook escuro)~~ (trocado em 27/11/2026 pelo vidro verde e creme acima)
 > Aprovada pelo João ("Design ficou perfeito!" e "use exatamente esse design dentro do painel fiscal"). Prévia no quadro
 > "Painel Fiscal — Repaginação", página "Prévia 5". Guia de uso: [[Guia do Painel Fiscal]].

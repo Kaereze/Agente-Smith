@@ -17,7 +17,10 @@ r# Segundo Cérebro — Projeto Notas Fiscais
 4. [[Onde mexer]] → a tarefa aponta o arquivo e a função. **Só então** abrir o código.
 5. Ao terminar: [[Como entregar]] e atualizar o cofre ([[Como usar este cérebro]]).
 
-## Onde paramos (05/11/2026)
+## Onde paramos (30/11/2026)
+- **30/11:** visibilidade do Painel (Leis da UX e Nielsen) enviada ao GitHub **sem etiqueta** e aplicada só no PC onde foi feita. Falta conferir com dados reais e decidir a etiqueta para os outros PCs. Ver [[2026-11-30]].
+
+## Antes (05/11/2026)
 - **05/11:** Fase 1 do [[Plano até dezembro]] feita e enviada ao GitHub **sem etiqueta** (código único na rede entre PCs e validade de 30 s, limites de rede, `nf_achadas.json` enxuto, medição de volta lenta, cache só com tipos conhecidos, Actions fixadas, Dependabot). Ver [[2026-11-05]]. A etiqueta `2026.11.03.3` agora leva também isso: **criar só quando o João disser e sem mexer no PC do Afonso**. Mesmo dia: Fase 2 em código (conteúdo cifrado entre os PCs, `EXIGIR_CIFRA` desligado até os 4 subirem). Os 4 PCs precisam subir juntos.
 
 ## Antes (04/11/2026)
