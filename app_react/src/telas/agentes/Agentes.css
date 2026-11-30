@@ -70,7 +70,7 @@
 .ag-no.apagado { opacity: .25; }
 .ag-no-icone { flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: var(--verde-suave); color: var(--verde-texto); }
 .ag-no-texto { min-width: 0; display: grid; gap: 1px; }
-.ag-no-texto small { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--apagado); white-space: nowrap; overflow: hidden; }
+.ag-no-texto small { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--apagado); white-space: nowrap; overflow: hidden; }
 .ag-no-texto small em { font-style: normal; letter-spacing: 0; text-transform: none; padding: 0 7px; border-radius: 8px; background: var(--cinza); color: var(--texto2);
   overflow: hidden; text-overflow: ellipsis; }
 .ag-no-texto b { font-size: 14.5px; font-weight: 600; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -103,7 +103,7 @@
 .ag-painel-corpo { flex: 1; overflow: auto; padding: 4px 16px 16px; scrollbar-width: thin; }
 .ag-painel-corpo section { padding: 12px 0; border-bottom: 1px solid var(--linha); }
 .ag-painel-corpo section:last-child { border-bottom: 0; }
-.ag-painel-corpo h4 { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--verde-texto); }
+.ag-painel-corpo h4 { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--verde-texto); }
 .ag-painel-corpo p, .ag-painel-corpo li { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--texto2); }
 .ag-painel-corpo ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .ag-codigo { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; font-size: 12px !important; overflow-wrap: anywhere; }

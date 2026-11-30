@@ -22,6 +22,17 @@ function Numero({ rotulo, valor, comparacao, explica, ruim }) {
   );
 }
 
+// Uma coisa que pede atenção: o número grande na cor do assunto (zero fica calmo), o que é, e a ação ao lado
+function ItemAtencao({ n, cor, destaque, titulo, apoio, children }) {
+  return (
+    <div className={`atencao-item${destaque && n ? " destaque" : ""}`}>
+      <span className={`at-num ${n ? cor : "zero"}`}><Conta valor={n} /></span>
+      <div><b>{titulo}</b><small>{apoio}</small></div>
+      {children}
+    </div>
+  );
+}
+
 function saudacao(agora) {
   const h = agora.getHours();
   return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
@@ -52,16 +63,20 @@ export default function VisaoGeral({ r, agente, irPara, soVer }) {
         <section className="bloco vidro entra" style={{ "--i": 0 }}>
           <Pergunta assunto="Agora">O que precisa de atenção agora?</Pergunta>
           <div className="lista-atencao">
-            <div className="atencao-item"><span className="bolinha vermelha"><Icone nome="alerta" /></span>
-              <div><b>{r.semResposta} hóspedes sem resposta há mais de 2 dias</b><small>{r.maisAntigo ? `O mais antigo: ${r.maisAntigo.nome || r.maisAntigo.de}, há ${Math.floor(r.maisAntigo.dias)} dias (${r.maisAntigo.hotel}).` : "Ninguém esperando."}</small></div>
-              <Botao tipo="principal" desligado={!r.semResposta} onClick={() => irPara("semresposta")}>Ver os {r.semResposta} e-mails</Botao></div>
-            <div className="atencao-item"><span className="bolinha ambar"><Icone nome="nota" /></span>
-              <div><b>{r.prontas} NF prontas, falta só enviar</b><small>A nota existe; é só mandar o e-mail com o PDF ao hóspede.</small></div>
-              <Botao desligado={!r.prontas} onClick={() => irPara("prontas")}>Ver as {r.prontas} prontas</Botao></div>
-            <div className="atencao-item"><span className="bolinha azul"><Icone nome="robo" /></span>
-              <div><b>{r.paraHotel} pedidos ainda não foram para o hotel</b><small>{r.atrasados ? `${r.atrasados} deles esperam há mais de 2 h. Dá para mandar agora.` : "O robô manda aos hotéis a cada rodada. Dá para mandar agora."}</small></div>
+            <ItemAtencao n={r.semResposta} cor="vermelha" destaque
+              titulo={r.semResposta === 1 ? "hóspede sem resposta há mais de 2 dias" : "hóspedes sem resposta há mais de 2 dias"}
+              apoio={r.maisAntigo ? `O mais antigo: ${r.maisAntigo.nome || r.maisAntigo.de}, há ${Math.floor(r.maisAntigo.dias)} dias (${r.maisAntigo.hotel}).` : "Ninguém esperando."}>
+              <Botao tipo="principal" desligado={!r.semResposta} onClick={() => irPara("semresposta")}>Ver e-mails</Botao>
+            </ItemAtencao>
+            <ItemAtencao n={r.prontas} cor="ambar" titulo={r.prontas === 1 ? "NF pronta, falta só enviar" : "NF prontas, falta só enviar"}
+              apoio="A nota existe; é só mandar o e-mail com o PDF ao hóspede.">
+              <Botao desligado={!r.prontas} onClick={() => irPara("prontas")}>Ver prontas</Botao>
+            </ItemAtencao>
+            <ItemAtencao n={r.paraHotel} cor="azul" titulo={r.paraHotel === 1 ? "pedido ainda não foi para o hotel" : "pedidos ainda não foram para o hotel"}
+              apoio={r.atrasados ? `${r.atrasados} há mais de 2 h. Dá para mandar agora.` : "O robô manda aos hotéis a cada rodada. Dá para mandar agora."}>
               <Botao icone="enviar" desligado={soVer} titulo={soVer ? "Este PC só visualiza" : "Pede ao robô para mandar agora"}
-                onClick={async () => { const j = await enviarPendentes(); recado(j.texto, j.erro); }}>Enviar pendentes</Botao></div>
+                onClick={async () => { const j = await enviarPendentes(); recado(j.texto, j.erro); }}>Enviar pendentes</Botao>
+            </ItemAtencao>
           </div>
         </section>
 
@@ -69,7 +84,7 @@ export default function VisaoGeral({ r, agente, irPara, soVer }) {
           <span className={`estado-geral${tudoBem ? "" : " atencao"}`}>
             <Icone nome={tudoBem ? "check" : "alerta"} tamanho={15} />
             {tudoBem ? "Tudo funcionando: robô ligado e todos os PCs conectados"
-              : `Atenção: ${desligados.length ? `PC de ${desligados.join(", ")} desligado` : r.robo.ligado === false ? "o robô está pausado" : `${r.atrasados} pedidos atrasados para o hotel`}`}
+              : `Atenção: ${desligados.length ? `PC de ${desligados.join(", ")} desligado` : r.robo.ligado === false ? "o robô está pausado" : r.atrasados === 1 ? "1 pedido atrasado para o hotel" : `${r.atrasados} pedidos atrasados para o hotel`}`}
           </span>
           <p className="frase">
             Hoje chegaram <b>{r.pedidosHoje} pedidos de NF</b> e a equipe já enviou <b>{r.nfHoje} notas</b>. Ainda há <b>{r.abertos} pedidos esperando</b>

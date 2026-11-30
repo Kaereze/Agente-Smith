@@ -45,6 +45,10 @@
 .lista-atencao { display: grid; gap: 8px; }
 .atencao-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--vidro-forte); }
 .atencao-item small { display: block; color: var(--apagado); font-size: 12.5px; }
+.atencao-item > div > b { font-size: 15px; font-weight: 600; }
+.atencao-item.destaque { background: var(--vermelho-suave); }
+.at-num { min-width: 2.6ch; text-align: right; font-size: 30px; line-height: 1; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.at-num.vermelha { color: var(--vermelho-texto); } .at-num.ambar { color: var(--ambar-texto); } .at-num.azul { color: var(--azul-texto); } .at-num.zero { color: var(--apagado); }
 
 @media (max-width: 1279px) {
   .b-largo { grid-column: span 12; } .b-estreito, .b-meio { grid-column: span 6; }
@@ -97,7 +101,7 @@
 
 .atencao-item { transition: transform .22s cubic-bezier(.2, .8, .2, 1), box-shadow .22s, background .2s; }
 .atencao-item:hover { transform: translateX(4px); box-shadow: 0 10px 20px -14px var(--sombra); background: var(--folha); }
-.atencao-item .bolinha { transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
-.atencao-item:hover .bolinha { transform: scale(1.12) rotate(-6deg); }
-.atencao-item:first-child .bolinha.vermelha { animation: pisca-cx 2.4s ease-in-out infinite; }
+.atencao-item.destaque:hover { background: var(--vermelho-suave); }
+.atencao-item .at-num { transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); transform-origin: right center; }
+.atencao-item:hover .at-num { transform: scale(1.1); }
 .anel-e-fatos { flex-wrap: wrap; }

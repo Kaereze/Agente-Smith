@@ -34,8 +34,8 @@ function Agora({ estado, r, soVer }) {
   const nAtraso = atrasoDoRobo(estado.saude);
   const atrasados = nAtraso ? pedidosAtrasados(fila, agora) : [];
   const pausado = status.ligado === false;
-  const porHotel = Object.entries(atrasados.reduce((m, p) => ({ ...m, [p.hotel]: (m[p.hotel] || 0) + 1 }), {}))
-    .sort((a, b) => b[1] - a[1]).slice(0, 4).map(([h, n]) => `${h} (${n})`).join(", ");
+  const hoteisAtraso = Object.entries(atrasados.reduce((m, p) => ({ ...m, [p.hotel]: (m[p.hotel] || 0) + 1 }), {})).sort((a, b) => b[1] - a[1]);
+  const porHotel = hoteisAtraso.slice(0, 4).map(([h, n]) => `${h} (${n})`).join(", ") + (hoteisAtraso.length > 4 ? " e outros" : "");
   const enviarAgora = async () => {
     setEnviando("Pedindo ao robô…");
     setEnviando((await enviarPendentes()).texto);
@@ -45,7 +45,7 @@ function Agora({ estado, r, soVer }) {
       {nAtraso > 0 && (
         <section className="faixa-alerta vidro entra">
           <Bolinha icone="alerta" tipo="vermelha" anim="pulsa" />
-          <div><b>{nAtraso} pedidos estão sem envio ao hotel há mais de 2 h</b><small>{porHotel}{atrasados.length > 4 ? "…" : ""}. {pausado ? "O robô está pausado: ligue para ele voltar a enviar."
+          <div><b>{nAtraso === 1 ? "1 pedido está" : `${nAtraso} pedidos estão`} sem envio ao hotel há mais de 2 h</b><small>{porHotel}. {pausado ? "O robô está pausado: ligue para ele voltar a enviar."
             : "O robô está ligado, mas estes não saíram. Clique em Enviar agora; se continuarem, veja a aba Registro."}</small></div>
           <Botao tipo="principal" icone="enviar" desligado={soVer} titulo={soVer ? "Este PC só visualiza" : "Pede ao robô para enviar agora"} onClick={enviarAgora}>Enviar agora</Botao>
         </section>

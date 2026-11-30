@@ -28,7 +28,7 @@ def test_visao_geral_comeca_pelo_que_precisa_de_atencao(pagina):
 def test_ver_os_sem_resposta_abre_a_caixa_ja_filtrada(pagina):
     _visao(pagina)
     botao = pagina.locator(".atencao-item button").first
-    n = _numero(botao.inner_text())
+    n = _numero(pagina.locator(".atencao-item .at-num").first.inner_text())
     botao.click()
     pagina.wait_for_selector(".cl-visao")
     assert pagina.url.endswith("#semresposta")
@@ -41,7 +41,7 @@ def test_ver_os_sem_resposta_abre_a_caixa_ja_filtrada(pagina):
 def test_ver_as_prontas_mostra_o_mesmo_numero_do_botao(pagina):
     _visao(pagina)
     botao = pagina.locator(".atencao-item button").nth(1)
-    n = _numero(botao.inner_text())
+    n = _numero(pagina.locator(".atencao-item .at-num").nth(1).inner_text())
     botao.click()
     pagina.wait_for_selector(".cl-visao")
     assert pagina.url.endswith("#prontas")
@@ -83,3 +83,46 @@ def test_robo_ligado_nao_manda_conferir_se_esta_ligado(pagina):
     pagina.goto(pagina.url.split("#")[0] + "#robo")
     pagina.wait_for_selector(".robo-grade")
     assert "Confira se o robô está ligado" not in pagina.locator("main").inner_text()
+
+
+def test_a_ficha_nao_repete_o_botao_de_enviar_nf(pagina):
+    pagina.locator(".em:has-text('Formulário')").first.click()
+    pagina.wait_for_selector(".hp-cab h2")
+    assert pagina.locator("button:has-text('Enviar NF'):visible").count() <= 1
+
+
+def test_lista_compacta_cabe_mais_e_fica_guardada(pagina):
+    altura = lambda: pagina.locator(".em").first.bounding_box()["height"]   # noqa: E731
+    antes = altura()
+    pagina.locator(".topo-abas button:has-text('Exibir')").click()
+    pagina.locator(".cmd[title^='Cabem mais']").click()
+    assert altura() < antes - 12 and not pagina.locator(".em .pv").first.is_visible()
+    pagina.reload()
+    pagina.wait_for_selector(".linhas.compacta .em")
+
+
+def test_nome_da_aba_aparece_ao_passar_o_mouse_ou_pelo_teclado(pagina):
+    botao = pagina.locator(".capsula-botao").first
+    opacidade = "e => getComputedStyle(e, '::after').opacity"
+    assert botao.evaluate(opacidade) == "0"
+    botao.hover()
+    pagina.wait_for_function("() => getComputedStyle(document.querySelector('.capsula-botao'), '::after').opacity === '1'")
+    assert botao.evaluate("e => getComputedStyle(e, '::after').content").strip('"') == botao.get_attribute("aria-label")
+
+
+def test_nenhuma_letra_menor_que_12px_no_css_da_tela():
+    import re
+    from pathlib import Path
+    pasta = Path(__file__).resolve().parents[1] / "app_react" / "src"
+    pequenas = [f"{p.name}: {m}" for p in pasta.rglob("*.css") for m in re.findall(r"font(?:-size)?:[^;{}]*?(?<![\d.])(?:[0-9]|1[01])(?:\.\d+)?px(?=[ /;])", p.read_text(encoding="utf-8"))]
+    assert not pequenas
+
+
+@pytest.mark.parametrize("largura", [900, 1100, 1279, 1440])
+def test_comandos_nao_se_atropelam(pagina, largura):
+    pagina.set_viewport_size({"width": largura, "height": 800})
+    caixas = pagina.eval_on_selector_all(".faixa > button", "l => l.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, e.scrollWidth - e.clientWidth]; })")
+    assert all(sobra <= 1 for _, _, sobra in caixas)                                  # o texto cabe no botão
+    assert all(b[0] >= a[1] - 1 for a, b in zip(caixas, caixas[1:]))                  # um botão não entra no outro
+    faixa = pagina.locator(".faixa").bounding_box()
+    assert caixas[0][0] >= faixa["x"] - 1 and caixas[-1][1] <= faixa["x"] + faixa["width"] + 1

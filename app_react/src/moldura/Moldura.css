@@ -6,15 +6,20 @@
 }
 
 .capsula { grid-area: lat; align-self: center; justify-self: center; width: 58px; padding: 10px 0; border-radius: 999px;
-  display: flex; flex-direction: column; align-items: center; gap: 4px; max-height: 100%; }
+  display: flex; flex-direction: column; align-items: center; gap: 4px; max-height: 100%; position: relative; z-index: 25; }
 .capsula hr { width: 22px; border: 0; border-top: 1px solid var(--linha); margin: 3px 0; }
 .capsula-selo { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 12px;
   color: #fff; background: linear-gradient(150deg, var(--verde), var(--verde-esc)); margin-bottom: 4px; }
 .capsula-botao { position: relative; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--texto2); transition: background .2s; }
 .capsula-botao:hover { background: var(--vidro-forte); }
+/* o nome sai do ícone na hora (mouse ou teclado), sem esperar a dica do Windows */
+.capsula-botao::after { content: attr(aria-label); position: absolute; left: calc(100% + 16px); top: 50%; transform: translate(-6px, -50%); opacity: 0; pointer-events: none;
+  padding: 6px 12px; border-radius: 999px; background: linear-gradient(var(--folha), var(--folha)), var(--cena1); color: var(--texto); border: 1px solid var(--linha);
+  box-shadow: 0 10px 22px -12px var(--sombra); font-size: 13px; font-weight: 600; white-space: nowrap; transition: opacity .15s, transform .2s cubic-bezier(.2, .8, .2, 1); }
+.capsula-botao:hover::after, .capsula-botao:focus-visible::after { opacity: 1; transform: translate(0, -50%); }
 .capsula-botao[aria-current="page"] { background: var(--sel-fundo); color: var(--sel-texto); box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .45); }
 .capsula-numero { position: absolute; top: -3px; right: -7px; min-width: 19px; height: 17px; padding: 0 4px; border-radius: 9px;
-  background: var(--vermelho); color: #fff; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; }
+  background: var(--vermelho); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
 .capsula-avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff;
   background: linear-gradient(150deg, var(--verde), var(--verde-esc)); box-shadow: 0 0 0 3px var(--vidro-forte); flex: none; }
 .capsula-avatar.grande { width: 40px; height: 40px; font-size: 15px; }
@@ -35,7 +40,7 @@
 .topo-limpar { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--texto2); flex: none; }
 .topo-limpar:hover { background: var(--cinza); color: var(--texto); }
 .orbe { width: 26px; height: 26px; flex: none; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, var(--creme) 30%, var(--verde) 70%, var(--verde-esc)); }
-kbd { flex: none; font: 11px ui-monospace, Consolas, monospace; color: var(--apagado); border: 1px solid var(--linha); border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
+kbd { flex: none; font: 12px ui-monospace, Consolas, monospace; color: var(--apagado); border: 1px solid var(--linha); border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
 
 .sino { position: relative; flex: none; }
 .avisos { position: absolute; top: 52px; right: 0; width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 560px); overflow: auto; z-index: 30; padding: 12px;
@@ -57,7 +62,7 @@ kbd { flex: none; font: 11px ui-monospace, Consolas, monospace; color: var(--apa
 /* histórico da pesquisa */
 .topo-busca { position: relative; }
 .busca-recente { position: absolute; top: 46px; left: 0; right: 0; z-index: 35; padding: 6px; border-radius: 18px; background: var(--folha); border: 1px solid var(--vidro-borda); box-shadow: 0 18px 44px -18px rgba(0, 0, 0, .5); display: grid; gap: 2px; animation: entra .2s both; }
-.br-cab { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .05em; color: var(--apagado); text-transform: uppercase; }
+.br-cab { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 6px; font-size: 12px; font-weight: 600; letter-spacing: .05em; color: var(--apagado); text-transform: uppercase; }
 .br-cab button { font-size: 12px; color: var(--verde-texto); font-weight: 600; text-transform: none; letter-spacing: 0; }
 .br-it { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 12px; cursor: pointer; font-size: 13.5px; }
 .br-it:hover, .br-it.on { background: var(--verde-suave); }
@@ -68,7 +73,7 @@ kbd { flex: none; font: 11px ui-monospace, Consolas, monospace; color: var(--apa
 
 /* caixas com problema */
 .botao-redondo.caixas-bt { position: relative; width: 40px; height: 40px; background: var(--vermelho-suave); color: var(--vermelho-texto); animation: pisca-cx 2s ease-in-out 3; }
-.caixas-n { position: absolute; top: -3px; right: -4px; min-width: 18px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--vermelho); color: #fff; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; }
+.caixas-n { position: absolute; top: -3px; right: -4px; min-width: 18px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--vermelho); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
 @keyframes pisca-cx { 50% { box-shadow: 0 0 0 6px var(--vermelho-suave); } }
 .cp-pc { display: grid; gap: 6px; padding: 12px 0; border-top: 1px solid var(--linha); }
 .cp-pc:first-child { border-top: 0; padding-top: 0; }
@@ -153,6 +158,7 @@ button.rodape-item:disabled { cursor: default; }
   .casco { grid-template-columns: minmax(0, 1fr); grid-template-areas: "topo" "meio" "rod"; padding: 10px; }
   .capsula { position: fixed; left: 10px; right: 10px; bottom: 10px; width: auto; flex-direction: row; justify-content: space-around; padding: 6px; z-index: 20; }
   .capsula hr, .capsula-selo, .capsula-mola { display: none; }
+  .capsula-botao::after { display: none; }
   .ajuda-corpo dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .topo-quem b, kbd, .topo-abas { display: none; }
   .rodape { display: none; }

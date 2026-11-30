@@ -15,7 +15,7 @@ import { useAvisos } from "../componentes/Avisos.jsx";
 import { api } from "../api.js";
 import { enviarPendentes } from "../dados/acoes.js";
 import FiltroHoteis, { contarPorHotel, hoteisDe, lerMeus, nivelDoHotel, NIVEIS } from "./correio/FiltroHoteis.jsx";
-import { ehFormulario, etiquetasDoEmail, faltaDados, faltaExtras, formDoTexto, nomeDoHospede, pedidoDoEmail, pedidoDoFormulario } from "../dados/formulario.js";
+import { ehFormulario, etapasDoPedido, etiquetasDoEmail, faltaDados, faltaExtras, formDoTexto, nomeDoHospede, pedidoDoEmail, pedidoDoFormulario } from "../dados/formulario.js";
 import Pastas, { nomeDaCaixa } from "./correio/Pastas.jsx";
 import { pedidoProntoParaEnviar, semRespostaHa2Dias } from "../dados/resumo.js";
 import Leitura, { dadosDoEmail, dataLonga } from "./correio/Leitura.jsx";
@@ -69,6 +69,8 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
   const [hoteisSel, setHoteisSel] = useState(() => (DA_VISAO.includes(classeInicial) ? new Set() : lerMeus()));
   const [ordem, setOrdemLista] = useState(lerOrdem);
   const setOrdem = (o) => { setOrdemLista(o); try { localStorage.setItem("painel.ordemLista", o); } catch { /* só nesta janela */ } };
+  const [compacta, setCompactaLista] = useState(() => { try { return localStorage.getItem("painel.listaCompacta") === "1"; } catch { return false; } });
+  const alternarCompacta = () => { setCompactaLista(!compacta); try { localStorage.setItem("painel.listaCompacta", compacta ? "0" : "1"); } catch { /* só nesta janela */ } };
   const [aberto, setAberto] = useState(null);
   const [escrevendo, setEscrevendo] = useState(null);   // { modo, id, extra } — dentro da leitura
   const [novo, setNovo] = useState(null);               // { modo, extra, minimizado, rotulo } — janela por cima
@@ -266,6 +268,9 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
     }
   }
 
+  // a ficha aberta já tem o "Enviar NF" dela: a faixa não repete o botão
+  const fichaTemNF = !!(fichaDados && fichaEmail && !soVer && etapasDoPedido({ hora: String(fichaDados.carimbo || fichaDados.data || "").slice(0, 16),
+    falta: faltaDados(fichaDados), temPedido: !!fichaDados.chave }).principal.acao === "nf");
   const leituraFormulario = e && ehFormulario(e) ? dadosDoEmail(e, fila, texto(e.id)?.texto).dados : null;
   const citacao = e && (
     <>
@@ -277,8 +282,8 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
   const podeEscrever = e && e.pasta === "entrada" && noEspelho(e) && !cinza && !soVer;
   const tituloLista = (caixaSel ? `${nomeDaCaixa(caixaSel, estado?.hoteis)} · ` : "") + NOMES_CLASSE[classe];
   const todosHoteis = Object.keys(porHotel).concat((estado?.hoteis || []).map((h) => h.hotel)).filter((h, i, a) => h && a.indexOf(h) === i);
-  const cmd = (icone, t, aoClicar, { titulo, desligado } = {}) => (
-    <button type="button" className="cmd" title={titulo || t} disabled={desligado} onClick={aoClicar}><Icone nome={icone} tamanho={17} /><span className="cmd-texto">{t}</span></button>
+  const cmd = (icone, t, aoClicar, { titulo, desligado, comNome } = {}) => (
+    <button type="button" className={`cmd${comNome ? " com-nome" : ""}`} title={titulo || t} disabled={desligado} onClick={aoClicar}><Icone nome={icone} tamanho={17} /><span className="cmd-texto">{t}</span></button>
   );
   const semEmail = { desligado: !podeEscrever, titulo: !e ? "Abra um e-mail primeiro" : !podeEscrever ? "Este e-mail é só para leitura" : undefined };
 
@@ -291,18 +296,19 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
         </> : aba === "exibir" ? <>
           {cmd("caixa", semPastas ? "Mostrar as pastas" : "Esconder as pastas", () => setSemPastas(!semPastas), { titulo: "Mostrar ou esconder as pastas (Alt+F1)" })}
           {cmd("ordem", "Larguras de volta ao normal", () => setLarguras({ pastas: LARGURAS.pastas.padrao, lista: LARGURAS.lista.padrao }), { titulo: "As colunas voltam à largura de fábrica (também: dois cliques no divisor)" })}
+          {cmd("ordem", compacta ? "Lista com prévia" : "Lista compacta", alternarCompacta, { titulo: compacta ? "Volta a mostrar o começo de cada e-mail" : "Cabem mais e-mails: esconde o começo do texto" })}
           {cmd("tema", "Tema do Painel", trocarTema)}
         </> : <>
-          {cmd("responder", "Responder", () => escrever("resp"), { ...semEmail, titulo: semEmail.titulo || "Responder (Ctrl+R)" })}
+          {cmd("responder", "Responder", () => escrever("resp"), { ...semEmail, comNome: true, titulo: semEmail.titulo || "Responder (Ctrl+R)" })}
           {cmd("responderTodos", "Responder a todos", () => escrever("resp"), semEmail)}
           {cmd("encaminhar", "Encaminhar", () => escrever("enc"), { ...semEmail, titulo: semEmail.titulo || "Encaminhar (Ctrl+F)" })}
           <span className="sep" />
           {cmd("lido", "Não lido/Lido", alternarLido, { ...semEmail, titulo: semEmail.titulo || "Ctrl+U / Ctrl+Q" })}
           {cmd("bandeira", e?.urgente ? "Tirar sinal" : "Sinalizar", () => acoes.urgencia(e, !e.urgente), { ...semEmail, titulo: semEmail.titulo || "Marca como urgente para a equipe, no Outlook do PC dono (Insert)" })}
-          {cmd("lixo", "Excluir", () => excluir(e), { desligado: !e || cinza || soVer, titulo: !e ? "Abra um e-mail primeiro" : "Excluir (Delete ou Ctrl+D) · dá para desfazer por 10 s" })}
+          {cmd("lixo", "Excluir", () => excluir(e), { comNome: true, desligado: !e || cinza || soVer, titulo: !e ? "Abra um e-mail primeiro" : "Excluir (Delete ou Ctrl+D) · dá para desfazer por 10 s" })}
           <span style={{ flex: 1 }} />
           <Botao tipo="contorno" icone="novo" pequeno desligado={soVer} titulo="Escrever um e-mail novo: você escolhe a caixa do hotel que envia (Ctrl+N)" onClick={() => abrirNovo()}>Novo e-mail</Botao>
-          <BotaoEnviarNF pequeno semEmail={!podeEscrever} hospede={!podeEscrever ? "" : leituraFormulario ? nomeDoHospede(leituraFormulario) : e?.nome} aoClicar={() => escrever("nf")} />
+          {!fichaTemNF && <BotaoEnviarNF pequeno semEmail={!podeEscrever} hospede={!podeEscrever ? "" : leituraFormulario ? nomeDoHospede(leituraFormulario) : e?.nome} aoClicar={() => escrever("nf")} />}
           {cmd("atualizar", er.andamento && !er.andamento.fim ? "Enviando/recebendo…" : "Enviar/Receber todas", er.rodar, { desligado: !!er.andamento, titulo: "Pede aos PCs que rodem o Enviar/Receber do Outlook e relê a planilha (F9)" })}
         </>}
       </div>
@@ -362,11 +368,11 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
                       </select>
                     </label>
                   </div>
-                  <span className="info"><b>{tituloLista}</b>{classe === "prontas" ? ` · ${prontosVistos.length} pedidos` : ""} · {lista.length} e-mails{classe !== "enviados" && classe !== "prontas" ? ` · ${lista.filter((x) => x.lido === false).length} não lidos` : ""}{hoteisSel.size ? ` · ${hoteisSel.size} hote${hoteisSel.size > 1 ? "is" : "l"} marcado${hoteisSel.size > 1 ? "s" : ""}` : ""}</span>
+                  <span className="info"><b>{tituloLista}</b>{classe === "prontas" ? ` · ${prontosVistos.length} pedido${prontosVistos.length === 1 ? "" : "s"}` : ""} · {lista.length} e-mails{classe !== "enviados" && classe !== "prontas" ? ` · ${lista.filter((x) => x.lido === false).length} não lidos` : ""}{hoteisSel.size ? ` · ${hoteisSel.size} hote${hoteisSel.size > 1 ? "is" : "l"} marcado${hoteisSel.size > 1 ? "s" : ""}` : ""}</span>
                 </>
               )}
             </div>
-            <div className="linhas" role="listbox" aria-label="E-mails" ref={listaRef}>
+            <div className={`linhas${compacta ? " compacta" : ""}`} role="listbox" aria-label="E-mails" ref={listaRef}>
               {grupos.length === 0 && !buscando && !(classe === "prontas" && prontosSemEmail.length) && <p className="lista-vazia">{live ? "Nenhum e-mail achado. Tente outra palavra ou “Procurar também no Outlook”." : "Nenhum e-mail aqui."}</p>}
               {grupos.map(([g, l]) => (
                 <div key={g}>

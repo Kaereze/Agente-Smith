@@ -31,7 +31,7 @@ export default function Capsula({ tela, irPara, contagem, admin, estado, tema, e
         const n = t.numero ? contagem?.[t.numero] : 0;
         const atual = tela === t.chave || (t.tambem || []).includes(tela);
         return (
-          <button key={t.chave} type="button" className="capsula-botao" title={t.nome}
+          <button key={t.chave} type="button" className="capsula-botao"
             aria-label={t.nome} aria-current={atual ? "page" : undefined} onClick={() => irPara(t.chave)}>
             <Icone nome={t.icone} tamanho={19} />
             {n > 0 && <span className="capsula-numero">{n > 99 ? "99+" : n}</span>}

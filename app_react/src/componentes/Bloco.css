@@ -6,7 +6,7 @@
   background: linear-gradient(150deg, var(--verde), var(--verde-esc)); }
 
 .pergunta { display: grid; gap: 3px; }
-.pergunta small { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--verde-texto); }
+.pergunta small { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--verde-texto); }
 .pergunta h3 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
 .resposta { margin: 0; font-size: 15px; color: var(--texto2); }
 .resposta b { color: var(--texto); }
