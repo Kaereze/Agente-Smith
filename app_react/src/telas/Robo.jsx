@@ -24,7 +24,7 @@ function Etapas({ p }) {   // 4 etapas: recebido · enviado ao hotel · NF emiti
   const proxima = feitas.indexOf(false);
   return (
     <span className="etapas" role="img" aria-label={`${feitas.filter(Boolean).length} de 4 etapas feitas`}>
-      {feitas.map((f, i) => <i key={i} className={f ? "feita" : i === proxima ? "agora" : ""} />)}
+      {feitas.map((f, i) => <i key={i} className={f ? "feita" : i === proxima ? "agora" : ""} style={{ "--k": i }} />)}
     </span>
   );
 }
@@ -46,7 +46,7 @@ function Agora({ estado, r, soVer }) {
     <>
       {atrasados.length > 0 && (
         <section className="faixa-alerta vidro entra">
-          <Bolinha icone="alerta" tipo="vermelha" />
+          <Bolinha icone="alerta" tipo="vermelha" anim="pulsa" />
           <div><b>{atrasados.length} pedidos estão sem envio ao hotel há mais de 2 h</b><small>{porHotel}{atrasados.length > 4 ? "…" : ""}. Confira se o robô está ligado.</small></div>
           <Botao tipo="principal" icone="enviar" desligado={soVer} titulo={soVer ? "Este PC só visualiza" : "Pede ao robô para enviar agora"} onClick={enviarAgora}>Enviar agora</Botao>
         </section>
@@ -60,7 +60,7 @@ function Agora({ estado, r, soVer }) {
           <div className="fila">
             {fila.slice(0, 9).map((p, i) => (
               <div className="fila-linha entra" style={{ "--i": i }} key={p.chave + p.linha}>
-                <Bolinha icone="caixa" tamanho={34} />
+                <Bolinha icone="caixa" tamanho={34} anim={i === 0 ? "pula" : undefined} />
                 <span className="fila-texto"><b>{p.hotel}</b><small>{p.nome || p.email} · chegou às {horaCurta(p.quando)}</small></span>
                 <Etapas p={p} />
               </div>
@@ -79,9 +79,9 @@ function Agora({ estado, r, soVer }) {
           </section>
           <section className="bloco vidro entra" style={{ "--i": 3 }}>
             <Pergunta assunto="Rodadas">Quando o robô rodou?</Pergunta>
-            <div className="fato-linha"><Bolinha icone="relogio" tipo="azul" tamanho={34} /><span><b>Última rodada</b><small>{status.ultima_execucao || "ainda não registrada"}</small></span></div>
-            {status.resumo && <div className="fato-linha"><Bolinha icone="check" tamanho={34} /><span><b>O que fez</b><small>{status.resumo}</small></span></div>}
-            {status.resposta && <div className="fato-linha"><Bolinha icone="robo" tipo="cinza" tamanho={34} /><span><b>Último recado do robô</b><small>{status.resposta}</small></span></div>}
+            <div className="fato-linha"><Bolinha icone="relogio" tipo="azul" tamanho={34} anim="gira" /><span><b>Última rodada</b><small>{status.ultima_execucao || "ainda não registrada"}</small></span></div>
+            {status.resumo && <div className="fato-linha"><Bolinha icone="check" tamanho={34} anim="pulsa" /><span><b>O que fez</b><small>{status.resumo}</small></span></div>}
+            {status.resposta && <div className="fato-linha"><Bolinha icone="robo" tipo="cinza" tamanho={34} anim="pisca" /><span><b>Último recado do robô</b><small>{status.resposta}</small></span></div>}
           </section>
         </div>
       </div>
@@ -115,10 +115,10 @@ function Registro() {
           <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Procurar hóspede ou hotel" aria-label="Procurar no registro" /></label>
       </div>
       <ComoLer>Tudo o que o robô e os PCs fizeram, do mais novo para o mais antigo. Azul = chegou · verde = saiu · âmbar = aviso ou erro.</ComoLer>
-      <div className="registro-lista">
+      <div className="registro-lista" key={filtro}>
         {vistos.length === 0 && <p className="vazio-fila">{eventos.length ? "Nada com esse filtro." : "Ainda não há nada registrado hoje."}</p>}
         {vistos.slice(0, 60).map((ev, i) => (
-          <div className="fila-linha" key={i}>
+          <div className="fila-linha entra" style={{ "--i": Math.min(i, 10) }} key={i}>
             <span className="registro-hora">{String(ev.quando || "").slice(11, 16)}</span>
             <Bolinha icone={cor[ev.k][0]} tipo={cor[ev.k][1]} tamanho={32} />
             <span className="fila-texto"><b>{[ev.tipo, ev.pedido].filter(Boolean).join(" · ")}</b><small>{[ev.hotel, ev.agente ? `PC de ${ev.agente}` : ev.pc, ev.detalhe].filter(Boolean).join(" · ")}</small></span>
@@ -142,7 +142,7 @@ function Avisos({ saude: todos, admin, irPara }) {
         const [titulo, sub] = fraseDoAviso(a.texto), aj = comoResolver(a.texto);
         return (
           <div key={i} className={`robo-aviso${a.nivel === "warn" ? "" : " grave"}`}>
-            <Bolinha icone="alerta" tipo={a.nivel === "warn" ? "ambar" : "vermelha"} tamanho={34} />
+            <Bolinha icone="alerta" tipo={a.nivel === "warn" ? "ambar" : "vermelha"} tamanho={34} anim="treme" />
             <div className="ra-txt"><b>{titulo}</b>{sub && <small>{sub}</small>}
               {aj.passos && aberto[i] && (
                 <div className="ra-passos"><ol>{aj.passos.map((p) => <li key={p}>{p}</li>)}</ol>
@@ -185,7 +185,7 @@ export default function Robo({ estado, r, reler, admin, irPara }) {
   return (
     <main className="principal vidro">
       <CabecalhoTela icone="robo" titulo="Robô" explica="Copia os pedidos dos formulários e envia para a caixa de cada hotel.">
-        <Etiqueta tipo={ligado ? "verde" : "ambar"} icone={ligado ? "check" : "alerta"}>{ligado ? "Ligado" : "Pausado"}</Etiqueta>
+        <span className={`robo-vivo ${ligado ? "ligado" : "pausado"}`}><i /><Etiqueta tipo={ligado ? "verde" : "ambar"} icone={ligado ? "check" : "alerta"}>{ligado ? "Ligado" : "Pausado"}</Etiqueta></span>
         <BotaoLigar ligado={ligado} soVer={!!estado.so_ver} admin={admin} reler={reler} />
         <AbasPilula rotulo="Parte do robô" valor={aba} aoEscolher={setAba} opcoes={[["agora", "Agora"], ["registro", "Registro"]]} />
       </CabecalhoTela>

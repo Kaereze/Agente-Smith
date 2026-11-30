@@ -22,8 +22,9 @@ export function ComoLer({ children }) {
 }
 
 // tipo = verde · vermelha · ambar · azul · cinza
-export function Bolinha({ icone, tipo = "verde", tamanho = 38 }) {
-  return <span className={`bolinha ${tipo}`} style={{ width: tamanho, height: tamanho }}><Icone nome={icone} tamanho={Math.round(tamanho * .45)} /></span>;
+// anim = movimento próprio do ícone: pulsa (anel que se abre) · gira (anel girando) · pula · treme · pisca
+export function Bolinha({ icone, tipo = "verde", tamanho = 38, anim }) {
+  return <span className={`bolinha ${tipo}${anim ? ` anim-${anim}` : ""}`} style={{ width: tamanho, height: tamanho }}><Icone nome={icone} tamanho={Math.round(tamanho * .45)} /></span>;
 }
 
 // Abas em pílula (Agora / Registro, Mês / Semana…). opcoes = [[valor, texto], …]

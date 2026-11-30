@@ -39,3 +39,30 @@
 .ra-passos { display: grid; gap: 8px; justify-items: start; margin-top: 6px; }
 .ra-passos ol { margin: 0; padding-left: 18px; font-size: 13px; color: var(--texto2); display: grid; gap: 3px; }
 @media (max-width: 760px) { .robo-aviso { grid-template-columns: auto minmax(0, 1fr); } .robo-aviso > .botao { grid-column: 2; justify-self: start; } }
+
+/* ---- movimento do robô (27/11/2026): cada processo tem o seu */
+.robo-vivo { position: relative; display: inline-flex; align-items: center; }
+.robo-vivo > i { position: absolute; left: 6px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--verde); z-index: 1; animation: pulsa-robo 2s ease-out infinite; }
+.robo-vivo.pausado > i { background: var(--ambar-texto); animation: none; }
+.robo-vivo > span { padding-left: 22px !important; }
+.robo-vivo > span svg { display: none; }
+@keyframes pulsa-robo { 0% { box-shadow: 0 0 0 0 var(--verde); } 70%, 100% { box-shadow: 0 0 0 8px transparent; } }
+
+/* etapas do pedido: as feitas se enchem uma a uma; a próxima respira */
+.etapas i { transition: background .3s; transform-origin: left center; }
+.etapas i.feita { animation: enche .55s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--k) * 130ms + .25s); }
+.etapas i.agora { animation: respira-etapa 1.6s ease-in-out infinite; }
+@keyframes enche { from { transform: scaleX(0); } }
+@keyframes respira-etapa { 50% { opacity: .35; } }
+
+.fila-linha { transition: transform .22s cubic-bezier(.2, .8, .2, 1), box-shadow .22s, background .2s; }
+.fila-linha:hover { transform: translateX(4px); background: var(--folha); box-shadow: 0 10px 20px -14px var(--sombra); }
+.fila-linha:hover .etapas i.feita { filter: saturate(1.4); }
+.fila-linha:hover .etapas i { height: 8px; margin-top: -1px; } .etapas i { transition: height .2s, margin .2s, background .3s; }
+.fila-linha:hover .bolinha { transform: scale(1.1) rotate(-6deg); } .fila-linha .bolinha { transition: transform .22s cubic-bezier(.3, 1.6, .5, 1); }
+.dois-numeros > div { transition: transform .22s cubic-bezier(.3, 1.4, .5, 1), background .2s; }
+.dois-numeros > div:hover { transform: translateY(-3px) scale(1.02); background: var(--folha); }
+.fato-linha { transition: transform .22s, background .2s; } .fato-linha:hover { transform: translateX(4px); background: var(--folha); }
+.robo-aviso { transition: transform .22s; } .robo-aviso:hover { transform: translateX(4px); }
+.ra-passos { animation: entra .3s both; }
+.robo-recado { animation: entra .3s both; }

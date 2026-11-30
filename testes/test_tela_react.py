@@ -85,3 +85,14 @@ def test_ajustes_e_icone_continuam(servidor):
 
 def test_marca_da_pagina_acompanha_a_tela_montada():
     assert app_servidor._marca_pagina().isdigit()   # mudou a tela no disco = a janela aberta recarrega sozinha
+
+
+def test_nenhum_visual_nem_animacao_fica_no_python():
+    """27/11/2026: tudo o que se vê e se mexe na tela é React (app_react). O Python só entrega dados: nada de CSS, SVG, animação ou HTML de tela nos .py."""
+    achados = []
+    for arq in (app_servidor.PASTA_PROJETO / "src").rglob("*.py"):
+        texto = arq.read_text(encoding="utf-8", errors="replace")
+        for padrao in (r"@keyframes", r"<style", r"<svg", r"requestAnimationFrame", r"animation\s*:", r"transition\s*:"):
+            if re.search(padrao, texto):
+                achados.append(f"{arq.name}: {padrao}")
+    assert not achados, achados

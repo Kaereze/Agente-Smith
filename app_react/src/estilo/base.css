@@ -31,9 +31,9 @@ input { font: inherit; color: inherit; }
 .fundo-bolhas i:nth-child(2) { width: 30%; height: 36%; right: 6%; top: 38%; background: var(--bolha1); }
 .fundo-bolhas i:nth-child(3) { width: 26%; height: 30%; left: 4%; bottom: 8%; background: var(--bolha1); }
 
-@keyframes entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes entra { from { opacity: 0; transform: translateY(14px); } }   /* sem "to" e sem fill forward: depois de entrar, o :hover da peça pode mexer no transform */
 @keyframes surge { from { opacity: 0; } to { opacity: 1; } }
-.entra { animation: entra .55s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.entra { animation: entra .55s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

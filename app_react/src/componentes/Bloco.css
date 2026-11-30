@@ -24,3 +24,17 @@
 .abas-pilula button[aria-pressed="true"] { background: var(--sel-fundo); color: var(--sel-texto); font-weight: 600; box-shadow: 0 4px 12px -6px rgba(0, 0, 0, .45); }
 
 .bloco { min-width: 0; padding: 20px 22px; display: grid; gap: 14px; align-content: start; }
+
+/* movimentos das bolinhas (usados no Robô e nos avisos) */
+.bolinha { position: relative; }
+.bolinha.anim-pulsa::after, .bolinha.anim-gira::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; pointer-events: none; }
+.bolinha.anim-pulsa::after { border: 2px solid currentColor; opacity: 0; animation: anel-abre 2.4s ease-out infinite; }
+.bolinha.anim-gira::after { border: 2px solid transparent; border-top-color: currentColor; border-right-color: currentColor; animation: gira 2.2s linear infinite; }
+.bolinha.anim-pula svg { animation: pula 1.8s ease-in-out infinite; }
+.bolinha.anim-treme svg { animation: treme 2.6s ease-in-out infinite; }
+.bolinha.anim-pisca svg { animation: pisca 1.6s ease-in-out infinite; }
+@keyframes anel-abre { 0% { transform: scale(.85); opacity: .7; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes gira { to { transform: rotate(1turn); } }
+@keyframes pula { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-3px); } 60% { transform: translateY(0); } }
+@keyframes treme { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(-14deg); } 82% { transform: rotate(12deg); } 90% { transform: rotate(-8deg); } }
+@keyframes pisca { 50% { opacity: .35; } }

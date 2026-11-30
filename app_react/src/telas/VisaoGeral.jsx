@@ -1,5 +1,6 @@
 // Visão geral: o resumo do dia em perguntas, com a resposta escrita antes de cada gráfico e um "como ler".
 // Todos os números vêm do Painel (resumo.js); nada é inventado.
+import { useState } from "react";
 import Icone from "../componentes/Icone.jsx";
 import { Pergunta, ComoLer } from "../componentes/Bloco.jsx";
 import Botao from "../componentes/Botao.jsx";
@@ -29,6 +30,7 @@ function saudacao(agora) {
 export default function VisaoGeral({ r, agente, irPara, soVer }) {
   const ligado = useLigado();
   const { recado } = useAvisos();
+  const [fatia, setFatia] = useState(null);   // fatia da rosca em destaque (mouse na rosca ou na lista)
   if (!r) return <main className="principal vidro carregando">Lendo os dados dos 4 PCs…</main>;
   const agora = new Date();
   const hora = agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -78,10 +80,11 @@ export default function VisaoGeral({ r, agente, irPara, soVer }) {
           <Pergunta assunto="Pedidos esperando">Por que os {r.abertos} pedidos ainda estão em aberto?</Pergunta>
           <p className="resposta">{r.abertos ? <>A maioria (<b>{porcento(maiorMotivo.total, r.abertos)}%</b>) está em “{maiorMotivo.nome}”.</> : "Nenhum pedido em aberto."}</p>
           <div className="rosca-e-lista">
-            <Rosca partes={r.porMotivo} ligado={ligado} rotulo="em aberto" />
+            <Rosca partes={r.porMotivo} ligado={ligado} rotulo="em aberto" foco={fatia} aoFocar={setFatia} />
             <ul className="partes">
               {r.porMotivo.map((m) => (
-                <li key={m.chave}><i style={{ background: m.cor }} /><span><b>{m.nome}</b><small>{m.explica}</small></span><span className="partes-n">{m.total} · {porcento(m.total, r.abertos)}%</span></li>
+                <li key={m.chave} tabIndex={0} className={fatia === m.nome ? "foco" : fatia ? "fraca" : ""} onPointerEnter={() => setFatia(m.nome)} onPointerLeave={() => setFatia(null)}
+                  onFocus={() => setFatia(m.nome)} onBlur={() => setFatia(null)}><i style={{ background: m.cor }} /><span><b>{m.nome}</b><small>{m.explica}</small></span><span className="partes-n">{m.total} · {porcento(m.total, r.abertos)}%</span></li>
               ))}
             </ul>
           </div>
@@ -92,10 +95,10 @@ export default function VisaoGeral({ r, agente, irPara, soVer }) {
           <Pergunta assunto="Equipe">Com quem estão os e-mails da caixa de entrada?</Pergunta>
           <p className="resposta">{doisPrimeiros.map((a) => a.nome).join(" e ")} cuidam de <b>{pctDois}%</b> dos e-mails agora.</p>
           <div className="barras">
-            {r.agentes.map((a) => (
-              <div className="barra-linha" key={a.nome}>
+            {r.agentes.map((a, i) => (
+              <div className="barra-linha" key={a.nome} tabIndex={0}>
                 <div className="barra-texto"><b>{a.nome}</b><span>{a.emails} e-mails · {porcento(a.emails, r.totalAgentes)}% do total · <span className={a.ligado ? "pc-ok" : "pc-fora"}>{a.ligado ? "PC ligado" : "PC desligado"}</span></span></div>
-                <Barra parte={a.emails} todo={r.agentes[0]?.emails || 1} ligado={ligado} />
+                <Barra parte={a.emails} todo={r.agentes[0]?.emails || 1} ligado={ligado} atraso={i * 110} />
               </div>
             ))}
           </div>
@@ -112,6 +115,13 @@ export default function VisaoGeral({ r, agente, irPara, soVer }) {
               <li><Icone nome="enviar" tamanho={16} /><span><b>{r.paraHotel} pedidos</b> esperando para ir ao hotel.</span></li>
             </ul>
           </div>
+          <ul className="pcs-chips" aria-label="Cada PC da equipe">
+            {r.pcs.map((p, i) => (
+              <li key={p.agente} className={p.online ? "no-ar" : "fora"} style={{ "--k": i }} tabIndex={0} title={p.online ? `PC de ${p.agente} ligado` : `PC de ${p.agente} desligado`}>
+                <i />{p.agente}<small>{p.online ? "ligado" : "desligado"}</small>
+              </li>
+            ))}
+          </ul>
           <ComoLer>O anel mostra quantos dos PCs da equipe estão ligados agora. Cheio quer dizer todos.</ComoLer>
         </section>
 

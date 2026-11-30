@@ -79,7 +79,21 @@
 .lista-vazia { color: var(--apagado); padding: 16px; }
 .em { display: grid; gap: 2px; width: 100%; padding: 10px 12px; margin-bottom: 6px; border-radius: 16px; background: var(--vidro-forte); text-align: left;
   border: 1.5px solid transparent; animation: entra .45s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 50ms); }
-.em:hover { border-color: var(--vidro-borda); }
+/* passar o mouse: a linha avança, ganha uma barra de cor (verde; vermelha se urgente) e um brilho; cada parte se mexe um pouco */
+.em { position: relative; transition: transform .22s cubic-bezier(.2, .8, .2, 1), box-shadow .22s, background .2s, border-color .2s; }
+.em::before { content: ""; position: absolute; left: 0; top: 14%; bottom: 14%; width: 4px; border-radius: 0 4px 4px 0; background: var(--verde); transform: scaleY(0);
+  transition: transform .25s cubic-bezier(.3, 1.4, .5, 1); }
+.em.urg::before { background: var(--vermelho); }
+.em:hover, .em:focus-visible { transform: translateX(4px); border-color: var(--vidro-borda); background: var(--folha); box-shadow: 0 12px 24px -16px var(--sombra); }
+.em.urg:hover { background: var(--vermelho-suave); }
+.em:hover::before, .em[aria-selected="true"]::before { transform: scaleY(1); }
+.em .ics svg, .em .tags > * { transition: transform .22s cubic-bezier(.3, 1.6, .5, 1); }
+.em:hover .ics svg { transform: scale(1.25) rotate(-8deg); }
+.em:hover .tags > * { transform: translateY(-2px); }
+.em:hover .tags > *:nth-child(2) { transition-delay: 40ms; } .em:hover .tags > *:nth-child(3) { transition-delay: 80ms; }
+.em:hover .as { text-decoration: underline; text-decoration-color: var(--verde); text-underline-offset: 3px; }
+.em.nao-lido::after { content: ""; position: absolute; right: 12px; bottom: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--verde); animation: pulsa-em 2.4s ease-out infinite; }
+@keyframes pulsa-em { 0% { box-shadow: 0 0 0 0 var(--verde); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
 .em:focus-visible { outline: 2px solid var(--verde); outline-offset: 1px; }
 .em[aria-selected="true"] { border-color: var(--verde); background: var(--verde-suave); }
 .em.urg { background: var(--vermelho-suave); }
@@ -116,3 +130,9 @@
   .ol-mesa.lendo > section { display: none; }
   .ol-mesa.lendo .leit { display: flex; padding: 16px 14px; }
 }
+
+.pasta { transition: background .18s, transform .18s; }
+.pasta:is(button):hover { transform: translateX(3px); }
+.qt { transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+.pasta:hover .qt { transform: scale(1.12); }
+.classificador button { transition: background .18s, transform .18s; } .classificador button:hover { transform: translateY(-2px); }

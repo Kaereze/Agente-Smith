@@ -191,3 +191,26 @@ def test_agentes_do_smith_em_react_mapa_detalhe_e_lista(pagina):
     pagina.locator(".ag-no[data-id='main']").focus()
     pagina.keyboard.press("Enter")                                                               # também pelo teclado
     pagina.wait_for_selector(".ag-painel:has-text('Entrega para')")
+
+
+def test_graficos_mostram_o_dia_e_a_fatia_ao_passar_o_mouse(pagina):
+    """27/11/2026: o gráfico de linhas mostra o resultado do dia sob o mouse (e pelas setas); a rosca destaca a fatia e a lista acompanha."""
+    pagina.goto(pagina.url.split("#")[0] + "#visao")
+    pagina.wait_for_selector(".grafico-linhas", timeout=15000)
+    assert pagina.locator(".grafico-dica").count() == 0
+    caixa = pagina.locator(".grafico-caixa").first.bounding_box()
+    pagina.mouse.move(caixa["x"] + caixa["width"] * 0.5, caixa["y"] + caixa["height"] * 0.5)
+    pagina.wait_for_selector(".grafico-dica")
+    texto = pagina.locator(".grafico-dica").inner_text()
+    assert "Pedidos dos formulários" in texto and "E-mails recebidos" in texto
+    pagina.mouse.move(5, 5)
+    pagina.wait_for_selector(".grafico-dica", state="detached")
+    pagina.locator(".grafico-linhas").focus()
+    pagina.keyboard.press("ArrowLeft")                                                        # teclado: o último dia, "Hoje"
+    assert pagina.locator(".grafico-dica b").inner_text() == "Hoje"
+    antes = pagina.locator(".rosca .rosca-meio").inner_text()
+    pagina.locator(".partes li").nth(1).hover()
+    assert pagina.locator(".fatia.foco").count() == 1 and pagina.locator(".fatia.fraca").count() >= 1
+    assert pagina.locator(".rosca .rosca-meio").inner_text() != antes
+    pagina.mouse.move(5, 5)
+    assert pagina.locator(".fatia.foco").count() == 0
