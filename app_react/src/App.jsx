@@ -27,7 +27,7 @@ import "./moldura/Moldura.css";
 const guardado = (chave, padrao) => { try { return localStorage.getItem(chave) ?? padrao; } catch { return padrao; } };
 const guardar = (chave, valor) => { try { localStorage.setItem(chave, valor); } catch { /* sem armazenamento: só não lembra */ } };
 const telaDoEndereco = () => { const h = window.location.hash.replace("#", ""); return CHAVES.includes(h) ? h : "visao"; };
-const DE_EMAIL = ["correio", "urgencia", "enviados"];
+const DE_EMAIL = ["correio", "urgencia", "enviados", "semresposta", "prontas"];
 // Tema por PC: "" (segue o Windows), "claro" ou "escuro". No servidor o nome é "", "light" ou "dark".
 const DO_SERVIDOR = { "": "", light: "claro", dark: "escuro" }, PARA_SERVIDOR = { "": "", claro: "light", escuro: "dark" };
 const escuroNoWindows = () => !!window.matchMedia?.("(prefers-color-scheme: dark)").matches;

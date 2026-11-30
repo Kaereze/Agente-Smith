@@ -8,7 +8,7 @@ import "./Moldura.css";
 
 export const TELAS = [
   { chave: "visao", nome: "Visão geral", icone: "casa" },
-  { chave: "correio", nome: "Caixa de entrada", icone: "caixa", numero: "entrada", tambem: ["urgencia", "enviados"] },
+  { chave: "correio", nome: "Caixa de entrada", icone: "caixa", numero: "entrada", tambem: ["urgencia", "enviados", "semresposta", "prontas"] },
   { chave: "fila", nome: "Notas fiscais", icone: "nota" },
   { chave: "robo", nome: "Robô", icone: "robo" },
   "separador",
@@ -16,7 +16,7 @@ export const TELAS = [
   { chave: "agentes", nome: "Agentes do Smith", icone: "rede", admin: true },
   { chave: "gerencia", nome: "Gerência", icone: "cadeado" },
 ];
-export const CHAVES = [...TELAS.filter((t) => t !== "separador").map((t) => t.chave), "urgencia", "enviados"];
+export const CHAVES = [...TELAS.filter((t) => t !== "separador").map((t) => t.chave), "urgencia", "enviados", "semresposta", "prontas"];
 
 export default function Capsula({ tela, irPara, contagem, admin, estado, tema, escolherTema, abrirAjuda, reler }) {
   const [menu, setMenu] = useState(false);

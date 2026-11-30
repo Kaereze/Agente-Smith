@@ -1,7 +1,7 @@
 // Robô: o que ele está fazendo (Agora) e o que aconteceu (Registro). Só dados reais (/api/estado, /api/correio, /api/atividade).
 import { useEffect, useState } from "react";
 import { useAvisos } from "../componentes/Avisos.jsx";
-import { comoResolver, fraseDoAviso } from "../dados/avisos.js";
+import { atrasoDoRobo, comoResolver, fraseDoAviso } from "../dados/avisos.js";
 import { api } from "../api.js";
 import Icone from "../componentes/Icone.jsx";
 import Botao from "../componentes/Botao.jsx";
@@ -10,13 +10,9 @@ import Etiqueta from "../componentes/Etiqueta.jsx";
 import { CabecalhoTela, Pergunta, ComoLer, Bolinha, AbasPilula } from "../componentes/Bloco.jsx";
 import useAtividade from "../dados/useAtividade.js";
 import { enviarPendentes } from "../dados/acoes.js";
+import { pedidosAtrasados, quandoDoCarimbo } from "../dados/resumo.js";
 import "./Robo.css";
 
-// "11/27/2026 01:15:13" (planilha do formulário) -> Date
-export function quandoDoCarimbo(c) {
-  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/.exec(c || "");
-  return m ? new Date(+m[3], +m[1] - 1, +m[2], +m[4], +m[5]) : null;
-}
 const horaCurta = (d) => (d ? d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "—");
 
 function Etapas({ p }) {   // 4 etapas: recebido · enviado ao hotel · NF emitida · NF enviada ao hóspede
@@ -35,7 +31,9 @@ function Agora({ estado, r, soVer }) {
   const agora = new Date();
   const fila = (estado.fila || []).filter((p) => !p.enviado).map((p) => ({ ...p, quando: quandoDoCarimbo(p.carimbo) }))
     .sort((a, b) => (a.quando || 0) - (b.quando || 0));
-  const atrasados = fila.filter((p) => p.quando && agora - p.quando > 2 * 3600 * 1000);
+  const nAtraso = atrasoDoRobo(estado.saude);
+  const atrasados = nAtraso ? pedidosAtrasados(fila, agora) : [];
+  const pausado = status.ligado === false;
   const porHotel = Object.entries(atrasados.reduce((m, p) => ({ ...m, [p.hotel]: (m[p.hotel] || 0) + 1 }), {}))
     .sort((a, b) => b[1] - a[1]).slice(0, 4).map(([h, n]) => `${h} (${n})`).join(", ");
   const enviarAgora = async () => {
@@ -44,10 +42,11 @@ function Agora({ estado, r, soVer }) {
   };
   return (
     <>
-      {atrasados.length > 0 && (
+      {nAtraso > 0 && (
         <section className="faixa-alerta vidro entra">
           <Bolinha icone="alerta" tipo="vermelha" anim="pulsa" />
-          <div><b>{atrasados.length} pedidos estão sem envio ao hotel há mais de 2 h</b><small>{porHotel}{atrasados.length > 4 ? "…" : ""}. Confira se o robô está ligado.</small></div>
+          <div><b>{nAtraso} pedidos estão sem envio ao hotel há mais de 2 h</b><small>{porHotel}{atrasados.length > 4 ? "…" : ""}. {pausado ? "O robô está pausado: ligue para ele voltar a enviar."
+            : "O robô está ligado, mas estes não saíram. Clique em Enviar agora; se continuarem, veja a aba Registro."}</small></div>
           <Botao tipo="principal" icone="enviar" desligado={soVer} titulo={soVer ? "Este PC só visualiza" : "Pede ao robô para enviar agora"} onClick={enviarAgora}>Enviar agora</Botao>
         </section>
       )}

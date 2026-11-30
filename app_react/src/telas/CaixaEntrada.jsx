@@ -17,6 +17,7 @@ import { enviarPendentes } from "../dados/acoes.js";
 import FiltroHoteis, { contarPorHotel, hoteisDe, lerMeus, nivelDoHotel, NIVEIS } from "./correio/FiltroHoteis.jsx";
 import { ehFormulario, etiquetasDoEmail, faltaDados, faltaExtras, formDoTexto, nomeDoHospede, pedidoDoEmail, pedidoDoFormulario } from "../dados/formulario.js";
 import Pastas, { nomeDaCaixa } from "./correio/Pastas.jsx";
+import { pedidoProntoParaEnviar, semRespostaHa2Dias } from "../dados/resumo.js";
 import Leitura, { dadosDoEmail, dataLonga } from "./correio/Leitura.jsx";
 import Escrever from "./correio/Escrever.jsx";
 import Ficha from "./correio/Ficha.jsx";
@@ -39,7 +40,10 @@ const grupo = (dias) => (dias < 1 ? "Hoje" : dias < 2 ? "Ontem" : dias < 7 ? "Es
 const ORDEM_GRUPOS = ["Hoje", "Ontem", "Esta semana", "Mais antigos"];
 // O classificador em cima da lista (João, 27/11/2026: no lugar dos botões Urgência e Itens enviados da cápsula)
 const CLASSES = [["todas", "Todas"], ["naolidos", "Não lidos"], ["urgencia", "Urgência"], ["form", "Formulários"], ["enviados", "Enviados (72 h)"]];
-const NOMES_CLASSE = { todas: "Caixa de Entrada", naolidos: "Não lidos", urgencia: "Urgência", form: "Formulários do robô", enviados: "Itens Enviados" };
+const NOMES_CLASSE = { todas: "Caixa de Entrada", naolidos: "Não lidos", urgencia: "Urgência", form: "Formulários do robô", enviados: "Itens Enviados",
+  semresposta: "Sem resposta há mais de 2 dias", prontas: "NF pronta, falta enviar" };
+// Listas que só aparecem quando a Visão geral abre (não ocupam o classificador no dia a dia)
+const DA_VISAO = ["semresposta", "prontas"];
 const ORDENS = [["novo", "Mais novo primeiro"], ["antigo", "Mais antigo primeiro"], ["prioridade", "Prioridade do hotel"]];
 const lerOrdem = () => { try { const o = localStorage.getItem("painel.ordemLista"); return ORDENS.some(([v]) => v === o) ? o : "novo"; } catch { return "novo"; } };
 const OQUE = { novo: "o e-mail", enc: "a mensagem", nf: "a resposta com a NF", pedido: "a NF", resp: "a resposta" };
@@ -61,7 +65,8 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
   const { texto } = useTextos();
   const [classe, setClasse] = useState(classeInicial);
   const [caixaSel, setCaixaSel] = useState("");          // caixa de um hotel escolhida nas pastas ("" = todas)
-  const [hoteisSel, setHoteisSel] = useState(lerMeus);   // filtro de hotéis (abre com "Meus hotéis")
+  // filtro de hotéis (abre com "Meus hotéis"; vindo da Visão geral mostra todos, para o número bater com o do botão)
+  const [hoteisSel, setHoteisSel] = useState(() => (DA_VISAO.includes(classeInicial) ? new Set() : lerMeus()));
   const [ordem, setOrdemLista] = useState(lerOrdem);
   const setOrdem = (o) => { setOrdemLista(o); try { localStorage.setItem("painel.ordemLista", o); } catch { /* só nesta janela */ } };
   const [aberto, setAberto] = useState(null);
@@ -112,10 +117,17 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
   // a caixa (e a caixa do hotel escolhida) e os hotéis marcados; o classificador conta em cima disso
   const daCaixa = (l) => l.filter((e) => (!caixaSel || String(e.caixa).toLowerCase() === caixaSel) && (!hoteisSel.size || hoteisDe(e).some((h) => hoteisSel.has(h))));
   const base = useMemo(() => ({ entrada: daCaixa(entrada), enviados: daCaixa(enviados) }), [entrada, enviados, caixaSel, hoteisSel]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const prontos = fila.filter(pedidoProntoParaEnviar);
+  const chavesProntas = new Set(prontos.map((p) => p.chave)), emailsProntos = new Set(prontos.map((p) => p.na_caixa?.id).filter(Boolean));
+  const ehPronto = (e) => emailsProntos.has(e.id) || chavesProntas.has(e.solicitacao?.chave);
   const FILTRO = {
+    semresposta: (l) => l.filter(semRespostaHa2Dias), prontas: (l) => l.filter(ehPronto),
     todas: (l) => l, naolidos: (l) => l.filter((e) => e.lido === false), urgencia: (l) => l.filter((e) => e.urgente),
     form: (l) => l.filter((e) => (e.classes || []).includes("formulario")),
   };
+  // NF prontas da caixa e dos hotéis escolhidos; as que não têm e-mail nesta lista viram um grupo à parte, para a conta fechar
+  const prontosVistos = prontos.filter((p) => (!caixaSel || String(p.na_caixa?.caixa || "").toLowerCase() === caixaSel) && (!hoteisSel.size || hoteisSel.has(p.hotel)));
+  const prontosSemEmail = prontosVistos.filter((p) => !entrada.some((e) => e.id === p.na_caixa?.id || e.solicitacao?.chave === p.chave));
   const contaClasse = (k) => (k === "enviados" ? base.enviados.length : FILTRO[k](base.entrada).length);
   const porHotel = useMemo(() => contarPorHotel(entrada), [entrada]);
   const nivelDe = (m) => { const ns = hoteisDe(m).map((h) => porHotel[h] || 0); return nivelDoHotel(ns.length ? Math.max(...ns) : 0); };
@@ -123,7 +135,7 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
     const l = live ? aplicar(live.resultados || []) : classe === "enviados" ? base.enviados : FILTRO[classe](base.entrada);
     const d = ordem === "antigo" ? 1 : -1;
     return [...l].sort((a, b) => (a.quando < b.quando ? -d : a.quando > b.quando ? d : 0));
-  }, [live, base, classe, ordem, aplicar]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [live, base, classe, ordem, aplicar, estado]);   // eslint-disable-line react-hooks/exhaustive-deps
   const idade = (m) => m.dias ?? (Date.now() - new Date(m.quando || 0)) / 864e5;
   const grupos = ordem === "prioridade" && !live && classe !== "enviados"
     ? ["alta", "media", "baixa", "vazia"].map((n) => [`Prioridade ${NIVEIS[n].toLowerCase()}`, lista.filter((m) => nivelDe(m) === n)]).filter(([, l]) => l.length)
@@ -335,6 +347,11 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
                           {t}<span className="cl-n">{n}</span></button>
                       );
                     })}
+                    {DA_VISAO.includes(classe) && (
+                      <button type="button" role="tab" aria-selected="true" className="cl-visao" title="Tirar este filtro" aria-label={`Tirar o filtro ${NOMES_CLASSE[classe]}`}
+                        onClick={() => { if (!ocupado()) { setClasse("todas"); setAberto(null); } }}>
+                        {NOMES_CLASSE[classe]}<span className="cl-n">{classe === "prontas" ? prontosVistos.length : lista.length}</span><Icone nome="fechar" tamanho={12} /></button>
+                    )}
                   </div>
                   <div className="lista-ferr">
                     <FiltroHoteis hoteis={todosHoteis} contagem={porHotel} sel={hoteisSel} setSel={setHoteisSel} />
@@ -345,12 +362,12 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
                       </select>
                     </label>
                   </div>
-                  <span className="info"><b>{tituloLista}</b> · {lista.length} e-mails{classe !== "enviados" ? ` · ${lista.filter((x) => x.lido === false).length} não lidos` : ""}{hoteisSel.size ? ` · ${hoteisSel.size} hote${hoteisSel.size > 1 ? "is" : "l"} marcado${hoteisSel.size > 1 ? "s" : ""}` : ""}</span>
+                  <span className="info"><b>{tituloLista}</b>{classe === "prontas" ? ` · ${prontosVistos.length} pedidos` : ""} · {lista.length} e-mails{classe !== "enviados" && classe !== "prontas" ? ` · ${lista.filter((x) => x.lido === false).length} não lidos` : ""}{hoteisSel.size ? ` · ${hoteisSel.size} hote${hoteisSel.size > 1 ? "is" : "l"} marcado${hoteisSel.size > 1 ? "s" : ""}` : ""}</span>
                 </>
               )}
             </div>
             <div className="linhas" role="listbox" aria-label="E-mails" ref={listaRef}>
-              {grupos.length === 0 && !buscando && <p className="lista-vazia">{live ? "Nenhum e-mail achado. Tente outra palavra ou “Procurar também no Outlook”." : "Nenhum e-mail aqui."}</p>}
+              {grupos.length === 0 && !buscando && !(classe === "prontas" && prontosSemEmail.length) && <p className="lista-vazia">{live ? "Nenhum e-mail achado. Tente outra palavra ou “Procurar também no Outlook”." : "Nenhum e-mail aqui."}</p>}
               {grupos.map(([g, l]) => (
                 <div key={g}>
                   <div className="grp">{g}</div>
@@ -372,6 +389,17 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
                   })}
                 </div>
               ))}
+              {!live && !buscando && classe === "prontas" && prontosSemEmail.length > 0 && (
+                <div>
+                  <div className="grp">Sem e-mail nesta lista ({prontosSemEmail.length}) · abre o pedido</div>
+                  {prontosSemEmail.map((p) => (
+                    <button key={p.chave} type="button" role="option" aria-selected="false" className="em" onClick={() => abrirPedido(p.chave)}>
+                      <span className="l1"><span className="de">{p.nome || p.email}</span></span>
+                      <span className="l1"><span className="as">{p.hotel}{p.nfs?.length ? ` · NF ${p.nfs.join(", ")}` : ""}</span></span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </section>
           <Divisor coluna="lista" valor={larguras.lista} maximo={maximoDe("lista")} rotulo="Largura da lista de e-mails"

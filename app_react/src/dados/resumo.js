@@ -1,5 +1,6 @@
 // Contas da Visão geral, feitas só com os dados que o Painel tem (regra P2: nunca inventar número;
 // toda comparação diz contra o quê). Funções puras: recebem os dados, devolvem números e frases.
+import { atrasoDoRobo } from "./avisos.js";
 
 export const diaISO = (d) => {
   const x = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
@@ -32,6 +33,24 @@ export function motivoDoPedido(p) {
   return "nf";
 }
 
+// "11/27/2026 01:15:13" (planilha do formulário) -> Date
+export function quandoDoCarimbo(c) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/.exec(c || "");
+  return m ? new Date(+m[3], +m[1] - 1, +m[2], +m[4], +m[5]) : null;
+}
+// Pedido que ainda não foi ao hotel há mais de 2 h: a mesma conta no Robô, no rodapé e na Visão geral
+export const HORAS_ATRASO = 2;
+export function pedidosAtrasados(fila, agora = new Date()) {
+  return (fila || []).filter((p) => {
+    if (p.enviado || p.repetido_de) return false;
+    const q = quandoDoCarimbo(p.carimbo);
+    return !!q && agora - q > HORAS_ATRASO * 3600 * 1000;
+  });
+}
+// As duas listas que a Visão geral abre na Caixa de entrada
+export const semRespostaHa2Dias = (e) => e.pasta === "entrada" && !e.respondido && (e.dias || 0) > 2;
+export const pedidoProntoParaEnviar = (p) => motivoDoPedido(p) === "pronta";
+
 export function resumoDoDia(estado, correio, agora = new Date()) {
   const hoje = diaISO(agora);
   const ontemD = new Date(agora); ontemD.setDate(ontemD.getDate() - 1);
@@ -48,7 +67,7 @@ export function resumoDoDia(estado, correio, agora = new Date()) {
 
   const abertos = fila.map((p) => motivoDoPedido(p)).filter(Boolean);
   const porMotivo = MOTIVOS.map((m) => ({ ...m, total: abertos.filter((k) => k === m.chave).length }));
-  const semResposta = emails.filter((e) => e.pasta === "entrada" && !e.respondido && (e.dias || 0) > 2);
+  const semResposta = emails.filter(semRespostaHa2Dias);
   const maisAntigo = [...semResposta].sort((a, b) => (b.dias || 0) - (a.dias || 0))[0];
 
   const dias = ultimosDiasUteis(agora, 8);
@@ -71,6 +90,7 @@ export function resumoDoDia(estado, correio, agora = new Date()) {
     hoje, pedidosHoje, pedidosOntem, nfHoje, nfOntem, abertos: abertos.length, porMotivo,
     semResposta: semResposta.length, maisAntigo, porDia, agentes, totalAgentes,
     pcs, pcsLigados, robo, urgencia: correio?.contagem?.urgencia || 0,
+    atrasados: atrasoDoRobo(estado?.saude),
     prontas: porMotivo.find((m) => m.chave === "pronta").total,
     paraHotel: porMotivo.find((m) => m.chave === "hotel").total,
   };

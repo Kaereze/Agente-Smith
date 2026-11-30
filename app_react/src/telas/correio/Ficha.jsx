@@ -42,10 +42,9 @@ function Campo({ rot, valor, mono, selo, inteiro, longo }) {
   const copiar = async () => { const ok = await copiarTexto(valor); recado(ok ? `Copiado: ${valor.length > 40 ? valor.slice(0, 40) + "…" : valor}` : "Não deu para copiar agora", !ok); };
   return (
     <div className={inteiro ? "hp-inteiro" : ""}>
-      <span className="hp-rot">{rot}</span>
+      <span className="hp-rot">{rot}{selo && !vazio && <Etiqueta tipo={selo[1] ? "verde" : "vermelho"}>{selo[0]}</Etiqueta>}</span>
       <div className={`hp-campo${vazio ? " vazio" : ""}${longo ? " longo" : ""}`}>
-        <span className={`hp-v${mono ? " mono" : ""}`}>{vazio ? "Não informado" : valor}</span>
-        {selo && !vazio && <Etiqueta tipo={selo[1] ? "verde" : "vermelho"}>{selo[0]}</Etiqueta>}
+        <span className={`hp-v${mono ? " mono" : ""}${mono && String(valor || "").length <= 26 ? " junto" : ""}`}>{vazio ? "Não informado" : valor}</span>
         {!vazio && <button type="button" className="hp-cp" onClick={copiar} aria-label={`Copiar ${rot}`}><Icone nome="copiar" tamanho={14} />Copiar</button>}
       </div>
     </div>
@@ -103,7 +102,7 @@ export default function Ficha({ d, emailId, emails, fila, hotel, soVer, voltar, 
       <div className="hp-miolo">
         <div className="hp-form">
           <section className="hp-sec"><div className="hp-sec-t"><h3>Quem vai receber a nota</h3><small>Documento Tomador · Nome Tomador</small></div><div className="hp-campos">
-            <Campo rot="Documento do tomador (CPF/CNPJ)" valor={f.doc ? valorDoForm("CPF/CNPJ", f.doc)[0] : ""} mono selo={seloDoDocumento(f.doc)} />
+            <Campo rot="CPF/CNPJ do tomador" valor={f.doc ? valorDoForm("CPF/CNPJ", f.doc)[0] : ""} mono selo={seloDoDocumento(f.doc)} />
             <Campo rot="Nome do tomador" valor={f.tom} />
             <Campo rot="E-mail" valor={d.email || ""} />
             <Campo rot="Telefone para contato" valor={valorDoForm("Telefone", f.tel)[0]} mono />

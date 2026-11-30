@@ -1,5 +1,5 @@
 // Os avisos do sistema (estado.saude: [{ texto, nivel, tipo, pc }]) ditos do jeito que a equipe fala, e o que fazer.
-// Um lugar só: o sino do topo, o Robô e o Monitoramento leem daqui (vieram de robo.js e telas.js da tela de antes).
+// Um lugar só: o sino do topo, o rodapé, o Robô e o Monitoramento leem daqui (vieram de robo.js e telas.js da tela de antes).
 
 // -> [título, linha de apoio]
 export function fraseDoAviso(t) {
@@ -20,6 +20,32 @@ export function comoResolver(t) {
   if (/Outlook (fechado|aberto sem janela)/i.test(texto)) return { passos: ["No PC dessa pessoa, abra o Outlook (com a janela).", "O robô volta a ler os e-mails sozinho em instantes."] };
   if (/sem envio ao hotel/i.test(texto)) return { ver: "robo" };
   return {};
+}
+
+// Quantos pedidos o SERVIDOR diz estarem sem envio ao hotel (ele só avisa no horário do robô). 0 = nenhum aviso.
+export function atrasoDoRobo(saude) {
+  const a = (saude || []).find((x) => comoResolver(x.texto).ver === "robo");
+  return a ? parseInt(a.texto, 10) || 0 : 0;
+}
+
+// O que faz o rodapé dizer "precisa de atenção", cada item com o lugar onde se resolve: [{ texto, detalhe, ir }]
+export function motivosDeAtencao(estado, erro, admin) {
+  if (!estado) return [];
+  const lista = [], monitor = admin ? "maquinas" : "";
+  if (erro || estado.erro) lista.push({ texto: "Sem conexão com a planilha", detalhe: "O Painel tenta de novo sozinho." });
+  if (estado.status?.ligado === false) lista.push({ texto: "O robô está pausado", detalhe: "Os pedidos ficam esperando.", ir: "robo" });
+  const atrasados = atrasoDoRobo(estado.saude);
+  if (atrasados) lista.push({ texto: atrasados === 1 ? "1 pedido sem envio ao hotel há mais de 2 h" : `${atrasados} pedidos sem envio ao hotel há mais de 2 h`, detalhe: "Veja quais são e envie.", ir: "robo" });
+  const saude = (estado.saude || []).filter((a) => a.nivel !== "warn" && comoResolver(a.texto).ver !== "robo");
+  saude.forEach((a) => { const [t, d] = fraseDoAviso(a.texto); lista.push({ texto: t, detalhe: d, ir: monitor }); });
+  const outlookNaSaude = saude.some((a) => /Outlook (fechado|aberto sem janela)/i.test(a.texto));
+  (estado.pcs || []).forEach((p) => {
+    const nome = p.agente || p.pc;
+    if (!p.online) lista.push({ texto: `PC de ${nome} desligado`, detalhe: "Os e-mails dele podem estar desatualizados.", ir: monitor });
+    else if (p.outlook === "fechado" && !outlookNaSaude) lista.push({ texto: `Outlook fechado no PC de ${nome}`, detalhe: "Abra o Outlook nesse PC.", ir: monitor });
+    else if (p.conferencia_atrasada) lista.push({ texto: `Conferência parada no PC de ${nome}`, detalhe: "", ir: monitor });
+  });
+  return lista;
 }
 
 // Os avisos do sino: saúde do sistema primeiro (o grave antes), depois PCs desligados e hóspedes esperando

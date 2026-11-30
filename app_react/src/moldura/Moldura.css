@@ -120,6 +120,17 @@ button.capsula-avatar[aria-expanded="true"] { box-shadow: 0 0 0 3px var(--verde)
 .rodape-estado { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px;
   background: var(--sel-fundo); color: var(--sel-texto); font-weight: 600; }
 .rodape-estado.atencao { background: var(--ambar-suave); color: var(--ambar-texto); }
+.rodape { position: relative; z-index: 30; }
+.rodape-atencao { position: relative; display: inline-flex; }
+button.rodape-estado { cursor: pointer; font-weight: 700; box-shadow: inset 0 0 0 1px currentColor; }
+button.rodape-estado:hover { filter: brightness(.96); }
+.rodape-motivos { position: absolute; left: 0; bottom: calc(100% + 12px); width: min(420px, calc(100vw - 32px)); padding: 8px; border-radius: 18px;
+  background: linear-gradient(var(--folha), var(--folha)), var(--cena1); border: 1px solid var(--linha); box-shadow: 0 24px 48px -20px var(--sombra); text-align: left; }
+.rodape-motivos ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; max-height: min(360px, 60vh); overflow: auto; }
+.rodape-motivos li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 10px; border-radius: 12px; color: var(--texto); font-size: 13.5px; }
+.rodape-motivos li:hover { background: var(--vidro-forte); }
+.rodape-motivos small { display: block; color: var(--apagado); font-size: 12.5px; }
+.rodape-motivos li button { flex: none; height: 30px; padding: 0 14px; border-radius: 999px; background: var(--principal-fundo); color: var(--principal-texto); font-weight: 600; font-size: 12.5px; }
 .rodape-item { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 9px; border-radius: 999px; color: var(--texto2); }
 button.rodape-item:hover:not(:disabled) { background: var(--vidro-forte); color: var(--texto); }
 button.rodape-item:disabled { cursor: default; }

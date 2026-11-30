@@ -198,6 +198,7 @@ def test_graficos_mostram_o_dia_e_a_fatia_ao_passar_o_mouse(pagina):
     pagina.goto(pagina.url.split("#")[0] + "#visao")
     pagina.wait_for_selector(".grafico-linhas", timeout=15000)
     assert pagina.locator(".grafico-dica").count() == 0
+    pagina.locator(".grafico-caixa").first.scroll_into_view_if_needed()                       # o gráfico fica abaixo de "precisa de atenção"
     caixa = pagina.locator(".grafico-caixa").first.bounding_box()
     pagina.mouse.move(caixa["x"] + caixa["width"] * 0.5, caixa["y"] + caixa["height"] * 0.5)
     pagina.wait_for_selector(".grafico-dica")
