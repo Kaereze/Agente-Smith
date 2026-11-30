@@ -96,3 +96,13 @@ def test_nenhum_visual_nem_animacao_fica_no_python():
             if re.search(padrao, texto):
                 achados.append(f"{arq.name}: {padrao}")
     assert not achados, achados
+
+
+def test_o_projeto_nao_guarda_pagina_html():
+    """30/11/2026 (pedido do João: o projeto é React, sem HTML). Só ficam as 2 cascas onde o React liga (a de trabalho e a montada);
+    design novo vai para o claude.ai e para a nota Designs, não para um arquivo .html no projeto ou no Segundo Cérebro."""
+    raiz = app_servidor.PASTA_PROJETO
+    fora = {"node_modules", ".venv", ".git", "estado", "logs", "__pycache__"}
+    achados = sorted(str(p.relative_to(raiz)).replace("\\", "/") for p in raiz.rglob("*.htm*")
+                     if not fora.intersection(p.relative_to(raiz).parts))
+    assert achados == ["app_react/index.html", "app_ui/v2/index.html"], achados

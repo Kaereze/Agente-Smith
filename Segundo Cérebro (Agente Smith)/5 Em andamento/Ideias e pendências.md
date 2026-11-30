@@ -11,7 +11,7 @@ tags: [cerebro/andamento]
 
 ## Fazer agora (ordem combinada)
 - [ ] **Trazer o commit do PC de casa** (branch `casa`) → revisar → juntar na `main`
-- [ ] **Guia de design** para o João aprovar (`guia-painel-fiscal.html`, nesta pasta) → aplicar o padrão em todas as telas ([[Padrão de design]])
+- [x] ~~**Guia de design** (`guia-painel-fiscal.html`)~~ → substituído pelo padrão de 27/11 em React; o rascunho foi apagado em 30/11/2026 ([[Padrão de design]])
 - [x] **Ficha-resumo** no topo da ficha do Painel (14/10, `22a3007`)
 - [ ] Leitura ampla / tela cheia (Figma, 14/10): ficou de fora da v2; perguntar se ainda quer
 - [x] Prévia web da repaginação aprovada e passada para o Painel (14/10, partes 1 a 6)

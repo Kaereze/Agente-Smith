@@ -8,9 +8,7 @@ tags: [cerebro/documentos, cerebro/design]
 
 Fotos de cada tela e ação do Painel em **20/10/2026**, tiradas no modo demonstração (dados inventados), separadas por seção.
 É o registro de como o Painel estava naquele dia. O catálogo atual, com as peças de verdade e o código, é o
-[[Catalogo de pecas do Painel.html|Catálogo de peças]] (veja [[Designs]]).
-
-As folhas `folha-1.html` a `folha-6.html` desta pasta mostram todas as fotos lado a lado (abrem no navegador).
+Catálogo de peças (página apagada em 30/11/2026; está no histórico do git) (veja [[Designs]]).
 
 ## 1 · Estrutura do Painel
 

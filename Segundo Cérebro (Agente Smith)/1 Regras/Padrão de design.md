@@ -9,8 +9,8 @@ tags: [cerebro/regras]
 **Objetivo (12/10/2026):** o Painel vai ser apresentado a uma empresa grande. Ter **um padrão fixo** em todas as telas (mesma letra, tamanho, aba, card, seleção, tabela, cor), bonito e simples, com animação discreta, tabelas, gráficos e porcentagens, fácil para quem não é de TI, e **rápido**, porque a equipe usa o tempo todo, em ligação e por e-mail.
 
 ## Valendo desde 27/11/2026: Painel Fiscal 1.0 em vidro, verde e creme (React)
-> Aprovado pelo João em 27/11/2026 ("ficou perfeito"; o verde e o creme são do logo novo da empresa). Desenhos em
-> `6 Documentos/Designs/2026-11-27 Painel Fiscal 1.0 em vidro (verde e creme).html`. A tela inteira é React em `app_react/`;
+> Aprovado pelo João em 27/11/2026 ("ficou perfeito"; o verde e o creme são do logo novo da empresa). O desenho
+> é a própria tela em React (as páginas HTML de design foram apagadas em 30/11/2026). A tela inteira é React em `app_react/`;
 > a tela antiga (JavaScript solto em `app_ui/`) foi apagada em 27/11/2026.
 
 | Item | Onde e como |
@@ -56,7 +56,7 @@ tags: [cerebro/regras]
 - Avisos do sistema em 1 linha com "+N avisos".
 
 ## Em aprovação
-- Rascunho do guia: `guia-painel-fiscal.html` (nesta pasta) (abrir no navegador). Seções: princípios, cores, letras (6 tamanhos), espaços, cabeçalho, abas e filtros, botões e selos, tabela, números e gráficos, ficha-resumo, vazio/carregando, o que não fazer.
+- ~~Rascunho do guia (`guia-painel-fiscal.html`)~~: apagado em 30/11/2026; o padrão valendo é o de 27/11, acima.
 
 Ver: [[Decisões]].
 

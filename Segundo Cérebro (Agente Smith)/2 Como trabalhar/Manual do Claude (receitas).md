@@ -54,9 +54,9 @@ Faça em **lote**, fora do horário de pico, e avise o João antes ([[ADR-01 PCs
 9. Só documentação: `git push origin main` **sem etiqueta** (nenhum PC reinicia).
 
 ## R5. Desenhar antes de codar
-1. Faça a página de design (HTML que roda ao vivo, com animação), **só com dados inventados**, na paleta da Auditoria ([[ADR-03 Telas novas na paleta da Auditoria, sem verde]]), claro e escuro.
-2. Publique como artefato, mostre ao João e **espere o OK** ([[Preferências do João]]).
-3. Guarde em `6 Documentos/Designs/AAAA-MM-DD Título.html`, a prévia em `previas/` e a entrada em [[Designs]] (pedido, opção escolhida, versão em que entrou).
+1. Faça a prévia, **só com dados inventados**, no [[Padrão de design]] de 27/11 (vidro verde e creme), claro e escuro.
+2. Publique como artefato no claude.ai, mostre ao João e **espere o OK** ([[Preferências do João]]).
+3. **Não guarde página HTML no projeto nem no cofre** (pedido do João, 30/11/2026: o projeto é React). Anote em [[Designs]] o pedido, o link do claude.ai, a opção escolhida e a versão em que entrou; uma foto de prévia pode ir junto.
 4. Só depois do OK vá para o código (R1).
 
 ## R6. Fechar uma etapa (lista final)
