@@ -33,6 +33,12 @@ input { font: inherit; color: inherit; }
 
 @keyframes entra { from { opacity: 0; transform: translateY(14px); } }   /* sem "to" e sem fill forward: depois de entrar, o :hover da peça pode mexer no transform */
 @keyframes surge { from { opacity: 0; } to { opacity: 1; } }
+/* lista que abre de um <select>: cores do tema, legível no claro e no escuro */
+select option { background: var(--cena1); color: var(--texto); }
+/* animações leves (opacidade e transform, que não pesam): a tela entra ao trocar de aba e o botão afunda no clique */
+@keyframes tela-entra { from { opacity: 0; transform: translateY(8px); } }
+.casco > main, .casco > .ol { animation: tela-entra .22s ease-out backwards; }
+button:active:not(:disabled) { transform: scale(.96); transition: transform .06s; }
 .entra { animation: entra .55s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 

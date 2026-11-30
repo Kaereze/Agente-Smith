@@ -141,3 +141,23 @@ def test_endereco_errado_avisa_antes_de_enviar_e_dois_enderecos_valem(pagina):
     para.fill("ana@exemplo.com.br bruno@exemplo.com.br")
     pagina.wait_for_selector(".esc-enviar:not([disabled])")
     assert pagina.locator(".esc-erro[role=alert]").count() == 0
+
+
+def test_lista_de_ordem_legivel_no_tema_escuro(navegador, painel_demo):
+    contexto = navegador.new_context(viewport={"width": 1440, "height": 900}, color_scheme="dark")
+    pg = contexto.new_page()
+    pg.goto(f"{painel_demo}/v2/#correio")
+    pg.wait_for_selector(".ordem-lista select option", state="attached")
+    cores = pg.eval_on_selector_all(".ordem-lista select option", "l => l.map(e => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])")
+    contexto.close()
+    claridade = lambda cor: sum(p * v for p, v in zip((.299, .587, .114), map(float, re.findall(r"[\d.]+", cor)[:3])))   # noqa: E731
+    assert len(cores) == 3 and all(claridade(texto) - claridade(fundo) > 120 for texto, fundo in cores), cores
+
+
+def test_rotulo_longo_do_formulario_nao_passa_por_cima_do_valor(pagina):
+    pagina.locator(".em:has-text('Formulário')").first.click()
+    pagina.locator("button:has-text('Abrir e-mail do pedido')").click()
+    pagina.wait_for_selector(".fg-l .k")
+    rotulo = pagina.locator(".fg-l .k").first
+    rotulo.evaluate("e => e.textContent = 'Endereco <https://exemplo.invalid/maps/search/' + 'Rua+Inventada+'.repeat(12) + '>'")
+    assert rotulo.evaluate("e => e.scrollWidth <= e.clientWidth + 1")

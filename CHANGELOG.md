@@ -9,6 +9,12 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.11.30.2] — 2026-11-30 (formulário sobreposto, lista de ordem ilegível e animações leves; enviada ao GitHub **sem etiqueta**)
+
+- **Corrigido:** no formulário do hóspede, os links que o Gmail enfia no meio do texto faziam o nome do campo passar por cima do valor. Eles saem da tela e do texto da emissão, e nome longo quebra linha.
+- **Corrigido:** a lista "Mais novo primeiro" ficava ilegível no tema escuro (letra escura fixa). As listas de escolha usam as cores do tema.
+- **Adicionado:** animações leves (só opacidade e deslocamento): a tela entra ao trocar de aba, o botão afunda no clique e a lista de avisos do rodapé aparece suave. "Reduzir movimento" do Windows desliga.
+
 ## [2026.11.30.1] — 2026-11-30 (envios que demoravam ou não saíam; enviada ao GitHub **sem etiqueta**)
 
 - **Corrigido:** dois e-mails no Para ou no Cc separados só por espaço faziam o Outlook recusar o envio ("não reconhece um ou mais nomes"). Agora valem espaço, vírgula, ponto e vírgula e "Nome <e-mail>"; o que não é e-mail aparece na hora, antes de entrar na fila (`src/emails/enderecos.py`, `app_react/src/dados/enderecos.js`).

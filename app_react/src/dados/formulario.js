@@ -2,6 +2,8 @@
 // as etapas do pedido, as mensagens prontas e o texto da emissão. Vieram da tela de hoje (regras_nf.js, etapas.js,
 // hospede.js, painel_enviar_nf.js) sem mudar a regra. Nada aqui inventa dado: só lê o que o hóspede escreveu.
 
+// O Gmail enfia "<https://…>" no meio do que o hóspede escreveu (o endereço vira link do mapa): sai da tela e da emissão
+export const semLinks = (x) => String(x || "").replace(/\s*<(?:https?:\/\/|mailto:)[^<>]*>/gi, "").replace(/[ \t]+,/g, ",");
 export const semAcento = (x) => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 export function cpfValido(txt) {
@@ -25,7 +27,7 @@ export const cepValido = (txt) => String(txt || "").replace(/\D/g, "").length ==
 // Valor de um campo pelo nome (sem acento, qualquer caixa): o 1º teste que casar.
 export function campoDoPedido(s, ...testes) {
   const c = (s?.campos || []).find(([k]) => testes.some((r) => r.test(semAcento(k))));
-  return c ? String(c[1] || "").trim() : "";
+  return c ? semLinks(c[1]).trim() : "";
 }
 export const CAMPO_NOME = [/nome.*tomador/, /razao social/, /^nome( completo)?$/];
 export const CAMPO_DOC = [/documento.*tomador/, /cpf.*cnpj|cnpj.*cpf/, /^cnpj/, /^cpf(?!.*titular)/];
@@ -79,7 +81,7 @@ export const SEM_COPIAR_FORM = new Set(["Hotel", "Datas", "Check-in", "Check-out
 
 // O formulário em grupos: [{titulo, linhas:[{rot, valor}]}], os termos e o "Enviado em"
 export function gruposDoFormulario(s, e = {}) {
-  const campos = (s.campos || []).filter(([k, val]) => String(val || "").trim() && !OCULTOS_FORM.test(semAcento(k)));
+  const campos = (s.campos || []).map(([k, val]) => [semLinks(k).trim(), semLinks(val)]).filter(([k, val]) => val.trim() && !OCULTOS_FORM.test(semAcento(k)));
   const extras = [["Hotel", s.hotel || e.hotel || ""], ["Enviar para", s.email || ""]].filter(([, v]) => v);
   const usados = new Set();
   const termos = campos.find(([k]) => /^termos/.test(semAcento(k)));
@@ -105,7 +107,7 @@ const ROTULOS_FORM = ["Termos de aceite", "Documento Tomador", "Nome Tomador", "
   "Nome do Titular da Reserva", "Check-in da Hospedagem", "Check-out da Hospedagem", "Informações necessárias na Nota Fiscal",
   "Nota Dividida", "Dividida em quantas vezes", "Valor da Nota"];
 export function formDoTexto(texto) {
-  const t = String(texto || "").replace(/\r/g, "");
+  const t = semLinks(String(texto || "").replace(/\r/g, ""));
   if (!/dados para emiss[aã]o de nota fiscal/i.test(t) || !/^\s*campo\s+valor\s*$/im.test(t)) return null;
   const linhas = t.split("\n"), ini = linhas.findIndex((l) => /^\s*campo\s+valor\s*$/i.test(l));
   const campos = [];

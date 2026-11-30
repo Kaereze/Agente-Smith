@@ -22,7 +22,7 @@ def _node(expr):
 
 
 NOMES = ["cpfValido", "cnpjValido", "cepValido", "faltaDados", "faltaExtras", "textoEmissao", "assuntoDoArquivo", "formDoTexto", "valorDoForm",
-         "etiquetasDoEmail", "situacaoDoPedido", "etapasDoPedido", "modeloPedirFalta", "dadosDoModelo", "prazoInfo", "seloDoDocumento"]
+         "etiquetasDoEmail", "situacaoDoPedido", "etapasDoPedido", "modeloPedirFalta", "dadosDoModelo", "prazoInfo", "seloDoDocumento", "semLinks", "gruposDoFormulario", "campoDoPedido"]
 COMPLETO = '[["Nome Tomador","Ana Lima"],["Documento Tomador","529.982.247-25"],["CEP","01310-100"],["Telefone para contato","(11) 91234-5678"]]'
 
 
@@ -95,3 +95,13 @@ def test_prazo_conta_o_que_falta():
     assert _node('prazoInfo({ vence: new Date(Date.now() + 10 * 3600e3).toISOString(), horas: 48 }).nivel') == "perto"   # metade do prazo
     assert _node('prazoInfo({ vence: new Date(Date.now() - 2 * 3600e3).toISOString(), horas: 24 }).texto') == "venceu há 2 h"
     assert _node("prazoInfo(null)") is None
+
+
+def test_links_enfiados_pelo_gmail_saem_do_formulario():
+    texto = '"Rua Inventada, nº <https://exemplo.invalid/maps?q=n+10&source=g> 10 <https://exemplo.invalid/outro> , Centro"'
+    assert _node(f"semLinks({texto})") == "Rua Inventada, nº 10, Centro"
+    assert _node('semLinks("Ana <ana@exemplo.com.br>")') == "Ana <ana@exemplo.com.br>"          # e-mail entre sinais fica
+    campos = '[["Qual o endereço? <https://exemplo.invalid/a>", "Rua A <https://exemplo.invalid/b>"]]'
+    r = _node(f"gruposDoFormulario({{ campos: {campos} }}).grupos")
+    assert r[-1]["linhas"] == [{"rot": "Qual o endereço?", "valor": "Rua A"}]
+    assert _node(f"campoDoPedido({{ campos: {campos} }}, /endereco/)") == "Rua A"                # ficha e texto da emissão

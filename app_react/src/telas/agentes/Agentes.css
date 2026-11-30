@@ -39,7 +39,6 @@
 .ag-ir { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 999px; background: var(--vidro-forte); color: var(--texto2); flex: none; }
 .ag-ir select { appearance: none; border: 0; background: transparent; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--texto); cursor: pointer; padding-right: 4px; }
 .ag-ir select:focus-visible { outline: none; } .ag-ir:focus-within { box-shadow: 0 0 0 2px var(--verde); }
-.ag-ir option { color: #1a1c19; background: #fff; }
 .ag-zoom { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--vidro-forte); flex: none; }
 .ag-zoom button { min-width: 32px; height: 30px; padding: 0 8px; border-radius: 999px; font-size: 17px; font-weight: 600; color: var(--texto); }
 .ag-zoom button:hover { background: var(--sel-fundo); }

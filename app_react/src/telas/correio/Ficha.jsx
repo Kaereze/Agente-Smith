@@ -12,7 +12,7 @@ import { copiarTexto } from "./Formulario.jsx";
 import { aj } from "../../ajustes.js";
 import {
   campoDoPedido, CAMPO_DOC, CAMPO_NOME, cepValido, cnpjValido, contarDiarias, cpfValido, dataBr, etapasDoPedido, faltaDados, faltaExtras,
-  hpData, nomeDoHospede, nomeSituacao, OCULTOS_FORM, prazoInfo, semAcento, seloDoDocumento, situacaoDoPedido, SITUACOES, textoEmissao, valorDoForm,
+  hpData, nomeDoHospede, nomeSituacao, OCULTOS_FORM, prazoInfo, semAcento, semLinks, seloDoDocumento, situacaoDoPedido, SITUACOES, textoEmissao, valorDoForm,
 } from "../../dados/formulario.js";
 
 function conferencia(d, ci, co) {
@@ -56,7 +56,7 @@ export default function Ficha({ d, emailId, emails, fila, hotel, soVer, voltar, 
   if (!d) return null;
   const c = (...t) => campoDoPedido(d, ...t);
   const usados = new Set();
-  const pega = (...t) => { const k = (d.campos || []).find(([r]) => t.some((x) => x.test(semAcento(r)))); if (k) usados.add(k); return k ? String(k[1] || "").trim() : ""; };
+  const pega = (...t) => { const k = (d.campos || []).find(([r]) => t.some((x) => x.test(semAcento(r)))); if (k) usados.add(k); return k ? semLinks(k[1]).trim() : ""; };
   const f = { doc: pega(...CAMPO_DOC), tom: pega(...CAMPO_NOME), cep: pega(/^cep/, /\bcep\b/), tel: pega(/telefone|celular|whatsapp/), cpfT: pega(/cpf.*titular/),
     nomeT: pega(/nome.*titular/, /nome do hospede/), ci: pega(/check.?in/), co: pega(/check.?out/), info: pega(/informac/, /o que.*nota/, /itens/),
     div: pega(/^nota dividida/), divEm: pega(/dividida em|quantas vezes/), valor: pega(/valor.*nota/) };
@@ -122,7 +122,7 @@ export default function Ficha({ d, emailId, emails, fila, hotel, soVer, voltar, 
           </div></section>
           {(resto.length > 0 || termos) && (
             <section className="hp-sec"><div className="hp-sec-t"><h3>Outros campos</h3></div><div className="hp-campos">
-              {resto.map(([k, v]) => <Campo key={k} rot={k} valor={String(v)} inteiro={String(v).length > 60} longo />)}
+              {resto.map(([k, v]) => <Campo key={k} rot={semLinks(k)} valor={semLinks(v)} inteiro={semLinks(v).length > 60} longo />)}
               {termos && <Campo rot="Termos de aceite" valor={termos[1]} inteiro />}
             </div></section>
           )}
