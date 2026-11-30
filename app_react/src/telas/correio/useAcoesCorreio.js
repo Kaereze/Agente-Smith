@@ -69,5 +69,13 @@ export default function useAcoesCorreio(reler) {
     setTimeout(() => setRespondidos((x) => { const n = { ...x }; ids.forEach((i) => delete n[i]); return n; }), RESOLVENDO_MS);   // passou do tempo: volta ao normal
   }, []);
 
-  return { aplicar, lido, urgencia, ligacao, excluir, tirarDaEntrada, respondeu, respondidos };
+  // Enviou a NF (João, 30/11/2026: "a partir do momento que eu enviar a nota fiscal, já quero que ele saia da caixa de entrada"):
+  // a conversa some na hora; quando o PC dono confirma o envio, ela vai para a pasta "NF enviada" com 10 s de Desfazer;
+  // se o envio falhar, ela volta para a lista. A resposta enviada aparece em Enviados.
+  const sairComNF = useCallback((e, conversa) => esconder((conversa?.length ? conversa : [e]).map((m) => m.id), true), []);
+  const voltarParaCaixa = useCallback((e, conversa) => esconder((conversa?.length ? conversa : [e]).map((m) => m.id), false), []);
+  const confirmarSaida = useCallback((e, conversa) => comDesfazer((conversa?.length ? conversa : [e]).map((m) => m.id),
+    "NF enviada · o e-mail saiu da Caixa de Entrada (pasta “NF enviada”)", "/api/correio/concluir", { id: e.id }, "Voltou para a Caixa de Entrada"), [comDesfazer]);
+
+  return { aplicar, lido, urgencia, ligacao, excluir, tirarDaEntrada, respondeu, respondidos, sairComNF, voltarParaCaixa, confirmarSaida };
 }

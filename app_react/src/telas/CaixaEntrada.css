@@ -7,8 +7,15 @@
 .faixa .sep { width: 1px; height: 18px; background: var(--linha); margin: 0 6px; flex: none; }
 .faixa .botao { margin-left: 4px; flex: none; }
 
-.ol-mesa { display: grid; grid-template-columns: 280px 370px minmax(0, 1fr); gap: 10px; min-height: 0; }
-.ol-mesa.sem-pastas { grid-template-columns: 400px minmax(0, 1fr); }
+.ol-mesa { display: grid; grid-template-columns: var(--w-pastas, 280px) 10px var(--w-lista, 370px) 10px minmax(0, 1fr); gap: 0; min-height: 0; }
+.ol-mesa.sem-pastas { grid-template-columns: var(--w-lista, 400px) 10px minmax(0, 1fr); }
+/* divisor entre as colunas (arrastar para o lado; dois cliques volta ao normal) */
+.divisor { position: relative; cursor: col-resize; touch-action: none; display: grid; place-items: center; outline: none; }
+.divisor i { width: 4px; height: 44px; border-radius: 4px; background: var(--cinza); transition: background .18s, height .2s cubic-bezier(.3, 1.4, .5, 1); }
+.divisor:hover i, .divisor:focus-visible i, body.arrastando-coluna .divisor i { height: 88px; background: var(--verde); }
+.divisor:focus-visible i { box-shadow: 0 0 0 3px var(--verde-suave); }
+body.arrastando-coluna { cursor: col-resize; user-select: none; }
+body.arrastando-coluna .pn { transition: none; }
 .pn { min-height: 0; min-width: 0; overflow: hidden; display: flex; flex-direction: column; border-radius: 22px; }
 .pastas { padding: 10px 8px; gap: 3px; overflow: auto; scrollbar-width: thin; }
 .pn-cab { display: flex; align-items: center; gap: 6px; padding: 10px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--apagado); text-align: left; }
@@ -115,7 +122,8 @@
 .leit .vazio b { color: var(--texto); }
 
 @media (max-width: 1279px) {
-  .ol-mesa, .ol-mesa.sem-pastas { grid-template-columns: 350px minmax(0, 1fr); }
+  .ol-mesa, .ol-mesa.sem-pastas { grid-template-columns: var(--w-lista, 350px) 10px minmax(0, 1fr); }
+  .ol-mesa .d-pastas { display: none; }
   .ol-mesa .pastas { display: none; }
   .cmd-texto { display: none; }
   .cmd { width: 36px; justify-content: center; padding: 0; }
@@ -126,6 +134,7 @@
   .faixa .sep, .faixa > span[style] { display: none; }
   .ol { padding-bottom: 70px; }
   .ol-mesa, .ol-mesa.sem-pastas { grid-template-columns: minmax(0, 1fr); }
+  .ol-mesa .divisor { display: none; }
   .ol-mesa .leit { display: none; }
   .ol-mesa.lendo > section { display: none; }
   .ol-mesa.lendo .leit { display: flex; padding: 16px 14px; }
@@ -136,3 +145,6 @@
 .qt { transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
 .pasta:hover .qt { transform: scale(1.12); }
 .classificador button { transition: background .18s, transform .18s; } .classificador button:hover { transform: translateY(-2px); }
+
+.vazio-atalhos { font-size: 12.5px; color: var(--apagado); }
+.vazio-atalhos kbd, .esc-sai kbd { font: 600 11px/1 "Cascadia Mono", Consolas, monospace; padding: 3px 6px; border-radius: 6px; background: var(--vidro-forte); border: 1px solid var(--linha); color: var(--texto2); }

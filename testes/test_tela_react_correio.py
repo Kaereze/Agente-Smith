@@ -214,3 +214,70 @@ def test_graficos_mostram_o_dia_e_a_fatia_ao_passar_o_mouse(pagina):
     assert pagina.locator(".rosca .rosca-meio").inner_text() != antes
     pagina.mouse.move(5, 5)
     assert pagina.locator(".fatia.foco").count() == 0
+
+
+def test_colunas_se_arrastam_e_a_largura_fica_guardada(pagina):
+    """30/11/2026 (João: arrastar as telas para o lado para dar mais espaço ao e-mail). Mínimo e máximo, dois cliques volta ao normal."""
+    lista = pagina.locator("section[aria-label='Lista de e-mails']")
+    antes = lista.bounding_box()["width"]
+    d = pagina.locator(".divisor.d-lista").bounding_box()
+    pagina.mouse.move(d["x"] + d["width"] / 2, d["y"] + d["height"] / 2)
+    pagina.mouse.down()
+    pagina.mouse.move(d["x"] - 60, d["y"] + d["height"] / 2, steps=5)
+    pagina.mouse.up()
+    depois = lista.bounding_box()["width"]
+    assert depois < antes - 40                                                                   # a lista ficou mais estreita, o e-mail mais largo
+    pagina.wait_for_timeout(400)
+    assert "lista" in pagina.evaluate("localStorage.getItem('painel.larguras')")
+    pagina.mouse.move(d["x"] - 2000, 10)
+    d2 = pagina.locator(".divisor.d-lista").bounding_box()
+    pagina.mouse.move(d2["x"] + 4, d2["y"] + 40); pagina.mouse.down(); pagina.mouse.move(d2["x"] - 900, d2["y"] + 40, steps=4); pagina.mouse.up()
+    assert lista.bounding_box()["width"] >= 299                                                  # não passa do mínimo
+    pagina.locator(".divisor.d-lista").dblclick()
+    assert abs(lista.bounding_box()["width"] - 370) < 2                                          # dois cliques: volta ao normal
+    pagina.locator(".divisor.d-pastas").focus()
+    largura = pagina.locator(".pastas").bounding_box()["width"]
+    pagina.keyboard.press("ArrowRight")
+    assert pagina.locator(".pastas").bounding_box()["width"] > largura                          # também pelo teclado
+
+
+def test_atalhos_novos_do_outlook(pagina):
+    pagina.locator(NORMAL).first.click()
+    pagina.wait_for_selector(".c-texto")
+    urg = pagina.locator(".em[aria-selected='true'].urg").count()
+    pagina.locator(".em[aria-selected='true']").focus()
+    pagina.keyboard.press("Insert")                                                              # sinalizar
+    pagina.wait_for_timeout(300)
+    assert pagina.locator(".em[aria-selected='true'].urg").count() != urg
+    pagina.keyboard.press("Insert")
+    assert pagina.locator(".pastas").count() == 1
+    pagina.keyboard.press("Alt+F1")                                                              # pastas somem e voltam
+    assert pagina.locator(".pastas").count() == 0
+    pagina.keyboard.press("Alt+F1")
+    assert pagina.locator(".pastas").count() == 1
+    pagina.keyboard.press("Control+n")                                                           # novo e-mail
+    pagina.wait_for_selector(".escrever-janela")
+
+
+def test_enviar_a_nf_tira_o_email_da_caixa_de_entrada(pagina, tmp_path):
+    """30/11/2026 (João: "a partir do momento que eu enviar a nota fiscal, eu já quero que ele saia da caixa de entrada").
+    Na demonstração o "enviar" não manda nada; o e-mail some na hora e o aviso mostra o Desfazer."""
+    pagina.locator(NORMAL).first.click()
+    pagina.wait_for_selector(".c-texto")
+    de = pagina.locator(".em[aria-selected='true'] .de").inner_text()
+    pagina.keyboard.press("Control+Shift+r")
+    pagina.wait_for_selector(".esc-enviar")
+    pdf = tmp_path / "NF 1234 - TESTE.pdf"
+    pdf.write_bytes(b"%PDF-1.4\n%fim\n")
+    pagina.locator(".escrever input[type=file]").set_input_files(str(pdf))
+    pagina.wait_for_selector(".esc-sai")                                                         # avisa antes de enviar
+    pagina.locator(".escrever textarea").first.press("Control+Enter")
+    conferencia = pagina.locator("button:has-text('Enviar assim mesmo')")
+    pagina.wait_for_timeout(800)
+    if conferencia.count():
+        conferencia.first.click()
+    pagina.wait_for_selector(".escrever", state="detached", timeout=15000)
+    assert pagina.locator(f".em .de:text-is('{de}')").count() == 0                             # saiu da caixa na hora
+    pagina.wait_for_selector("text=o e-mail saiu da Caixa de Entrada", timeout=20000)          # o PC dono confirmou: vai para "NF enviada", com Desfazer
+    pagina.locator("button:has-text('Desfazer')").last.click()
+    pagina.wait_for_selector(f".em .de:text-is('{de}')")                                         # desfez: voltou para a lista

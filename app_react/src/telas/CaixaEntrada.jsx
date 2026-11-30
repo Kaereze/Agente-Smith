@@ -1,7 +1,9 @@
 // Caixa de entrada: o mesmo jeito do Outlook (faixa de comandos, pastas, lista, leitura), com as cores novas e o vidro.
 // Tudo acontece aqui: ler o e-mail inteiro e os anexos, responder, encaminhar, enviar a NF (com a conferência), novo e-mail,
 // lido/não lido, urgência, excluir e tirar da entrada (com Desfazer), a ficha do hóspede e a pesquisa nos 4 PCs.
-// Atalhos iguais aos do Outlook: Ctrl+R responder · Ctrl+Shift+R com a NF · Ctrl+F encaminhar · Delete excluir · Ctrl+U não lido · Ctrl+Q lido · ↑ ↓ andam.
+// Atalhos iguais aos do Outlook: Ctrl+R responder · Ctrl+Shift+R com a NF · Ctrl+F encaminhar · Delete ou Ctrl+D excluir · Ctrl+U não lido ·
+// Ctrl+Q lido · Insert sinalizar · Ctrl+N novo e-mail · F9 Enviar/Receber · Alt+F1 pastas · ↑ ↓ Home End andam · Ctrl+Enter envia (escrevendo).
+// As colunas se arrastam para o lado (Divisor.jsx). Enviou a NF: o e-mail sai da Caixa de Entrada sozinho, com Desfazer (João, 30/11/2026).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Icone from "../componentes/Icone.jsx";
@@ -21,6 +23,7 @@ import Ficha from "./correio/Ficha.jsx";
 import Formulario from "./correio/Formulario.jsx";
 import MenuEmail from "./correio/MenuEmail.jsx";
 import useAcoesCorreio from "./correio/useAcoesCorreio.js";
+import Divisor, { LARGURAS, LEITURA_MIN, guardarLarguras, lerLarguras } from "./correio/Divisor.jsx";
 import { useEnvios } from "./correio/Envios.jsx";
 import { carregarTexto, preCarregar, useTextos } from "./correio/textos.js";
 import "./CaixaEntrada.css";
@@ -69,7 +72,15 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
   const [confirmar, setConfirmar] = useState(null);     // e-mail a excluir (quem não é administrador confirma)
   const [semPastas, setSemPastas] = useState(false);
   const [live, setLive] = useState(null), [buscando, setBuscando] = useState("");
-  const listaRef = useRef(null);
+  const listaRef = useRef(null), mesaRef = useRef(null);
+  const [larguras, setLarguras] = useState(lerLarguras);   // pastas e lista (px); o e-mail fica com o resto
+  useEffect(() => { const t = setTimeout(() => guardarLarguras(larguras), 300); return () => clearTimeout(t); }, [larguras]);
+  // quanto a coluna pode crescer sem o e-mail aberto ficar mais estreito que LEITURA_MIN
+  const maximoDe = (coluna) => () => {
+    const total = mesaRef.current?.clientWidth || 1400, divisores = semPastas ? 10 : 20;
+    const outra = coluna === "pastas" ? larguras.lista : semPastas ? 0 : larguras.pastas;
+    return total - divisores - outra - LEITURA_MIN;
+  };
 
   const fila = estado?.fila || [];
   const pcs = estado?.pcs || correio?.pcs || [];
@@ -156,8 +167,13 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
     return (r, ctx) => {
       recado(r.aviso ? `Pedido de envio entregue · ${r.aviso}` : "Pedido de envio entregue");
       if (modo === "novo") setNovo(null); else setEscrevendo(null);
-      if (alvo && (modo === "resp" || modo === "nf")) acoes.respondeu(alvo, entrada.filter((x) => x.de === alvo.de));
-      envios.seguir(r.id, { oque: OQUE[modo], modo, emailId: alvo?.id, extra: { ...extra, rascunho: ctx.rascunho }, aoEnviado: reler });
+      const conversa = alvo ? entrada.filter((x) => x.de === alvo.de) : [];
+      if (alvo && (modo === "resp" || modo === "nf")) acoes.respondeu(alvo, conversa);
+      const saiDaCaixa = !!(alvo && ctx.comNF && alvo.pasta === "entrada" && modo !== "enc" && modo !== "novo");
+      if (saiDaCaixa) { acoes.sairComNF(alvo, conversa); if (aberto === alvo.id) setAberto(null); }
+      envios.seguir(r.id, { oque: OQUE[modo], modo, emailId: alvo?.id, extra: { ...extra, rascunho: ctx.rascunho },
+        aoEnviado: () => { if (saiDaCaixa) acoes.confirmarSaida(alvo, conversa); reler?.(); },
+        aoFalhou: () => { if (saiDaCaixa) acoes.voltarParaCaixa(alvo, conversa); } });
     };
   }
   // "Escrever de novo" de um envio que falhou: reabre a mensagem com o texto
@@ -200,13 +216,17 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
       if (ev.ctrlKey && k === "f") { ev.preventDefault(); return daCaixa ? escrever("enc", daCaixa) : precisa(); }
       if (ev.ctrlKey && k === "u") { ev.preventDefault(); return daCaixa ? acaoMenu(daCaixa, "naolido") : precisa(); }
       if (ev.ctrlKey && k === "q") { ev.preventDefault(); return daCaixa ? acaoMenu(daCaixa, "lido") : precisa(); }
-      if (ev.key === "Delete" && !escrevendo) { ev.preventDefault(); return e && !cinza && !soVer ? excluir(e) : precisa(); }
+      if ((ev.key === "Delete" || (ev.ctrlKey && k === "d")) && !escrevendo) { ev.preventDefault(); return e && !cinza && !soVer ? excluir(e) : precisa(); }
+      if (ev.key === "Insert" && !ev.ctrlKey) { ev.preventDefault(); return daCaixa ? acoes.urgencia(daCaixa, !daCaixa.urgente) : precisa(); }
+      if (ev.ctrlKey && !ev.shiftKey && k === "n") { ev.preventDefault(); return abrirNovo(); }
+      if (ev.key === "F9") { ev.preventDefault(); if (!er.andamento) er.rodar(); return; }
+      if (ev.altKey && ev.key === "F1") { ev.preventDefault(); setSemPastas((x) => !x); return; }
       if (ev.key === "Escape" && !escrevendo && (aberto || ficha)) { fechar(); return; }
       const linha = ev.target.closest?.(".em");
-      if (linha && (ev.key === "ArrowDown" || ev.key === "ArrowUp")) {
+      if (linha && (ev.key === "ArrowDown" || ev.key === "ArrowUp" || ev.key === "Home" || ev.key === "End")) {
         ev.preventDefault();
         const bts = [...(listaRef.current?.querySelectorAll(".em") || [])], i = bts.indexOf(linha);
-        const prox = bts[Math.max(0, Math.min(bts.length - 1, i + (ev.key === "ArrowDown" ? 1 : -1)))];
+        const prox = ev.key === "Home" ? bts[0] : ev.key === "End" ? bts[bts.length - 1] : bts[Math.max(0, Math.min(bts.length - 1, i + (ev.key === "ArrowDown" ? 1 : -1)))];
         prox?.focus(); if (prox?.dataset.id) abrir(prox.dataset.id, true);   // como no Outlook: a seta já abre (sem a ficha)
       }
       if (linha && (ev.key === "ContextMenu" || (ev.shiftKey && ev.key === "F10"))) {
@@ -257,7 +277,8 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
           {cmd("atualizar", er.andamento ? (er.andamento.fim ? (er.andamento.aviso ? "Atualizado, com aviso" : "Atualizado") : `Enviando/recebendo… ${er.andamento.feitos || 0} de ${er.andamento.total || "?"} PCs`) : "Enviar/Receber todas as pastas", er.rodar, { desligado: !!er.andamento })}
           {cmd("enviar", "Enviar solicitações pendentes", async () => { const r = await enviarPendentes(); recado(r.texto, r.erro); }, { desligado: soVer })}
         </> : aba === "exibir" ? <>
-          {cmd("caixa", semPastas ? "Mostrar as pastas" : "Esconder as pastas", () => setSemPastas(!semPastas))}
+          {cmd("caixa", semPastas ? "Mostrar as pastas" : "Esconder as pastas", () => setSemPastas(!semPastas), { titulo: "Mostrar ou esconder as pastas (Alt+F1)" })}
+          {cmd("ordem", "Larguras de volta ao normal", () => setLarguras({ pastas: LARGURAS.pastas.padrao, lista: LARGURAS.lista.padrao }), { titulo: "As colunas voltam à largura de fábrica (também: dois cliques no divisor)" })}
           {cmd("tema", "Tema do Painel", trocarTema)}
         </> : <>
           {cmd("responder", "Responder", () => escrever("resp"), { ...semEmail, titulo: semEmail.titulo || "Responder (Ctrl+R)" })}
@@ -265,12 +286,12 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
           {cmd("encaminhar", "Encaminhar", () => escrever("enc"), { ...semEmail, titulo: semEmail.titulo || "Encaminhar (Ctrl+F)" })}
           <span className="sep" />
           {cmd("lido", "Não lido/Lido", alternarLido, { ...semEmail, titulo: semEmail.titulo || "Ctrl+U / Ctrl+Q" })}
-          {cmd("bandeira", e?.urgente ? "Tirar sinal" : "Sinalizar", () => acoes.urgencia(e, !e.urgente), { ...semEmail, titulo: semEmail.titulo || "Marca como urgente para a equipe (fica no Outlook do PC dono)" })}
-          {cmd("lixo", "Excluir", () => excluir(e), { desligado: !e || cinza || soVer, titulo: !e ? "Abra um e-mail primeiro" : "Excluir (Delete)" })}
+          {cmd("bandeira", e?.urgente ? "Tirar sinal" : "Sinalizar", () => acoes.urgencia(e, !e.urgente), { ...semEmail, titulo: semEmail.titulo || "Marca como urgente para a equipe, no Outlook do PC dono (Insert)" })}
+          {cmd("lixo", "Excluir", () => excluir(e), { desligado: !e || cinza || soVer, titulo: !e ? "Abra um e-mail primeiro" : "Excluir (Delete ou Ctrl+D) · dá para desfazer por 10 s" })}
           <span style={{ flex: 1 }} />
-          <Botao tipo="contorno" icone="novo" pequeno desligado={soVer} titulo="Escrever um e-mail novo: você escolhe a caixa do hotel que envia" onClick={() => abrirNovo()}>Novo e-mail</Botao>
+          <Botao tipo="contorno" icone="novo" pequeno desligado={soVer} titulo="Escrever um e-mail novo: você escolhe a caixa do hotel que envia (Ctrl+N)" onClick={() => abrirNovo()}>Novo e-mail</Botao>
           <BotaoEnviarNF pequeno semEmail={!podeEscrever} hospede={!podeEscrever ? "" : leituraFormulario ? nomeDoHospede(leituraFormulario) : e?.nome} aoClicar={() => escrever("nf")} />
-          {cmd("atualizar", er.andamento && !er.andamento.fim ? "Enviando/recebendo…" : "Enviar/Receber todas", er.rodar, { desligado: !!er.andamento, titulo: "Pede aos PCs que rodem o Enviar/Receber do Outlook e relê a planilha" })}
+          {cmd("atualizar", er.andamento && !er.andamento.fim ? "Enviando/recebendo…" : "Enviar/Receber todas", er.rodar, { desligado: !!er.andamento, titulo: "Pede aos PCs que rodem o Enviar/Receber do Outlook e relê a planilha (F9)" })}
         </>}
       </div>
 
@@ -285,9 +306,12 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
               {fichaEmail && <p><Botao icone="envelope" onClick={() => abrir(fichaEmail, true)}>Abrir o e-mail</Botao></p>}</div></main>
         )
       ) : (
-        <div className={`ol-mesa${semPastas ? " sem-pastas" : ""}${aberto || escrevendo ? " lendo" : ""}`}>
+        <div ref={mesaRef} className={`ol-mesa${semPastas ? " sem-pastas" : ""}${aberto || escrevendo ? " lendo" : ""}`}
+          style={{ "--w-pastas": `${larguras.pastas}px`, "--w-lista": `${larguras.lista}px` }}>
           {!semPastas && <Pastas caixa={live ? null : caixaSel} escolher={(c) => { if (ocupado()) return; setBusca?.(""); setCaixaSel(c); setAberto(null); }}
             entrada={entrada} total={contaClasse("todas")} pcs={pcs} hoteis={estado?.hoteis} estePc={correio.este_pc} />}
+          {!semPastas && <Divisor coluna="pastas" valor={larguras.pastas} maximo={maximoDe("pastas")} rotulo="Largura das pastas"
+            aoMudar={(v) => setLarguras((l) => ({ ...l, pastas: v }))} aoSoltar={() => {}} />}
           <section className="pn vidro entra" style={{ "--i": 1 }} aria-label="Lista de e-mails">
             <div className="cab-lista">
               {live || buscando ? (
@@ -350,6 +374,8 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
               ))}
             </div>
           </section>
+          <Divisor coluna="lista" valor={larguras.lista} maximo={maximoDe("lista")} rotulo="Largura da lista de e-mails"
+            aoMudar={(v) => setLarguras((l) => ({ ...l, lista: v }))} aoSoltar={() => {}} />
           <article className="pn vidro leit entra" style={{ "--i": 2 }} aria-label="Leitura">
             {escrevendo && e ? (
               <Escrever key={escrevendo.id + escrevendo.modo} inline modo={escrevendo.modo} email={e} extra={escrevendo.extra} paraDoFormulario={escrevendo.modo === "enc" ? "" : paraDoForm}
@@ -358,7 +384,7 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
               <Leitura e={e} fila={fila} pcs={pcs} noEspelho={noEspelho(e)} cinza={cinza} soVer={soVer} aoFechar={fechar} aoAbrirPedido={abrirPedido}
                 acoes={{ escrever: (m) => escrever(m, e), pedirFalta: () => { const d = pedidoDoEmail(e, fila); if (d) pedirFalta(d); }, menu: (ev) => abrirMenu(e, ev, true) }} />
             ) : (
-              <div className="vazio"><Icone nome="envelope" tamanho={44} /><b>Selecione um e-mail para ler</b><span>Clique numa linha da lista · as setas ↑ ↓ andam pelos e-mails</span></div>
+              <div className="vazio"><Icone nome="envelope" tamanho={44} /><b>Selecione um e-mail para ler</b><span>Clique numa linha da lista · as setas ↑ ↓ andam pelos e-mails</span><span className="vazio-atalhos"><kbd>Ctrl+R</kbd> responder · <kbd>Ctrl+Shift+R</kbd> com a NF · <kbd>Delete</kbd> excluir · <kbd>?</kbd> todos os atalhos</span><span className="vazio-atalhos">Precisa de mais espaço? Arraste as linhas entre as colunas para o lado.</span></div>
             )}
           </article>
         </div>

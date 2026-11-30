@@ -19,6 +19,7 @@ export function EnviosProvider({ children, irPara }) {
     if (s.estado === "enviado") { delete timers.current[id]; ctx.aoEnviado?.(); return; }
     if (s.estado === "falhou" || s.estado === "sem_resposta") {
       delete timers.current[id];
+      ctx.aoFalhou?.();
       setFalhas((l) => [...l.filter((f) => f.id !== id), { id, ctx, detalhe: s.detalhe || "o PC dono não respondeu", aberto: false }]);
       return;
     }

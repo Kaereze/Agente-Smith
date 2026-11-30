@@ -24,7 +24,9 @@ const ONDE = [
   ["Monitoramento", "Os PCs da equipe, atualizar os PCs e o cadastro de hotéis. Só o administrador vê."],
 ];
 const ATALHOS = [["Ctrl+R", "Responder o e-mail aberto"], ["Ctrl+Shift+R", "Responder com a NF"], ["Ctrl+F", "Encaminhar"],
-  ["Delete", "Excluir (com Desfazer de 10 s)"], ["Ctrl+Q", "Marcar como lido"], ["Ctrl+U", "Marcar como não lido"],
+  ["Delete", "Excluir (com Desfazer de 10 s; Ctrl+D também)"], ["Ctrl+Q", "Marcar como lido"], ["Ctrl+U", "Marcar como não lido"],
+  ["Insert", "Sinalizar como urgente / tirar o sinal"], ["Ctrl+N", "Novo e-mail"], ["Ctrl+Enter", "Enviar o e-mail que está escrevendo"],
+  ["F9", "Enviar/Receber todas"], ["Alt+F1", "Mostrar ou esconder as pastas"], ["Home End", "Primeiro / último e-mail da lista"],
   ["Ctrl+K", "Ir para a pesquisa (Ctrl+E também)"], ["↑ ↓", "E-mail anterior / próximo (já abre)"], ["Alt+L", "Marcar “Ligação” ao escrever"],
   ["Esc", "Fechar o e-mail ou a janela"], ["F5", "Recarregar a tela"], ["?", "Abrir esta ajuda"]];
 

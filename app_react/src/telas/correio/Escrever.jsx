@@ -136,13 +136,14 @@ export default function Escrever({ modo, email, chave, extra = {}, paraDoFormula
       : await api(modo === "pedido" ? "/api/envio_nf" : "/api/email/responder", { ...base, chave: chave || undefined, id: email?.id, conta_de: conta || undefined });
     if (!r.ok) { setEnviando(false); setRes(""); setFalha({ motivo: r.motivo || r.erro || "", contas: r.contas_locais || [] }); return; }
     if (r.aviso_ligacao) recado(r.aviso_ligacao, true);
-    aoEnviado(r, { modo, rascunho: { para, cc, assunto, msg, ligacao } });
+    aoEnviado(r, { modo, comNF: !enc && !novo && anexos.some((a) => /\.(pdf|xml)$/i.test(a.nome)), rascunho: { para, cc, assunto, msg, ligacao } });
   }
 
   const seloAtual = (o?.selos || []).find((s) => s.id === selo);
   const titulo = TITULOS[modo];
   return (
-    <section className={`escrever${inline ? " inline" : ""}`} aria-label={titulo}>
+    <section className={`escrever${inline ? " inline" : ""}`} aria-label={titulo}
+      onKeyDown={(ev) => { if (ev.ctrlKey && ev.key === "Enter") { ev.preventDefault(); if (pronto) enviar(); else if (porQueNao) recado(porQueNao, true); } }}>
       <div className="esc-topo">
         <Icone nome={enc ? "encaminhar" : novo ? "envelope" : modo === "pedido" ? "nota" : "responder"} tamanho={17} />
         <b>{titulo}</b>
@@ -155,7 +156,7 @@ export default function Escrever({ modo, email, chave, extra = {}, paraDoFormula
         <div className="esc-corpo">
           <div className="esc-cab">
             <div className="esc-coluna">
-              <button type="button" className="esc-enviar" disabled={!pronto} onClick={() => enviar()} title={porQueNao || "Enviar pela caixa do hotel"}>
+              <button type="button" className="esc-enviar" disabled={!pronto} onClick={() => enviar()} title={porQueNao || "Enviar pela caixa do hotel (Ctrl+Enter)"}>
                 <Icone nome="enviar" tamanho={18} />{enviando ? "Enviando…" : "Enviar"}</button>
               {!enc && <button type="button" className="esc-lig" aria-pressed={ligacao} onClick={() => setLigacao(!ligacao)}
                 title="O hóspede pediu por telefone? Marque aqui (Alt+L). Não vai no e-mail, só conta no Painel."><Icone nome={ligacao ? "check" : "telefone"} tamanho={15} />Ligação</button>}
@@ -190,6 +191,9 @@ export default function Escrever({ modo, email, chave, extra = {}, paraDoFormula
                   <button type="button" data-tirar aria-label={`Tirar ${a.nome}`} onClick={() => trocarAnexos(anexos.filter((_, k) => k !== i))}><Icone nome="fechar" tamanho={12} /></button></span>
               ))}</span>}
             </div>
+          )}
+          {!enc && !novo && email?.pasta === "entrada" && anexos.some((a) => /\.(pdf|xml)$/i.test(a.nome)) && (
+            <p className="esc-sai" role="note"><Icone nome="pasta" tamanho={14} />Ao enviar, este e-mail sai da Caixa de Entrada e vai para a pasta “NF enviada” (dá para desfazer por 10 s) · <kbd>Ctrl+Enter</kbd> envia</p>
           )}
           {(o.avisos_nf || []).map((t) => <p key={t} className="esc-aviso" role="note">{t}</p>)}
           {(o.sugestoes || []).length > 0 && (
