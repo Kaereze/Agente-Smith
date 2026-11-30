@@ -10,6 +10,11 @@ $porta = 8766
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
     [Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) {
+    # Já liberado neste PC (regra existe e nenhum bloqueio do Python)? Não pede senha de novo.
+    $jaRegra = Get-NetFirewallRule -DisplayName $nome -ErrorAction SilentlyContinue
+    $jaBloq = Get-NetFirewallApplicationFilter -ErrorAction SilentlyContinue | Where-Object { $_.Program -match '\\pythonw?\.exe$' } |
+        Get-NetFirewallRule | Where-Object { $_.Action -eq 'Block' -and $_.Direction -eq 'Inbound' }
+    if ($jaRegra -and -not $jaBloq) { Write-Host "       Rede entre os PCs ja liberada neste PC."; exit 0 }
     Write-Host "       Liberando a rede entre os PCs (o Windows vai pedir a senha de administrador uma vez)..."
     try {
         Start-Process powershell -Verb RunAs -Wait -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
