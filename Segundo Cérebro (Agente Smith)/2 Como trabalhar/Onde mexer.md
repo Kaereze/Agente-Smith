@@ -14,6 +14,8 @@ A tela antiga (`app_ui/*.js`, `index.html`, `estilo.css`, `pecas/`) foi **apagad
 
 | Assunto | Hoje (React, em `app_react/src/`) |
 |---|---|
+| **Hotel de cada agente, hotel novo, apelido** | `cadastros/hoteis.json` (o principal aplica na Central; `src/central/cadastro_json.py`) |
+| **Colunas da Caixa de entrada que se arrastam** | `telas/correio/Divisor.jsx` |
 | Moldura: cápsula, topo, rodapé, "Quem está neste PC" (operador, tema, tamanho da tela), ajuda, sino de avisos, caixas com problema, histórico da pesquisa | `moldura/` (`Capsula`, `Topo`, `Rodape`, `MenuOperador`, `Ajuda`, `CaixasProblema`); `App.jsx` (tema, F5, tecla ?, faixa "sem dados") |
 | Dados e tela que não trava (versão nova recarrega, `__telaInteira`/`__painelVivo` para a janela) | `dados/usePainel.js`; ações gerais em `dados/acoes.js`; avisos do sistema em `dados/avisos.js` |
 | Caixa de entrada (classificador Todas · Não lidos · Urgência · Formulários · Enviados; filtro de hotéis; pastas por PC) | `telas/CaixaEntrada.jsx`, `telas/correio/` (`Pastas`, `FiltroHoteis`, `Leitura`, `Escrever`, `Ficha`, `Formulario`, `Visor`, `MenuEmail`, `Envios`, `useAcoesCorreio`, `textos`) |

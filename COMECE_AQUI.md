@@ -16,6 +16,7 @@ Se você é o Claude: leia também `CLAUDE.md` e o índice `Segundo Cérebro (Ag
 | **Um PC não enxerga outro** | `src/servidor_central/` | O **servidor da API** (em construção): um PC guarda os dados e atende os outros PCs | Com muito cuidado (guarda dados de hóspedes) |
 | `src/rede/` |
 | **LGPD**: quem viu o dado, pedido de um titular | `src/privacidade/` e `ferramentas/pedido_titular.py` |
+| **Trocar o agente de um hotel, cadastrar ou tirar hotel** | `cadastros/hoteis.json` (um hotel por linha; o PC principal aplica na Central) |
 | **Instalar ou atualizar** um PC | `INSTALAR_OU_ATUALIZAR.bat`, `ATUALIZAR_PAINEL.bat`, `INSTALAR_PC_SO_PAINEL.bat` (dê dois cliques) |
 | Abrir o Painel em casa, com dados fictícios | `PAINEL_DEMO_EM_CASA.bat` |
 
@@ -34,6 +35,8 @@ Se você é o Claude: leia também `CLAUDE.md` e o índice `Segundo Cérebro (Ag
 | `src/sistema/` | Base: gravar arquivo, log, trava, catálogo dos dados | Quase nunca |
 | `src/privacidade/` | LGPD | Sim |
 | `testes/` | Os testes automáticos (mais de 800). Rodam antes de toda entrega | Só junto com a mudança |
+| `cadastros/` | **Cadastros que você edita à mão, em JSON.** `hoteis.json`: cada hotel com o agente, o e-mail da caixa e os apelidos. Mudou e subiu: o PC principal aplica na aba Cadastro_Hoteis da Central e o robô e o Painel passam a usar; o Monitoramento → Cadastro mostra o que foi aplicado e o que não bate | **Sim, sem código** |
+| `.vscode/` | Como o VS Code mostra o projeto (30/11/2026): esconde o que nunca se edita (`estado/`, `logs/`, a tela montada `app_ui/v2/`, caches) e agrupa arquivos irmãos (os documentos debaixo do `README.md`, os `.bat` debaixo do `INSTALAR_OU_ATUALIZAR.bat`). Não move nada. Para ver algo escondido, troque `true` por `false` em `settings.json` | Sim |
 | `ajustes.json` | Tempos, limites, textos e assinaturas (não sobe para o GitHub; fica em cada PC) | **Sim, sem código** |
 | `ferramentas/` | Programas de apoio: conferir antes do commit, pedido do titular, mapas gerados | Raramente |
 | `Automacoes/` | Scripts de instalação e das tarefas do Windows nos PCs | **Não renomear nem mover**: as tarefas dos 4 PCs apontam para eles |

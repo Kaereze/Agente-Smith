@@ -33,3 +33,10 @@
 .cad-linha small { grid-column: 1 / -1; color: var(--apagado); font-size: 12px; }
 @media (max-width: 1100px) { .cad-linha { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 @media (max-width: 760px) { .cad-linha { grid-template-columns: minmax(0, 1fr); } }
+
+.cad-json { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--verde-suave); color: var(--texto2); font-size: 13px; }
+.cad-json > svg { color: var(--verde-texto); margin-top: 2px; }
+.cad-json.aviso { background: var(--ambar-suave); } .cad-json.aviso > svg { color: var(--ambar-texto); }
+.cad-json.erro { background: var(--vermelho-suave); } .cad-json.erro > svg { color: var(--vermelho-texto); }
+.cad-json ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 2px; }
+.cad-json small { display: block; margin-top: 6px; color: var(--apagado); }

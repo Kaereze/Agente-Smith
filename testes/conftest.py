@@ -150,6 +150,8 @@ class Relogio:
 def cfg():
     with open(os.path.join(PASTA_PROJETO, "config.json"), encoding="utf-8") as f:
         c = json.load(f)
+    from config import _apelidos_do_cadastro
+    _apelidos_do_cadastro(c)   # os apelidos dos hotéis moram em cadastros/hoteis.json (30/11/2026)
     c.update(modo="PRODUCAO", email_teste="teste@x.com", planilha_central_id=CENTRAL, somente_hoteis=[], destino_envio="agente", agrupar_email="hotel",
              registro_central={"ativo": True, "planilha_id": "REGISTROS", "aba": "Registros"},
              agentes={"João": "notafiscal1@andradehoteis.com.br", "Clara": "notafiscal2@andradehoteis.com.br",

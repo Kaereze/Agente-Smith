@@ -53,6 +53,7 @@ from painel.cache_disco import ler_cache_seguro   # noqa: F401  (usado por teste
 from painel.resposta_http import VOLATEIS_JUNTO, VOLATEIS_TELA, assinatura_do_texto, assinatura_tela, comprimir_se_vale   # noqa: F401
 from painel import desempenho
 from sistema.arquivos import salvar_json
+from central import cadastro_json
 from central.hoteis import CadastroHoteis
 from painel.app_envio import Envio
 from painel.estado_sistema import DROPBOX_OLHAR_SEGUNDOS, REINICIO_PENDENTE_MIN, SistemaMixin   # noqa: F401
@@ -264,7 +265,16 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
             todas = self.backend.listar_abas(self.central)
             aba_cad = self.cfg["aba_cadastro_hoteis"]
             cad, _ = self.backend.ler_abas(self.central, [aba_cad])
-            self.cadastro = CadastroHoteis(cad.get(aba_cad, []), self.cfg.get("apelidos_hoteis", {}),
+            # cadastros/hoteis.json manda (30/11/2026): só o principal aplica o que mudou nele; aí relê a aba
+            # (fora da demonstração e dos testes, que usam Centrais de mentira)
+            if (e_principal(self.cfg) and self.central != "DEMO" and not getattr(self, "demo", False) and not getattr(self, "so_ver", False)
+                    and "PYTEST_CURRENT_TEST" not in os.environ):
+                try:
+                    if cadastro_json.sincronizar(self.backend, self.central, self.cfg, cad.get(aba_cad, []), aba_cad):
+                        cad, _ = self.backend.ler_abas(self.central, [aba_cad])
+                except Exception as e:   # o cadastro do arquivo nunca derruba a leitura do Painel
+                    logger.warning(f"⚠️ hoteis.json: {e}")
+            self.cadastro =CadastroHoteis(cad.get(aba_cad, []), self.cfg.get("apelidos_hoteis", {}),
                                            self.cfg.get("cadastro_colunas"))
             self.abas_hotel = {a: self.cadastro.canonico(nome_do_hotel_pela_aba(a)) or nome_do_hotel_pela_aba(a)
                                for a in todas if marcador in normalizar(a) and normalizar(a) not in ignoradas}

@@ -1,0 +1,42 @@
+{
+  // Arrumação do projeto no VS Code (30/11/2026, pedido do João: "como se um dev tivesse vindo aqui e organizado").
+  // Nada foi movido: as tarefas e os atalhos dos 4 PCs continuam apontando para os mesmos caminhos.
+  // Só muda o que o VS Code MOSTRA: esconde o que nunca se edita e agrupa os arquivos parecidos debaixo de um só.
+  // Para ver algo escondido de novo, troque o true por false na linha dele.
+
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "**/.ruff_cache": true,
+    ".venv": true,
+    "app_react/node_modules": true,
+    "app_ui/v2": true,             // a tela MONTADA (sai do "npm run build" em app_react/); não se edita à mão
+    "estado": true,                // dados de cada PC (caches, índice de e-mails): nunca sobem
+    "logs": true,                  // registros do robô e do Painel (abra pela pasta, se precisar)
+    ".githooks": true,
+    ".github": true
+  },
+  "search.exclude": {
+    "app_ui/v2": true,
+    "app_react/node_modules": true,
+    "estado": true,
+    "logs": true
+  },
+
+  // Arquivos irmãos ficam debaixo de um só (a setinha ao lado do nome abre o grupo)
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "README.md": "CHANGELOG.md, CLAUDE.md, COMECE_AQUI.md, DESIGN.md, PRODUCT.md",
+    "config.json": "ajustes.exemplo.json, ajustes.json, config.local.json",
+    "INSTALAR_OU_ATUALIZAR.bat": "ATUALIZAR_PAINEL.bat, INSTALAR_PC_SO_PAINEL.bat, PAINEL_DEMO_EM_CASA.bat",
+    "requirements.txt": "requirements-dev.txt, ruff.toml",
+    ".gitignore": ".gitattributes",
+    "package.json": "package-lock.json, vite.config.js, index.html"
+  },
+  "explorer.sortOrder": "foldersNestsFiles",
+
+  // os cadastros em JSON: comentário em verde e erro de vírgula marcado na hora
+  "files.associations": { "cadastros/*.json": "json" },
+  "[json]": { "editor.tabSize": 2 }
+}

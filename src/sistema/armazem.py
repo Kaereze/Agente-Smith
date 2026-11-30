@@ -35,6 +35,10 @@ DADOS = {d.arquivo: d for d in [
     _d("app.json", "json", "Preferências deste PC: tema e operador escolhido", "app_servidor", refaz=False),
     _d("relatorios_pela_rede.json", "json", "Ids dos relatórios do Mail Analytics já enviados a pedido do notebook administrador "
        "(pedido repetido não sai 2 vezes). Só ids e hora", "envio_relatorio", guarda="30 dias", refaz=False),
+    _d("cadastro_json_aplicado.json", "json", "Última versão do cadastros/hoteis.json que o PC principal aplicou na Central "
+       "(para aplicar só o que mudou). Só nomes de hotel, agente e e-mail da caixa", "cadastro_json", refaz=False),
+    _d("cadastro_json.json", "json", "O que aconteceu com o hoteis.json na última vez (aplicado, diferenças, erros), para o Monitoramento",
+       "cadastro_json", guarda="só o último"),
     _d("maquina.json", "json", "Identidade deste PC (nome e papel: principal ou comum)", "config", refaz=False),
     _d("versao_rodando.txt", "texto", "Versão do Painel que está rodando (para pedir reinício quando chega código novo)", "estado_sistema"),
     _d("painel_cache.pkl", "cache", "Último estado do Painel, para abrir já carregado depois de reiniciar", "app_servidor", True, "só o último"),

@@ -84,22 +84,8 @@
   "abas_ignoradas": [
     "Solicitação Nota Fiscal (TesteEdu) (respostas)"
   ],
-  "_ajuda_apelidos_hoteis": "Nome na aba/planilha -> nome no Cadastro_Hoteis",
-  "apelidos_hoteis": {
-    "Governador Valadares": "GV",
-    "Estrela Praia": "ESTRELA DALVA PRAIA",
-    "Lg Inn": "L GINN",
-    "Mirante": "MIRANTE FOZ",
-    "Barra Vento": "BARRAVENTO",
-    "CWB": "NOVO CWB",
-    "Canadal": "CANADA",
-    "GOIÂNIA": "GOIÂNIA CENTRO",
-    "Mar Hotell": "MAR HOTEL",
-    "Mine Hotel": "MINI HOTEL",
-    "Pousada Norte": "POUSADA DO NORTE",
-    "Renascença": "RENASSENÇA",
-    "VERNON": "NOVO VERNON"
-  },
+  "_ajuda_apelidos_hoteis": "Os apelidos dos hotéis ficam em cadastros/hoteis.json (campo apelidos de cada hotel); aqui só por compatibilidade",
+  "apelidos_hoteis": {},
   "_ajuda_fontes_hoteis": "Pasta do Drive com as planilhas dos hotéis",
   "fontes_hoteis": {
     "pasta_drive_id": "191qTzoQLc78xBk9wvcyxcAx8Xs-aU9ug",

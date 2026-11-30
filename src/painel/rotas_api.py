@@ -54,6 +54,12 @@ def _envio(c, q):
     return c.envio.situacao(ler_status)
 
 
+def _cadastro_json():
+    """O que aconteceu com cadastros/hoteis.json no PC principal (só ele aplica); nos outros PCs, vazio."""
+    from central import cadastro_json
+    return cadastro_json.relatorio()
+
+
 def _relatorio_semana(c, q):
     try:
         return c.estado.relatorio_semana(int(q.get("deslocamento", q.get("semana", "0")) or 0), q.get("tipo", "semana"))
@@ -82,7 +88,8 @@ GET = {
     "/api/hotel": lambda c, q: c.estado.hotel(q.get("nome", ""), q.get("ini"), q.get("fim")),
     "/api/relatorio_semana": _relatorio_semana,
     "/api/cadastro/faltando": lambda c, q: {"faltando": c.estado.cadastro_faltando(),
-                                            "agentes": sorted({p["agente"] for p in c.estado.pcs() if p.get("agente")})},
+                                            "agentes": sorted({p["agente"] for p in c.estado.pcs() if p.get("agente")}),
+                                            "json": _cadastro_json()},
     "/api/atividade": lambda c, q: c.estado.atividade_resumo(),
     "/api/emails": lambda c, q: {"emails": c.estado.lista_emails(), "este_pc": c.pc},
     "/api/correio": lambda c, q: c.estado.lista_correio(),
