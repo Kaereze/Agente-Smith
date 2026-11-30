@@ -24,6 +24,8 @@ A tela antiga (`app_ui/*.js`, `index.html`, `estilo.css`, `pecas/`) foi **apagad
 | Robô (ligar/pausar, avisos com "Como resolver"), Monitoramento (Atualizar PC, cadastro de hotéis), Visão geral, Gerência | `telas/` |
 | Tempos e limites do `ajustes.json` na tela | `ajustes.js` → `aj("grupo.nome", padrão)` (padrão igual ao de `src/sistema/ajustes_tabela.py`; `test_ajustes.py` confere) |
 | "N coisas pedem atenção" no rodapé; listas que a Visão geral abre (`#semresposta`, `#prontas`) | `dados/avisos.js` (`motivosDeAtencao`, `atrasoDoRobo`), `moldura/Rodape.jsx`; `dados/resumo.js` (`semRespostaHa2Dias`, `pedidoProntoParaEnviar`), `telas/CaixaEntrada.jsx` (`DA_VISAO`) |
+| Endereços do Para e Cc | `src/emails/enderecos.py` (fila e Outlook) e `app_react/src/dados/enderecos.js` (tela); `test_enderecos.py` |
+| Servidor central travando | `src/servidor_central/vigia.py`, `ferramentas/rodar_servidor_central.py` (liga de novo); registro em `C:\ServidorCentral\travamentos.log`; `test_vigia_servidor.py` |
 | Testes de tela | `testes/test_tela_react.py` (servidor), `testes/test_tela_react_correio.py` e `testes/test_tela_react_visibilidade.py` (navegador, Playwright) |
 | O que o servidor entrega | `src/app_servidor.py`: `PAGINAS_DA_TELA`, `arquivo_da_tela_nova`, `_marca_pagina` (da pasta `v2`), `/ajustes.js`, `/assinaturas/`, `/api/agentes/mapa` (os dados do mapa, só para o administrador) |
 

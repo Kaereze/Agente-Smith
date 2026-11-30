@@ -9,6 +9,7 @@ import Botao from "../../componentes/Botao.jsx";
 import Etiqueta from "../../componentes/Etiqueta.jsx";
 import { useAvisos } from "../../componentes/Avisos.jsx";
 import { assuntoDoArquivo, dadosDoModelo, modeloPedirFalta, modeloSolicitacaoDados, MODELOS_RESPOSTA, semAcento } from "../../dados/formulario.js";
+import { juntarEnderecos, lerEnderecos } from "../../dados/enderecos.js";
 
 const TITULOS = { resp: "Responder", nf: "Responder com a NF", enc: "Encaminhar", novo: "Novo e-mail", pedido: "Enviar NF" };
 const tamanho = (b) => (b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB");
@@ -29,6 +30,7 @@ export default function Escrever({ modo, email, chave, extra = {}, paraDoFormula
   const [conferencia, setConferencia] = useState(null);   // [avisos]
   const [res, setRes] = useState(""), [falha, setFalha] = useState(null), [enviando, setEnviando] = useState(false);
   const [sobre, setSobre] = useState(false);
+  const [conferir, setConferir] = useState(false);   // o erro do endereço só aparece depois de sair do campo
   const manual = useRef(false), antes = useRef(null), arquivo = useRef(null), campoPara = useRef(null), campoMsg = useRef(null);
 
   // as opções do envio: de qual caixa sai, para quem, a mensagem padrão, a assinatura e as notas achadas no Dropbox
@@ -116,8 +118,11 @@ export default function Escrever({ modo, email, chave, extra = {}, paraDoFormula
   }
 
   const conteudo = anexos.length || enc || (resposta && msg.trim());
-  const pronto = o && conteudo && assunto.trim() && para.includes("@") && (o.destino || contaLocal) && !enviando;
-  const porQueNao = !o ? "Carregando…" : !para.includes("@") ? "Preencha o Para" : !assunto.trim() ? "Preencha o assunto"
+  const doPara = lerEnderecos(para), doCc = lerEnderecos(enc ? "" : cc);
+  const ruim = doPara.invalidos[0] || doCc.invalidos[0];
+  const pronto = o && conteudo && assunto.trim() && doPara.validos.length > 0 && !ruim && (o.destino || contaLocal) && !enviando;
+  const porQueNao = !o ? "Carregando…" : ruim ? `Confira o endereço: “${ruim}” não é um e-mail` : !doPara.validos.length ? "Preencha o Para"
+    : !assunto.trim() ? "Preencha o assunto"
     : !conteudo ? (resposta ? "Escreva a mensagem ou anexe a nota" : "Anexe a nota fiscal") : "";
 
   async function enviar(contaForcada, jaConferido = false) {
@@ -130,9 +135,9 @@ export default function Escrever({ modo, email, chave, extra = {}, paraDoFormula
       if (c.avisos?.length) { setConferencia(c.avisos); setEnviando(false); return; }
     }
     const conta = contaForcada || (o.destino ? "" : contaLocal);
-    const base = { para: para.trim(), cc: cc.trim(), assunto: assunto.trim(), corpo: msg, anexos: anx, selo: selo || undefined, ligacao: ligacao || undefined };
+    const base = { para: juntarEnderecos(doPara.validos), cc: juntarEnderecos(doCc.validos), assunto: assunto.trim(), corpo: msg, anexos: anx, selo: selo || undefined, ligacao: ligacao || undefined };
     const r = novo ? await api("/api/email/novo", { ...base, conta_de: contaDe })
-      : enc ? await api("/api/correio/encaminhar", { id: email.id, para: para.trim(), corpo: msg, selo: selo || undefined })
+      : enc ? await api("/api/correio/encaminhar", { id: email.id, para: juntarEnderecos(doPara.validos), corpo: msg, selo: selo || undefined })
       : await api(modo === "pedido" ? "/api/envio_nf" : "/api/email/responder", { ...base, chave: chave || undefined, id: email?.id, conta_de: conta || undefined });
     if (!r.ok) { setEnviando(false); setRes(""); setFalha({ motivo: r.motivo || r.erro || "", contas: r.contas_locais || [] }); return; }
     if (r.aviso_ligacao) recado(r.aviso_ligacao, true);
@@ -168,13 +173,15 @@ export default function Escrever({ modo, email, chave, extra = {}, paraDoFormula
                   : <span className="esc-de alerta">{o.motivo} Enviar por: <select value={contaLocal} onChange={(ev) => setContaLocal(ev.target.value)}>{(o.contas_locais || []).map((c) => <option key={c}>{c}</option>)}</select></span>}
               </div>
               <label className="esc-linha"><span className="rot">Para</span>
-                <input ref={campoPara} value={para} onChange={(ev) => setPara(ev.target.value)} list="esc-paras" autoComplete="off" spellCheck={false} />
+                <input ref={campoPara} value={para} onChange={(ev) => setPara(ev.target.value)} onBlur={() => setConferir(true)} aria-invalid={conferir && !!doPara.invalidos.length} list="esc-paras" autoComplete="off" spellCheck={false} />
                 <datalist id="esc-paras">{(o.para || []).map((p) => <option key={p} value={p} />)}</datalist></label>
-              {!enc && <label className="esc-linha"><span className="rot">Cc</span><input value={cc} onChange={(ev) => setCc(ev.target.value)} placeholder="opcional" autoComplete="off" spellCheck={false} /></label>}
+              {!enc && <label className="esc-linha"><span className="rot">Cc</span><input value={cc} onChange={(ev) => setCc(ev.target.value)} onBlur={() => setConferir(true)} aria-invalid={conferir && !!doCc.invalidos.length} placeholder="opcional" autoComplete="off" spellCheck={false} /></label>}
               <label className="esc-linha"><span className="rot">Assunto</span>
                 <input value={assunto} readOnly={enc} placeholder="NF 1212 - NOME DO HÓSPEDE" onChange={(ev) => { manual.current = !!ev.target.value.trim(); setAssunto(ev.target.value); }} /></label>
             </div>
           </div>
+
+          {conferir && ruim && <p className="esc-erro" role="alert">{porQueNao}. Para mais de um, separe com espaço, vírgula ou ponto e vírgula.</p>}
 
           {!enc && (
             <div className={`esc-soltar${sobre ? " sobre" : ""}${anexos.length ? " tem" : ""}`} role="button" tabIndex={0}

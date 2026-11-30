@@ -24,6 +24,7 @@ from pathlib import Path
 
 from notas.controle_nf import _tokens, ler_assunto_nf
 from sistema.log_util import configurar_logging
+from emails import enderecos
 from emails import outlook_vivo
 import ajustes
 
@@ -670,9 +671,9 @@ def enviar_pelo_outlook(conta_de, para, cc, assunto, mensagem, anexos, agente=""
         mail = original.Forward() if encaminhar_de else original.Reply()
     historico = mail.HTMLBody if original is not None else ""
     historico, cids_automaticos = tirar_assinatura_automatica(historico)   # só a assinatura escolhida no Painel
-    mail.To = para
+    mail.To = enderecos.arrumar(para)   # pedido antigo na fila, de um PC ainda sem a conferência na tela
     if cc:
-        mail.CC = cc
+        mail.CC = enderecos.arrumar(cc)
     mail.Subject = assunto
     html_assinatura, imagens = "", []
     arquivo_selo = caminho_selo(selo)
@@ -952,6 +953,15 @@ class ServicoEnvio:
         """responder: id do e-mail do espelho (espelho_emails) — sai como resposta, anexo opcional.
         acao: "encaminhar" | "excluir" (no Outlook do PC dono). anexos_entrada: [{"tipo": "dropbox", "rel", "nome"} |
         {"tipo": "arquivo", "nome", "conteudo": bytes}]. PC dono desligado: o pedido espera na fila."""
+        if acao in ("", ENCAMINHAR):   # só o que vira e-mail: excluir, urgência e mover não têm destinatário
+            validos, ruins = enderecos.ler(para)
+            copias, ruins_cc = enderecos.ler(cc)
+            ruins += ruins_cc
+            if ruins or not validos:
+                oque = f"“{ruins[0]}” não é um e-mail" if ruins else "Preencha o Para com um e-mail"
+                return {"ok": False, "motivo": f"Confira o endereço: {oque}. Para mais de um, separe com espaço, vírgula "
+                                               "ou ponto e vírgula.", "contas_locais": self.contas}
+            para, cc = enderecos.juntar(validos), enderecos.juntar(copias)
         destino, motivo = self.destino_para(conta_de, aceitar_desligado=True)
         if not destino:
             return {"ok": False, "motivo": motivo, "contas_locais": self.contas}

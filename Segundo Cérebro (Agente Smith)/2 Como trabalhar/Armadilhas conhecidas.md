@@ -19,6 +19,9 @@ tags: [cerebro/trabalho, armadilhas]
 | Mover etiqueta, `push --force` ou reescrever histórico | Os PCs usam `fetch --tags` e `merge --ff-only`: param de atualizar | Nunca ([[ADR-01 PCs só atualizam com versão etiquetada]]) |
 | Várias versões no mesmo dia | Cada etiqueta reinicia o Painel dos 4 PCs | Entregar em lote, fora do pico |
 | Clonar o projeto numa pasta de caminho longo falha (`Filename too long`) | Nomes de notas do cofre são compridos | Clone numa pasta curta, ao lado do projeto |
+| Tarefa agendada de programa que atende os outros PCs sem `-Priority` | O padrão do Agendador (7) roda abaixo do normal e o programa trava | `New-ScheduledTaskSettingsSet -Priority 4` ([[2026-11-30 Servidor central lento e envios parados]]) |
+| Testes pesados no Servidor RA no horário de trabalho | O servidor central roda nele e fica sem processador e memória | Fora do horário, ou em outro PC |
+| O gancho de commit falha com "invalid object" ou testes de git quebram | Os testes que rodam `git` herdam `GIT_INDEX_FILE` e `GIT_CONFIG_PARAMETERS` do commit | Pendente: o `ferramentas/checar_commit.py` limpar essas variáveis antes do pytest |
 | Esquecer a branch de um PC | As 3 branches (Bernardo, Christian, clara) precisam ficar iguais à `main` | R4, passo 6 |
 
 ## Dados e LGPD

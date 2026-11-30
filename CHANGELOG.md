@@ -9,6 +9,13 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.11.30.1] — 2026-11-30 (envios que demoravam ou não saíam; enviada ao GitHub **sem etiqueta**)
+
+- **Corrigido:** dois e-mails no Para ou no Cc separados só por espaço faziam o Outlook recusar o envio ("não reconhece um ou mais nomes"). Agora valem espaço, vírgula, ponto e vírgula e "Nome <e-mail>"; o que não é e-mail aparece na hora, antes de entrar na fila (`src/emails/enderecos.py`, `app_react/src/dados/enderecos.js`).
+- **Corrigido:** o servidor central rodava com a prioridade baixa do Agendador do Windows (7) e travava; o instalador agora cria a tarefa com prioridade normal (4). No Servidor RA a mudança já foi feita à mão em 30/11.
+- **Adicionado:** vigia do servidor central: se a trava do banco não sai em 2 minutos, grava onde cada fio estava em `C:\ServidorCentral\travamentos.log`, encerra, e o programa que cuida dele liga de novo (`src/servidor_central/vigia.py`, `ferramentas/rodar_servidor_central.py`). Só vale depois de o Servidor RA receber o código e o servidor ser reiniciado.
+- Testes: `testes/test_enderecos.py`, `testes/test_vigia_servidor.py`.
+
 ## [2026.11.30] — 2026-11-30 (visibilidade do Painel; enviada ao GitHub **sem etiqueta**: os outros PCs não se atualizam sozinhos)
 
 Pedido do usuário: usar as Leis da UX, as heurísticas de Nielsen e a lei de Murphy para melhorar a visibilidade. O servidor em Python não mudou.

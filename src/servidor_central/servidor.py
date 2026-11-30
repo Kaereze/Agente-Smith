@@ -21,6 +21,7 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
+from servidor_central import vigia
 from servidor_central.armazem import Armazem, ErroArmazem
 
 METODOS_DO_BACKEND = frozenset({"listar_abas", "ler_abas", "escrever", "criar_aba_status", "criar_aba_log", "inserir_no_topo",
@@ -123,7 +124,9 @@ def main():
         sys.exit("CENTRAL_TOKEN ausente ou curto demais (mínimo 24 caracteres). Defina a variável antes de subir o servidor.")
     banco = os.environ.get("CENTRAL_BANCO", "central.sqlite")
     porta = int(os.environ.get("CENTRAL_PORTA", PORTA))
-    servidor = servir(Armazem(banco), token, porta)
+    armazem = Armazem(banco)
+    servidor = servir(armazem, token, porta)
+    vigia.iniciar(armazem, os.path.join(os.path.dirname(os.path.abspath(banco)), "travamentos.log"))   # travou: grava onde e encerra
     print(f"Servidor central no ar na porta {porta} (banco: {banco})", flush=True)
     servidor.serve_forever()
 

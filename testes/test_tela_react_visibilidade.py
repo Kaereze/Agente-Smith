@@ -126,3 +126,18 @@ def test_comandos_nao_se_atropelam(pagina, largura):
     assert all(b[0] >= a[1] - 1 for a, b in zip(caixas, caixas[1:]))                  # um botão não entra no outro
     faixa = pagina.locator(".faixa").bounding_box()
     assert caixas[0][0] >= faixa["x"] - 1 and caixas[-1][1] <= faixa["x"] + faixa["width"] + 1
+
+
+def test_endereco_errado_avisa_antes_de_enviar_e_dois_enderecos_valem(pagina):
+    pagina.locator(".em:not(.cinza):not(:has-text('Formulário'))").first.click()
+    pagina.wait_for_selector(".c-texto")
+    pagina.locator(".c-acoes button:has-text('Responder')").click()
+    pagina.wait_for_selector(".esc-enviar:not([disabled])")
+    para = pagina.locator(".esc-linha input").first
+    para.fill("ana@exemplo.com.br financeiro")
+    para.blur()
+    pagina.wait_for_selector(".esc-erro[role=alert]:has-text('financeiro')")
+    assert pagina.locator(".esc-enviar").is_disabled()
+    para.fill("ana@exemplo.com.br bruno@exemplo.com.br")
+    pagina.wait_for_selector(".esc-enviar:not([disabled])")
+    assert pagina.locator(".esc-erro[role=alert]").count() == 0

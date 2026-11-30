@@ -64,7 +64,8 @@ $gatilho = New-ScheduledTaskTrigger -AtStartup
 $gatilho.Delay = "PT30S"
 $gatilho.Repetition = (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 10)).Repetition
 $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
-$config = New-ScheduledTaskSettingsSet -StartWhenAvailable -DontStopOnIdleEnd -MultipleInstances IgnoreNew `
+# Priority 4 = normal. O padrao do Agendador (7) deixa o servidor atras de tudo no PC: ele travava e os envios esperavam (30/11/2026)
+$config = New-ScheduledTaskSettingsSet -Priority 4 -StartWhenAvailable -DontStopOnIdleEnd -MultipleInstances IgnoreNew `
     -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 Register-ScheduledTask -TaskName $nomeTarefa -Action $acao -Trigger $gatilho -Principal $principal -Settings $config `
     -Description "Servidor central da API do Painel Fiscal (porta $porta). Roda como SISTEMA ao ligar o Windows. Se a porta ja esta em uso, a nova instancia sai na hora." | Out-Null

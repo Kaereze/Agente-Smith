@@ -12,6 +12,7 @@ tags: [cerebro/historico, incidente]
 
 | Data | Incidente | Gravidade |
 |---|---|---|
+| 30/11/2026 | [[2026-11-30 Servidor central lento e envios parados]] | Alta (envios parados por até 47 min) |
 | 28/10/2026 | [[2026-10-28 Painel lento por reinícios depois das entregas]] | Baixa (alguns minutos) |
 | 27/10/2026 | [[2026-10-27 Dado real de hóspede num commit]] | Média (LGPD, repositório privado) |
 | 27/10/2026 | [[2026-10-27 Três caixas recusadas pelo servidor de e-mail]] | Média (e-mails presos) |

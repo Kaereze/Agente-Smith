@@ -57,6 +57,7 @@ Mexa aqui quando o problema é com o e-mail: a lista não mostra um e-mail, o en
 | `correio` | Caixa de correio do Painel: junta os espelhos dos 4 PCs (abas Correio_<PC>) com o lido/excluído da equipe. |
 | `cota_envio` | Cota por hora do servidor de e-mail, medida pelos Itens Enviados. |
 | `diario_envios` | Write-ahead log dos envios: anotado antes do Send, resolvido na execução seguinte. |
+| `enderecos` | Endereços escritos à mão no Para e no Cc (30/11/2026). |
 | `enviar_receber` | Botão "Enviar/Receber todas" (27/10/2026, desenho aprovado: opção C, anel no botão). |
 | `envio_nf` | Envio da NF ao hóspede pelo Painel, saindo da caixa do próprio hotel. |
 | `envio_pc_dono` | Envio pelo PC dono da caixa do hotel (usuário, 15/10/2026: "por que está sendo utilizado meu e-mail do Ondina? |
@@ -138,6 +139,7 @@ Mexa aqui quando o assunto é o servidor da API: como ele guarda as abas, a port
 | `armazem` | Armazém do servidor central: guarda as abas da "Planilha Central" num arquivo SQLite (24/11/2026, início da API). |
 | `backup` | Cópia de segurança diária do banco do servidor central: `python -m servidor_central.backup [pasta_das_copias]`. |
 | `servidor` | Servidor central (API) do Painel Fiscal (24/11/2026, início da API). |
+| `vigia` | Vigia do servidor central (30/11/2026). |
 
 ## `src/sistema/`: A base do programa: gravar arquivo, log, trava, limpeza
 
