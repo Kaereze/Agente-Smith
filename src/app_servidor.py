@@ -32,6 +32,7 @@ garantir_utf8()
 from painel import app_dados as dados
 from privacidade import acessos
 from painel import atividade
+from painel import leitura_incremental
 import atualizador
 import avisos_windows
 from notas import canceladas
@@ -244,6 +245,8 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
         self.versao_tela = 0               # muda quando a tela tem o que buscar (a tela pergunta a cada 3 s)
         self.marca_dropbox, self.dropbox_olhado = None, -1e9
         self.trat_linhas, self.trat_lido_em, self.hoteis_lidos_em = None, -1e9, -1e9
+        self.leitura_incremental = leitura_incremental.LeituraIncremental(
+            relogio, ajustes.valor("google.ler_tudo_segundos"), ajustes.valor("google.reler_comandos_segundos"), rede_pcs.ABA_COMANDOS)
         self.eventos_linhas, self.eventos_pendentes = [], []   # lido/não lido: gravados juntos, 1 escrita por volta
         self.ligacoes_linhas, self.ligacoes = None, {}     # pedido por ligação (22/10/2026): aba Ligacoes e as marcadas
         self.eventos_correio, self.enviados_correio, self.convs = {}, [], []
@@ -313,7 +316,9 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
             # do fim conhecido em diante (a última linha de novo: confere que nada mudou por baixo, ex. faxina)
             faixas = {} if trat_inteira else {dados.ABA_TRATAMENTO: f"A{len(self.trat_linhas)}:H"}
             with desempenho.MEDIDOR.medir("painel.atualizar.ler_central", 15.0, logger):   # separa a espera do Google do cálculo (29/10/2026)
-                lidas, erros = self.backend.ler_abas(self.central, nomes, faixas=faixas)
+                # com o servidor central só lê o que mudou (01/12/2026); no Google puro é a leitura inteira de sempre
+                lidas, erros = self.leitura_incremental.ler(self.backend, self.central, nomes, faixas, forcar=completo,
+                                                            sempre_ler=(dados.ABA_TRATAMENTO,) if trat_inteira else ())
             if not lidas:
                 raise RuntimeError(next(iter(erros.values()), "leitura vazia"))
             sumidas = [a for a in erros if a in self.abas_emails or a == espelho_emails.ABA_EVENTOS

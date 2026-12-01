@@ -105,6 +105,7 @@ Mexa aqui quando uma TELA precisa de um número novo, uma rota nova ou um jeito 
 | `estado_envio` | Estado do envio: pedir e conferir o envio da NF, ligações, Enviar/Receber todas e caixas com problema. |
 | `estado_rede` | Estado da rede entre os PCs: o que este PC responde aos outros e o que pergunta a eles. |
 | `estado_sistema` | Estado do sistema: versão e atualização, comandos entre PCs, saúde e os vigias em segundo plano. |
+| `leitura_incremental` | A volta do Painel só com o que mudou (01/12/2026, fase 1 do plano de dados). |
 | `painel_metricas` | Números das telas Visão geral e Hotéis, juntando a Central (solicitações), o Mail Analytics e as |
 | `relatorio_semana` | Relatório do dia e da semana na Gerência (usuário, 11/10/2026): os números que o Mail Analytics já grava na planilha dele |
 | `resposta_http` | Resposta da API para a tela: gzip e a assinatura que decide se "não mudou nada" (`__igual`). |

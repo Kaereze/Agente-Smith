@@ -1,6 +1,6 @@
 # Plano da API central (servidor)
 
-Criado em 24/11/2026, a pedido do João, a partir da conversa com o dev. **Estado: etapas 1 a 5 prontas (a ferramenta); a virada de verdade ainda NÃO foi feita. A API vem DESLIGADA em todos os PCs.**
+Criado em 24/11/2026, a pedido do João, a partir da conversa com o dev. **Estado (atualizado em 01/12/2026): etapas 1 a 5 prontas e a virada FEITA em 26/11/2026 (os PCs do escritório usam o servidor; o `DESKTOP-7J2E10S`, PC de casa do João, fica no Google). Fase 1 do plano de dados (a volta só com o que mudou) pronta na branch `volta-so-o-que-mudou`, ainda não enviada. O texto abaixo é o roteiro original; onde diz "ainda não foi feita" ou "vem desligada", já passou.**
 
 ## A ideia em uma frase
 Hoje a "Planilha Central" do Google faz o papel de banco de dados e de correio entre os PCs. Passa a existir **um servidor** (o PC **Servidor RA**) que guarda os dados e atende os outros PCs. Os PCs deixam de ler e gravar a planilha e deixam de falar entre si pela rede.
@@ -90,6 +90,19 @@ Cada etapa só vai para os PCs com o "pode subir" do João. Nada é desligado an
 - O token não é senha para guardar: sai da chave do Google de cada PC (e do servidor).
 - O banco do servidor tem dados de hóspedes: fica em `C:\ServidorCentral` (fora do projeto e do git). Cópia de segurança diária (sem Docker): tarefa `ServidorCentral_Backup`, criada por `Automacoes\agendar_backup_servidor_central.ps1` (chamado pelo `agendar_servidor_central.ps1`; roda como SISTEMA, mesmo sem ninguém entrar no Windows), roda `ferramentas\backup_servidor_central.py` todo dia às 03:00 (ou ao ligar, se o PC estava desligado): copia para `C:\ServidorCentral\copias\central-AAAA-MM-DD.sqlite` com o servidor ligado, abre a cópia e confere (integridade, abas, linhas), guarda 14 dias e anota só contagens em `copias\backup.log`. **Limite:** as cópias ficam no mesmo disco do banco; protegem de apagão do banco e de erro de gravação, não de o disco do notebook morrer. Para voltar a partir de uma cópia: pare a tarefa `ServidorCentral`, troque `central.sqlite` pela cópia e religue. Com Docker, o equivalente é `python -m servidor_central.backup`.
 - Servidor fora do ar com os PCs ligados nele: o Painel mostra erro e tenta de novo; envios param até voltar. Por isso o primeiro passo da volta é o `--desligar`.
+
+## Plano de dados, fase 1 (01/12/2026): a volta do Painel só com o que mudou
+**Medido em 26/11 (servidor de verdade, só leitura):** cada Painel baixava a cada 15 s as 18 abas internas, uns 2,1 MB e 6 mil linhas (1,3 a 1,9 s), e ainda a aba `Comandos_PC` do Google. Já o "o que mudou?" (`versoes_das_abas`) custa 2 ms e 1 KB. Em 3 minutos só mudaram `PCs_Painel` (5 vezes por minuto, 5 KB) e poucas abas a cada 3 min; a `Envios_NF` (1,1 MB, perto de metade da volta) não mudou nenhuma vez. Em 30/11 o servidor travou sob carga ([[2026-11-30 Servidor central lento e envios parados]]): menos leitura por PC alivia o servidor.
+
+**O que foi feito** (`src/painel/leitura_incremental.py`, chamado por `Estado.atualizar`):
+1. Pergunta a versão das abas do servidor; lê só as que mudaram; das outras usa a cópia da volta anterior. A versão é pedida **antes** da leitura: se alguém grava no meio, a próxima volta relê (nunca fica velho).
+2. Rede de segurança: a cada 120 s (`google.ler_tudo_segundos`) relê tudo; o botão de recarregar também; a Tratamento inteira (a cada 10 min) vem sempre fresca.
+3. `Comandos_PC` (Google) a cada 30 s (`google.reler_comandos_segundos`), só com o servidor ligado.
+4. Sem `versoes_das_abas` (Google puro, demonstração) nada muda.
+
+**Medido depois (servidor real, 10 voltas de 15 s):** média de 690 KB e 421 ms por volta (hoje: 2.256 KB e 1.223 ms). As voltas da rede de segurança são as pesadas; nas outras são de 0 a 48 KB. Subir `ler_tudo_segundos` para 300 reduz ainda mais, ao custo de uma cópia velha durar mais no caso raro de banco restaurado.
+
+**O que a fase 1 NÃO resolve** (próximas fases): cada PC ainda lê os 79 formulários do Google a cada 2 min (6,7 MB) e ainda monta sozinho a fila, o correio e os estados (parte do 1,5 s de `/api/estado`); o `Correio_<PC>` é reescrito inteiro pelo conferente; o servidor segue sendo um notebook (sem backup fora, sem HTTPS). Ver o roteiro das fases 2 a 4 no diário de 01/12/2026.
 
 ## Troca de IP do servidor (25/11/2026): os PCs acham o endereço novo sozinhos
 O IP do Servidor RA vem do DHCP do escritório (concessão de 2 h, sem acesso ao roteador para reservar o número) e pode mudar. Em vez de depender de IP fixo:

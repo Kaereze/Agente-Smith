@@ -9,6 +9,14 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.01] — 2026-12-01 (a volta do Painel só com o que mudou; na branch `volta-so-o-que-mudou`, **ainda não enviada ao GitHub**)
+
+- **Mudou:** com o servidor central, o Painel de cada PC baixava as abas internas inteiras (uns 2,2 MB, 6 mil linhas) a cada 15 s, mesmo sem novidade, e o servidor lia e montava tudo para cada um (sete PCs repetindo o mesmo pedido). Agora o Painel pergunta ao servidor a versão de cada aba (2 ms, 1 KB) e só lê as que mudaram (`src/painel/leitura_incremental.py`). Medido no servidor de verdade, em 10 voltas de 15 s: média de 690 KB e 421 ms por volta, contra 2.256 KB e 1.223 ms; nas voltas sem novidade, de 0 a 48 KB.
+- **Segurança da leitura:** a cada 120 s (`google.ler_tudo_segundos`) relê tudo mesmo com a versão igual (cobre um banco restaurado de backup), e o botão de recarregar lê tudo. Servidor sem resposta à pergunta de versão: leitura inteira de sempre. Google puro e demonstração: nada muda.
+- **Mudou:** a aba de comandos (atualizar, ligar o servidor), que mora no Google, passa a ser olhada a cada 30 s (`google.reler_comandos_segundos`) em vez de a cada volta de 15 s, só com o servidor ligado. Tira 2 de cada 4 leituras por minuto da cota do Google de cada Painel. Efeito: "Atualizar todos os PCs" pode levar até 30 s a mais para começar.
+- **Adicionado:** `BackendRoteado.versoes_das_abas` (só as abas do servidor); bloco novo no mapa do "Agentes do Smith"; dois ajustes novos; teste que prova que toda forma de gravar no servidor sobe a versão da aba (é o que sustenta a leitura incremental). `test_leitura_incremental.py` (18 testes; desligar a economia faz 8 deles falharem).
+- **Não mexe no servidor central:** só nos PCs. Medido num horário calmo (almoço); com a equipe trabalhando mudam mais abas.
+
 ## [2026.11.30.2] — 2026-11-30 (formulário sobreposto, lista de ordem ilegível e animações leves; enviada ao GitHub **sem etiqueta**)
 
 - **Corrigido:** no formulário do hóspede, os links que o Gmail enfia no meio do texto faziam o nome do campo passar por cima do valor. Eles saem da tela e do texto da emissão, e nome longo quebra linha.

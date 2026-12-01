@@ -106,6 +106,12 @@ class BackendRoteado:
         """Esta aba mora no servidor central? (então dá para esperar a mudança dela em vez de ficar perguntando)"""
         return self._lado(planilha_id, aba) is self._api
 
+    def versoes_das_abas(self, planilha_id, nomes):
+        """Versão de cada aba que mora no servidor (a que sobe a cada gravação). As abas do Google não têm versão: ficam de fora,
+        e quem pergunta (painel/leitura_incremental.py) lê essas sempre."""
+        do_servidor = [n for n in dict.fromkeys(nomes) if self.atende_pelo_servidor(planilha_id, n)]
+        return self._api.versoes_das_abas(planilha_id, do_servidor) if do_servidor else {}
+
     def esperar_mudanca(self, planilha_id, aba, versao_vista, segundos=20):
         if not self.atende_pelo_servidor(planilha_id, aba):
             raise ErroPlanilha(f"a aba '{aba}' é do Google: não dá para esperar mudança nela")
