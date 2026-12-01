@@ -45,6 +45,8 @@ export default function usePainel() {
 
   useEffect(() => {
     ler();
+    // a novidade chega pela pergunta de 3 s (/api/versao); esta volta é a garantia. Desde 01/12/2026 ela manda a versão que a tela
+    // já tem (api.js), então sem novidade custa ~1 KB em vez de 3 MB: dá para manter os 15 s de sempre sem pesar.
     const segundos = Math.max(10, estado?.atualizar_segundos || 15);
     const t = setInterval(ler, segundos * 1000);
     return () => clearInterval(t);
@@ -58,6 +60,7 @@ export default function usePainel() {
       try {
         const j = await api("/api/versao");
         if (!j.v) return;
+        ultimoOk.current = Date.now();   // o servidor respondeu: com a volta inteira a cada 60 s, a faixa "Sem dados" não acende à toa
         if (marca.current !== null && j.v !== marca.current) ler();
         marca.current = j.v;
       } catch { /* a volta de 15 s cobre */ }

@@ -1,4 +1,4 @@
-# ambiente e cache
+﻿# ambiente e cache
 .venv/
 __pycache__/
 *.pyc
@@ -32,3 +32,4 @@ Segundo Cérebro/
 
 # tela em React (27/11/2026): as ferramentas ficam só no PC de quem programa; a tela montada (app_ui/v2) sobe
 app_react/node_modules/
+app_react/dist-exe/

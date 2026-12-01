@@ -1,13 +1,18 @@
 {
   "name": "painel-fiscal-tela",
+  "productName": "Painel Notas Fiscais",
   "private": true,
   "version": "1.0.0",
-  "description": "A tela do Painel Fiscal em React. O motor (Outlook, planilhas, robô, servidor) continua em Python, em src/.",
+  "description": "O app do Painel Fiscal numa pasta só: a tela em React (src/, montada pelo Vite em app_ui/v2) e a janela Electron (electron/, que vira o .exe). O motor (Outlook, planilhas, robô, servidor) continua em Python, em src/ do projeto.",
+  "author": "Rede Andrade",
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "app": "electron .",
+    "exe": "electron-builder --win"
   },
   "dependencies": {
     "react": "18.3.1",
@@ -15,6 +20,29 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "4.3.4",
+    "electron": "45.3.3",
+    "electron-builder": "26.18.0",
     "vite": "5.4.11"
+  },
+  "build": {
+    "appId": "RedeAndrade.PainelNotasFiscais",
+    "productName": "Painel Notas Fiscais",
+    "directories": { "output": "dist-exe" },
+    "files": ["electron/**", "package.json", "!node_modules/**"],
+    "win": {
+      "icon": "electron/icone.ico",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Painel Notas Fiscais",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "portable": { "artifactName": "Painel Notas Fiscais (portatil) ${version}.exe" }
   }
 }

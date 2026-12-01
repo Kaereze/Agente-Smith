@@ -102,7 +102,7 @@ def test_o_projeto_nao_guarda_pagina_html():
     """30/11/2026 (pedido do João: o projeto é React, sem HTML). Só ficam as 2 cascas onde o React liga (a de trabalho e a montada);
     design novo vai para o claude.ai e para a nota Designs, não para um arquivo .html no projeto ou no Segundo Cérebro."""
     raiz = app_servidor.PASTA_PROJETO
-    fora = {"node_modules", ".venv", ".git", "estado", "logs", "__pycache__"}
+    fora = {"node_modules", ".venv", ".git", "estado", "logs", "__pycache__", "dist-exe", "saida_simulacao"}   # dist-exe (o .exe do Electron) e saida_simulacao: saídas fora do git
     achados = sorted(str(p.relative_to(raiz)).replace("\\", "/") for p in raiz.rglob("*.htm*")
                      if not fora.intersection(p.relative_to(raiz).parts))
     assert achados == ["app_react/index.html", "app_ui/v2/index.html"], achados

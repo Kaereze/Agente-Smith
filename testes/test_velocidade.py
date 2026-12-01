@@ -156,8 +156,8 @@ def _servidor(estado_falso):
 
 
 def test_resposta_igual_a_que_a_tela_tem_vira_so_igual():
-    emails = [{"id": "e1", "assunto": "NF"}]
-    estado = types.SimpleNamespace(lista_emails=lambda: list(emails), marca_tela=lambda: "3.0.0")
+    emails, marca = [{"id": "e1", "assunto": "NF"}], ["3.0.0"]
+    estado = types.SimpleNamespace(lista_emails=lambda: list(emails), marca_tela=lambda: marca[0])
     srv, get = _servidor(estado)
     try:
         j1, v1 = get("/api/emails")
@@ -165,10 +165,21 @@ def test_resposta_igual_a_que_a_tela_tem_vira_so_igual():
         j2, v2 = get("/api/emails", v1)
         assert j2 == {"__igual": True} and v2 == v1               # nada mudou: não manda de novo
         emails.append({"id": "e2", "assunto": "Outra"})
+        marca[0] = "3.0.1"                                         # a volta do Painel avisa a novidade (01/12/2026: a resposta pronta vale até a marca mudar)
         j3, v3 = get("/api/emails", v1)
         assert len(j3["emails"]) == 2 and v3 != v1                 # mudou: manda tudo
         assert get("/api/emails", "versao-errada")[0]["emails"]    # versão que não bate: manda tudo
-        assert get("/api/versao")[0] == {"v": "3.0.0"}
+        assert get("/api/versao")[0] == {"v": "3.0.1"}
+        emails.append({"id": "e3", "assunto": "Mais uma"})          # mudou por uma ação desta tela (sem a volta avisar)...
+        import urllib.error
+        import urllib.request
+        porta = srv.server_address[1]
+        try:   # ...qualquer POST apaga a resposta pronta: o clique nunca vê a lista de antes dele
+            urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{porta}/api/nada", data=b"{}", method="POST",
+                                                          headers={"Host": f"127.0.0.1:{app_servidor.PORTA}", "X-Token": "tok-teste"}))
+        except urllib.error.HTTPError:
+            pass
+        assert len(get("/api/emails")[0]["emails"]) == 3
     finally:
         srv.shutdown()
 
@@ -188,7 +199,7 @@ def test_marca_da_tela_muda_com_leitura_e_com_envio_que_terminou():
 
 def test_igual_nao_conta_o_que_muda_sozinho_e_manda_a_hora_e_os_pcs():
     corpo = {"atualizado_em": "10:00", "pcs": [{"pc": "A", "visto": "10:00", "online": True}], "fila": [{"chave": "k", "dias": 0.1}]}
-    estado = types.SimpleNamespace(lista_correio=lambda: corpo, marca_tela=lambda: "1.0.0")
+    estado = types.SimpleNamespace(lista_correio=lambda: corpo, marca_tela=lambda: "1.0.0", pcs=lambda: corpo["pcs"])
     srv, get = _servidor(estado)
     try:
         j1, v1 = get("/api/correio")

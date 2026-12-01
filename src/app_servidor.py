@@ -745,6 +745,28 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
         escrever_linhas_status=lambda *a, **k: escrever_linhas_status(*a, **k),
     )
 
+    # Velocidade (01/12/2026, medição do João): /api/estado e /api/correio têm 1,5 a 1,8 MB e eram montados, serializados e assinados
+    # do zero a cada pedido da tela, disputando o Python com a volta de fundo (2,7 s de média nos casos lentos). Agora a resposta pronta
+    # vale enquanto nada mudou: a mesma marca de dados (marca_tela), o mesmo operador e tema, e no máximo MEMO_SEGUNDOS (os PCs
+    # ligados/desligados vão dentro). Qualquer POST apaga tudo (do_POST), então um clique nunca vê a lista de antes dele.
+    memo_respostas = {}
+    MEMO_SEGUNDOS = 15
+
+    def resposta_guardada(url, rota, q):
+        """-> (corpo, pronto) para self._json: a resposta guardada ou uma nova, já serializada e assinada."""
+        ligados = getattr(estado, "pcs", None)   # PC que caiu ou voltou conta na hora, não espera os 15 s
+        ligados = tuple((p.get("pc"), bool(p.get("online"))) for p in ligados()) if callable(ligados) else ()
+        chave = (url.query, estado.marca_tela(), ligados, contexto.agente(), contexto.ler_prefs().get("tema", ""), int(time.monotonic() // MEMO_SEGUNDOS))
+        guardada = memo_respostas.get(url.path)
+        if guardada and guardada[0] == chave:
+            return guardada[1], guardada[2]
+        corpo = rota(contexto, q)
+        texto = json.dumps(corpo, ensure_ascii=False, default=str)
+        pronto = (texto, assinatura_do_texto(texto))
+        if not (isinstance(corpo, dict) and corpo.get("erro")):   # erro não fica guardado
+            memo_respostas[url.path] = (chave, corpo, pronto)
+        return corpo, pronto
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass
@@ -754,11 +776,12 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                 self.send_header(nome, valor)
             super().end_headers()
 
-        def _json(self, corpo, codigo=200, comparar=False):
-            texto = json.dumps(corpo, ensure_ascii=False, default=str)   # uma serialização só: a assinatura sai dela (fluidez, 09/11/2026)
+        def _json(self, corpo, codigo=200, comparar=False, pronto=None):
+            """pronto=(texto, versão): a resposta já montada e assinada (memo_respostas), sem serializar 2 MB de novo."""
+            texto = pronto[0] if pronto else json.dumps(corpo, ensure_ascii=False, default=str)   # uma serialização só (fluidez, 09/11/2026)
             versao = ""
             if comparar and codigo == 200:   # velocidade 3: a tela já tem isso = não manda de novo
-                versao = assinatura_do_texto(texto)
+                versao = pronto[1] if pronto else assinatura_do_texto(texto)
                 if self.headers.get("X-Versao") == versao:   # só a hora da leitura e os PCs vão junto; nada de comprimir 2 MB à toa
                     junto = {k: corpo[k] for k in VOLATEIS_JUNTO if isinstance(corpo, dict) and k in corpo}
                     texto = json.dumps({"__igual": True, **junto}, ensure_ascii=False, default=str)
@@ -878,7 +901,10 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                 return self._json({"erro": "não encontrado"}, 404)
             q = {k: v[0] for k, v in parse_qs(url.query).items()}
             try:
-                return self._json(rota(contexto, q), comparar=url.path in rotas_api.COMPARAR)
+                if url.path in rotas_api.COMPARAR:
+                    corpo, pronto = resposta_guardada(url, rota, q)
+                    return self._json(corpo, comparar=True, pronto=pronto)
+                return self._json(rota(contexto, q), comparar=False)
             except KeyError as e:
                 return self._json({"erro": str(e).strip("'\"")}, 404)
             except ValueError as e:
@@ -889,6 +915,7 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
 
         def do_POST(self):
             ultimo_uso[0] = time.monotonic()
+            memo_respostas.clear()   # toda ação pode mudar a lista: a próxima leitura da tela monta de novo
             if not self._autorizado():
                 return self._json({"erro": "não autorizado"}, 403)
             try:

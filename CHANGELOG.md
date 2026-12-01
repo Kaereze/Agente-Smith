@@ -9,6 +9,14 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.01.1] — 2026-12-01 (tela só com o que mudou, resposta pronta no servidor e a janela Electron que vira .exe)
+
+- **Mudou (velocidade, medição do João):** a tela baixava de novo, a cada 15 s, os pedidos (1,75 MB) e os e-mails (1,5 MB) mesmo sem novidade, porque a tela nova (React) não mandava a versão que já tinha. Agora manda (`X-Versao`, `app_react/src/api.js`) e, sem novidade, recebe só `{"__igual"}`. Medido no Painel do João: `/api/estado` de 206 KB para 1,4 KB e `/api/correio` de 192 KB para 0,9 KB por leitura, em 2 a 35 ms.
+- **Mudou:** o servidor guarda a resposta pronta de `/api/estado`, `/api/correio` e `/api/emails` (já serializada e assinada) enquanto a marca de dados, os PCs ligados, o operador e o tema não mudam (no máximo 15 s). Qualquer ação (POST) apaga a resposta guardada: um clique nunca vê a lista de antes dele. Antes cada pedido da tela montava e serializava 1,8 MB do zero, disputando o Python com a volta de fundo (2,7 s de média nos casos lentos, 1.287 vezes em 7 dias).
+- **Mudou:** a pergunta de 3 s (`/api/versao`) conta como sinal de vida; a faixa "Sem dados" só acende se o servidor parar de responder.
+- **Adicionado:** a janela do Painel em Electron, na mesma pasta da tela (`app_react/electron/`): `npm run app` abre e `npm run exe` gera o instalador e o portátil (`app_react/dist-exe/`, fora do git). Faz o mesmo que a janela pywebview (`src/app_janela.py`, que continua): liga o servidor, X só esconde, um Painel só, recarrega a tela parada, tamanho da tela; e um ícone perto do relógio. Gasta mais memória (~540 a 625 MB contra ~330 MB). Os PCs não instalam nada com esta versão.
+- **Não mexido:** "Enviar NF" continua relendo a aba de status durante o envio (é o andamento ao vivo).
+
 ## [2026.12.01] — 2026-12-01 (a volta do Painel só com o que mudou; na branch `volta-so-o-que-mudou`, **ainda não enviada ao GitHub**)
 
 - **Mudou:** com o servidor central, o Painel de cada PC baixava as abas internas inteiras (uns 2,2 MB, 6 mil linhas) a cada 15 s, mesmo sem novidade, e o servidor lia e montava tudo para cada um (sete PCs repetindo o mesmo pedido). Agora o Painel pergunta ao servidor a versão de cada aba (2 ms, 1 KB) e só lê as que mudaram (`src/painel/leitura_incremental.py`). Medido no servidor de verdade, em 10 voltas de 15 s: média de 690 KB e 421 ms por volta, contra 2.256 KB e 1.223 ms; nas voltas sem novidade, de 0 a 48 KB.

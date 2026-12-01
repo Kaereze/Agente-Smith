@@ -12,6 +12,11 @@ const TITULOS = [["/api/correio/excluir", "Mandando excluir no Outlook do PC don
   ["/api/enviar", "Pedindo o envio ao robô…"], ["/api/comando", "Mandando o comando ao PC…"], ["/api/cadastro/adicionar", "Gravando o cadastro…"],
   ["/api/robo/ligado", "Avisando o robô…"], ["/api/correio/mover_nf", "Movendo no Outlook do PC dono…"]];
 
+// Velocidade (01/12/2026): nestas leituras grandes (1,5 a 1,8 MB) a tela manda a versão que já tem (X-Versao). Sem novidade o servidor
+// responde só {"__igual": true} com a hora da leitura e os PCs, e a tela usa a cópia guardada. Antes baixava tudo de novo a cada 15 s.
+const COMPARAR = ["/api/estado", "/api/correio", "/api/emails"];
+const guardadas = new Map();   // endereço completo -> { versao, corpo }
+
 let seq = 0;
 // Ação longa: avisa a tela se passar do limite (ou na hora, com limiteMs: 0). detalhe: { titulo, itens(), progresso(), standbyMs }
 export function acaoLonga(titulo, detalhe = {}) {
@@ -31,16 +36,27 @@ export async function api(caminho, corpo) {
   const base = caminho.split("?")[0];
   const longa = corpo && !SEM_TELA_K.some((p) => base.startsWith(p))
     ? acaoLonga((TITULOS.find(([p]) => base.startsWith(p)) || [])[1] || "Trabalhando…") : null;
+  const comparar = !corpo && COMPARAR.includes(base);
+  const antes = comparar ? guardadas.get(caminho) : null;
   let j;
   try {
     const r = await fetch(caminho, {
       method: corpo ? "POST" : "GET",
-      headers: { "X-Token": TOKEN, "Content-Type": "application/json" },
+      headers: { "X-Token": TOKEN, "Content-Type": "application/json", ...(antes ? { "X-Versao": antes.versao } : {}) },
       body: corpo ? JSON.stringify(corpo) : undefined,
     });
     const texto = await r.text();
     try { j = JSON.parse(texto); } catch { j = { ok: false, motivo: "resposta inválida" }; }
     if (!r.ok && j.ok !== false) j = { ...j, ok: false };
+    if (comparar && r.ok) {
+      if (j.__igual && antes) {
+        const { __igual, ...junto } = j;   // nada mudou: a cópia guardada, com a hora da leitura e os PCs em dia
+        j = { ...antes.corpo, ...junto };
+      } else if (!j.__igual && r.headers.get("X-Versao")) {
+        guardadas.set(caminho, { versao: r.headers.get("X-Versao"), corpo: j });
+      }
+    }
+    if (corpo) guardadas.clear();   // toda ação pode mudar as listas: a próxima leitura vem inteira
   } catch (e) {
     longa?.fim(false, "o Painel deste PC não respondeu");
     throw e;
