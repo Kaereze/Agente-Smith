@@ -9,6 +9,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.02.9] — 2026-12-02 (Caixa de Entrada: filtros de atraso e de agente; **ainda não enviada**)
+
+- **Adicionado:** em cima da lista de e-mails, o filtro **Atraso** (Qualquer atraso · Atrasados 48 h+ · Atenção 72 h+) e o filtro **Agente** (dono do PC onde a caixa está), cada opção com a quantidade; os dois se combinam entre si, com as caixas e com os hotéis. Cada e-mail sem resposta ganha o selo **48 h+ atrasado** (âmbar) ou **72 h+ atenção** (vermelho). As horas são corridas, **contando sábado e domingo**. Escolher um agente limpa a caixa marcada à esquerda.
+
 ## [2026.12.02.8] — 2026-12-02 (Outlook travando: o coletor para de procurar o mesmo e-mail sem parar; **ainda não enviada**)
 
 - **Corrigido:** no PC do João, 2.748 das 2.781 linhas do dia no `conferente.log` eram "Ainda não achei o consolidado" e a volta de conferência levava em média 67 s (pior 202 s). Para cada pedido pendente o coletor abria o texto de até 300 e-mails por pasta (com subpastas), em toda volta e para sempre. Agora: **uma passada por caixa** procurando todos os pendentes juntos, cada e-mail aberto uma vez, no máximo 8 s de procura por volta (com respiros para o Outlook) e, não achando, nova tentativa em 10 min, depois 1 h, depois 1 vez por dia. Quando o e-mail está na caixa, o ✅ continua como antes; se ele só chegar ou voltar depois, o ✅ pode demorar até a próxima tentativa.

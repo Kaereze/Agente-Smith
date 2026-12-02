@@ -261,3 +261,7 @@
 }
 
 .esc-sai { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--verde-suave); color: var(--verde-texto); font-size: 12.5px; font-weight: 600; animation: surge .25s both; }
+
+/* Filtros de atraso e de agente em cima da lista: quebram de linha na coluna estreita; ligado fica em destaque */
+.lista-ferr { flex-wrap: wrap; }
+.escolha.filtrando .escolha-botao { border-color: var(--verde); background: var(--verde-suave); color: var(--verde-texto); font-weight: 600; }

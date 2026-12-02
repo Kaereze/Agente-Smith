@@ -49,6 +49,9 @@ export function pedidosAtrasados(fila, agora = new Date()) {
 }
 // As duas listas que a Visão geral abre na Caixa de entrada
 export const semRespostaHa2Dias = (e) => e.pasta === "entrada" && !e.respondido && (e.dias || 0) > 2;
+// Atraso na Caixa de Entrada (João, 02/12/2026): horas corridas sem resposta, contando fim de semana. 48 h = atrasado, 72 h = atenção.
+export const HORAS_ATRASADO = 48, HORAS_ATENCAO = 72;
+export const horasSemResposta = (e) => (e.pasta === "entrada" && !e.respondido ? (e.dias || 0) * 24 : 0);
 export const pedidoProntoParaEnviar = (p) => motivoDoPedido(p) === "pronta";
 
 export function resumoDoDia(estado, correio, agora = new Date()) {

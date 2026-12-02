@@ -19,7 +19,7 @@ import { enviarPendentes } from "../dados/acoes.js";
 import FiltroHoteis, { contarPorHotel, hoteisDe, lerMeus, nivelDoHotel, NIVEIS } from "./correio/FiltroHoteis.jsx";
 import { ehFormulario, etapasDoPedido, etiquetasDoEmail, faltaDados, faltaExtras, formDoTexto, nomeDoHospede, pedidoDoEmail, pedidoDoFormulario } from "../dados/formulario.js";
 import Pastas, { nomeDaCaixa } from "./correio/Pastas.jsx";
-import { pedidoProntoParaEnviar, semRespostaHa2Dias } from "../dados/resumo.js";
+import { pedidoProntoParaEnviar, semRespostaHa2Dias, horasSemResposta, HORAS_ATRASADO, HORAS_ATENCAO } from "../dados/resumo.js";
 import Leitura, { dadosDoEmail, dataLonga } from "./correio/Leitura.jsx";
 import Escrever from "./correio/Escrever.jsx";
 import Ficha from "./correio/Ficha.jsx";
@@ -56,6 +56,9 @@ function etiquetasDaLinha(e, fila, cinza) {
   if (e.pasta === "enviado") return e.ligacao ? [<Etiqueta key="lig" tipo="azul" icone="telefone">Ligação</Etiqueta>] : [];
   if ((e.pasta && e.pasta !== "entrada") || cinza) return [];
   const l = etiquetasDoEmail(e, fila).map((t, i) => <Etiqueta key={i} tipo={t.tipo} icone={t.icone} contorno={t.contorno} titulo={t.titulo}>{t.texto}</Etiqueta>);
+  const horas = horasSemResposta(e);
+  if (horas >= HORAS_ATENCAO) l.unshift(<Etiqueta key="atraso" tipo="vermelho" titulo={`Sem resposta há ${Math.floor(horas)} horas`}>{HORAS_ATENCAO} h+ atenção</Etiqueta>);
+  else if (horas >= HORAS_ATRASADO) l.unshift(<Etiqueta key="atraso" tipo="ambar" titulo={`Sem resposta há ${Math.floor(horas)} horas`}>{HORAS_ATRASADO} h+ atrasado</Etiqueta>);
   if ((e.classes || []).includes("formulario")) l.push(<Etiqueta key="form" tipo="cinza" icone="formulario">Formulário</Etiqueta>);
   return l;
 }
@@ -69,6 +72,8 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
   const [caixaSel, setCaixaSel] = useState("");          // caixa de um hotel escolhida nas pastas ("" = todas)
   // filtro de hotéis (abre com "Meus hotéis"; vindo da Visão geral mostra todos, para o número bater com o do botão)
   const [hoteisSel, setHoteisSel] = useState(() => (DA_VISAO.includes(classeInicial) ? new Set() : lerMeus()));
+  const [atraso, setAtraso] = useState("");             // "" = todos, "48" ou "72" horas sem resposta
+  const [agenteSel, setAgenteSel] = useState("");       // "" = todos; o agente é o dono do PC onde a caixa está
   const [ordem, setOrdemLista] = useState(lerOrdem);
   const setOrdem = (o) => { setOrdemLista(o); try { localStorage.setItem("painel.ordemLista", o); } catch { /* só nesta janela */ } };
   const [compacta, setCompactaLista] = useState(() => { try { return localStorage.getItem("painel.listaCompacta") === "1"; } catch { return false; } });
@@ -120,7 +125,16 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
 
   // a caixa (e a caixa do hotel escolhida) e os hotéis marcados; o classificador conta em cima disso
   const daCaixa = (l) => l.filter((e) => (!caixaSel || String(e.caixa).toLowerCase() === caixaSel) && (!hoteisSel.size || hoteisDe(e).some((h) => hoteisSel.has(h))));
-  const base = useMemo(() => ({ entrada: daCaixa(entrada), enviados: daCaixa(enviados) }), [entrada, enviados, caixaSel, hoteisSel]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const doAgente = (l, nome) => (nome ? l.filter((e) => e.agente === nome) : l);
+  const doAtraso = (l, h) => (h ? l.filter((e) => !acoes.respondidos[e.id] && horasSemResposta(e) >= Number(h)) : l);
+  const base = useMemo(() => ({ entrada: doAtraso(doAgente(daCaixa(entrada), agenteSel), atraso), enviados: doAgente(daCaixa(enviados), agenteSel) }), [entrada, enviados, caixaSel, hoteisSel, agenteSel, atraso, acoes.respondidos]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // cada opção mostra quantos e-mails daria, já contando o outro filtro, a caixa e os hotéis escolhidos
+  const nAtraso = (h) => doAtraso(doAgente(daCaixa(entrada), agenteSel), h).length;
+  const nomesAgentes = [...new Set([...pcs.filter((p) => (p.contas_lista || []).length).map((p) => p.agente), ...entrada.map((e) => e.agente)].filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt"));
+  const OPCOES_ATRASO = [["", "Qualquer atraso"], [String(HORAS_ATRASADO), `Atrasados ${HORAS_ATRASADO} h+ (${nAtraso(HORAS_ATRASADO)})`], [String(HORAS_ATENCAO), `Atenção ${HORAS_ATENCAO} h+ (${nAtraso(HORAS_ATENCAO)})`]];
+  const OPCOES_AGENTE = [["", "Todos os agentes"], ...nomesAgentes.map((a) => [a, `${a} (${doAtraso(doAgente(daCaixa(entrada), a), atraso).length})`])];
+  const escolherAtraso = (v) => { if (ocupado()) return; setAtraso(v); setAberto(null); if (v && classe === "enviados") setClasse("todas"); };
+  const escolherAgente = (v) => { if (ocupado()) return; setAgenteSel(v); setCaixaSel(""); setAberto(null); };
   const prontos = fila.filter(pedidoProntoParaEnviar);
   const chavesProntas = new Set(prontos.map((p) => p.chave)), emailsProntos = new Set(prontos.map((p) => p.na_caixa?.id).filter(Boolean));
   const ehPronto = (e) => emailsProntos.has(e.id) || chavesProntas.has(e.solicitacao?.chave);
@@ -363,9 +377,11 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
                   </div>
                   <div className="lista-ferr">
                     <FiltroHoteis hoteis={todosHoteis} contagem={porHotel} sel={hoteisSel} setSel={setHoteisSel} />
+                    <Escolha valor={atraso} opcoes={OPCOES_ATRASO} aoEscolher={escolherAtraso} rotulo="Atraso sem resposta" classe={atraso ? "filtrando" : ""} />
+                    <Escolha valor={agenteSel} opcoes={OPCOES_AGENTE} aoEscolher={escolherAgente} rotulo="Agente" classe={agenteSel ? "filtrando" : ""} />
                     <Escolha valor={ordem} opcoes={ORDENS} aoEscolher={setOrdem} rotulo="Ordem da lista" icone="ordem" />
                   </div>
-                  <span className="info"><b>{tituloLista}</b>{classe === "prontas" ? ` · ${prontosVistos.length} pedido${prontosVistos.length === 1 ? "" : "s"}` : ""} · {lista.length} e-mails{classe !== "enviados" && classe !== "prontas" ? ` · ${lista.filter((x) => x.lido === false).length} não lidos` : ""}{hoteisSel.size ? ` · ${hoteisSel.size} hote${hoteisSel.size > 1 ? "is" : "l"} marcado${hoteisSel.size > 1 ? "s" : ""}` : ""}</span>
+                  <span className="info"><b>{tituloLista}</b>{classe === "prontas" ? ` · ${prontosVistos.length} pedido${prontosVistos.length === 1 ? "" : "s"}` : ""} · {lista.length} e-mails{classe !== "enviados" && classe !== "prontas" ? ` · ${lista.filter((x) => x.lido === false).length} não lidos` : ""}{hoteisSel.size ? ` · ${hoteisSel.size} hote${hoteisSel.size > 1 ? "is" : "l"} marcado${hoteisSel.size > 1 ? "s" : ""}` : ""}{agenteSel ? ` · agente ${agenteSel}` : ""}{atraso && classe !== "enviados" ? ` · sem resposta há ${atraso} h ou mais` : ""}</span>
                 </>
               )}
             </div>

@@ -258,3 +258,28 @@ def test_gerencia_mail_analytics_mostra_dados_e_a_seta_anterior_vai_para_tras(pa
     pagina.wait_for_selector(".ger-chip >> nth=1")
     pagina.locator(".janela button:has-text('Enviar')").click()                     # a demonstração recusa: não há envio
     pagina.wait_for_selector(".janela .esc-erro:has-text('demonstração')")
+
+
+def test_filtros_de_atraso_e_de_agente_na_caixa_de_entrada(pagina):
+    pagina.goto(pagina.url.split("#")[0] + "#correio")
+    pagina.wait_for_selector(".em")
+    total = lambda: int(pagina.locator(".classificador button >> nth=0").locator(".cl-n").inner_text())
+    antes = total()
+    atraso, agente = pagina.locator(".escolha-botao[aria-label='Atraso sem resposta']"), pagina.locator(".escolha-botao[aria-label='Agente']")
+    atraso.click()
+    pagina.locator(".escolha-opcao:has-text('Atrasados 48 h+')").click()
+    n48 = total()
+    assert 0 < n48 <= antes and pagina.locator(".em").count() == pagina.locator(".em .tags:has-text('h+')").count()   # só atrasados, todos com selo
+    atraso.click()
+    pagina.locator(".escolha-opcao:has-text('Atenção 72 h+')").click()
+    assert total() <= n48 and pagina.locator(".em .tags:has-text('48 h+ atrasado')").count() == 0
+    atraso.click()
+    pagina.locator(".escolha-opcao:has-text('Qualquer atraso')").click()
+    assert total() == antes
+    agente.click()
+    opcao = pagina.locator(".escolha-opcao").nth(1)                                # o primeiro agente, com a quantidade dele
+    nome, quantos = opcao.inner_text().rsplit(" (", 1)
+    opcao.click()
+    assert total() == int(quantos.rstrip(")")) < antes
+    assert f"agente {nome}" in pagina.locator(".info").inner_text()
+
