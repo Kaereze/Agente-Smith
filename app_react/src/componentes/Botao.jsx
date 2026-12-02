@@ -15,9 +15,9 @@ export default function Botao({ children, tipo = "vidro", icone, titulo, desliga
 }
 
 // Botão redondo só com ícone (tema, sino, fechar…). Sempre com o nome escrito para o leitor de tela e na dica.
-export function BotaoRedondo({ icone, titulo, branco, ponto, onClick, tamanho = 40 }) {
+export function BotaoRedondo({ icone, titulo, branco, ponto, onClick, desligado, tamanho = 40 }) {
   return (
-    <button type="button" className={`botao-redondo${branco ? " branco" : ""}`} style={{ width: tamanho, height: tamanho }} title={titulo} aria-label={titulo} onClick={onClick}>
+    <button type="button" className={`botao-redondo${branco ? " branco" : ""}`} style={{ width: tamanho, height: tamanho }} title={titulo} aria-label={titulo} disabled={desligado} onClick={onClick}>
       <Icone nome={icone} tamanho={Math.round(tamanho * .44)} />
       {ponto && <span className="ponto" aria-hidden="true" />}
     </button>

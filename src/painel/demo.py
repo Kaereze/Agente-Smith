@@ -351,7 +351,29 @@ class BackendDemo:
     def listar_abas(self, planilha_id):
         return list(self.abas) if planilha_id == CENTRAL else []
 
+    def _mail_analytics(self, nomes):
+        """A planilha do Mail Analytics fictícia (4 abas de agente, dias úteis dos últimos 70 dias, 5 hotéis por agente)."""
+        from painel import relatorio_semana as rs
+        r, hoje = random.Random(20261201), datetime.date.today()
+        cab = ["Data", "Hotel"] + [nome for _k, nome in rs.CAMPOS]
+        saida = {}
+        for agente, aba in rs.ABAS.items():
+            hoteis = [h[0] for h in HOTEIS if h[2] == agente][:5]
+            linhas = [cab]
+            for i in range(70, 0, -1):
+                dia = hoje - datetime.timedelta(days=i)
+                if dia.weekday() >= 5:
+                    continue
+                for hotel in hoteis:
+                    rec = r.randint(0, 9)
+                    linhas.append([f"{dia:%d/%m/%Y}", hotel, rec, r.randint(0, rec), r.randint(0, 2), r.randint(0, 1), r.randint(0, rec)])
+            saida[aba] = [[str(c) for c in l] for l in linhas]
+        return {n: saida[n] for n in nomes if n in saida}, {n: "aba inexistente" for n in nomes if n not in saida}
+
     def ler_abas(self, planilha_id, nomes, faixas=None):
+        from painel import relatorio_semana as _rs
+        if planilha_id == _rs.PLANILHA_MAIL_ANALYTICS:
+            return self._mail_analytics(nomes)
         if planilha_id != CENTRAL:
             return {}, {n: "planilha inexistente no modo demonstração" for n in nomes}
         agora = datetime.datetime.now().isoformat(sep=" ", timespec="seconds")

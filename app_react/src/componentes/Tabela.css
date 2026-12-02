@@ -1,0 +1,10 @@
+/* A tabela do Painel (Tabela.jsx). */
+.tabela-rolagem { overflow-x: auto; scrollbar-width: thin; border-radius: 16px; }
+.tabela { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
+.tabela th { position: sticky; top: 0; padding: 9px 12px; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--apagado); background: var(--vidro-forte); white-space: nowrap; }
+.tabela th:first-child { border-radius: 12px 0 0 12px; } .tabela th:last-child { border-radius: 0 12px 12px 0; }
+.tabela td { padding: 9px 12px; border-bottom: 1px solid var(--linha); color: var(--texto); font-variant-numeric: tabular-nums; }
+.tabela td:first-child { font-weight: 600; }
+.tabela .dir { text-align: right; }
+.tabela tbody tr:hover td { background: var(--verde-suave); }
+.tabela tbody tr:last-child td { border-bottom: 0; }

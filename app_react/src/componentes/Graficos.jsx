@@ -11,7 +11,7 @@ const nomeDoDia = (d) => {
   return f.charAt(0).toUpperCase() + f.slice(1);
 };
 
-export function GraficoLinhas({ dias, series, ligado, maximo }) {
+export function GraficoLinhas({ dias, series, ligado, maximo, rotuloFinal = "Hoje", unidade = "pedido" }) {
   const L = 640, A = 220, esq = 30, dir = 40, cima = 12, baixo = 28;
   const [foco, setFoco] = useState(null);   // índice do dia em destaque (mouse ou teclado)
   const caixa = useRef(null);
@@ -20,6 +20,7 @@ export function GraficoLinhas({ dias, series, ligado, maximo }) {
   const y = (v) => cima + (1 - v / topo) * (A - cima - baixo);
   const caminho = (vs) => vs.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
   const ultimo = dias.length - 1;
+  const passo = Math.ceil(dias.length / 8);   // período longo (mês): um nome de dia a cada tanto, para não amontoar
   const marcas = [0, topo / 2, topo];
   const descricao = series.map((s) => `${s.nome}: ${s.valores.join(", ")}`).join("; ");
 
@@ -47,7 +48,9 @@ export function GraficoLinhas({ dias, series, ligado, maximo }) {
         {primeira && <path className="area" d={`${caminho(primeira.valores)} L${x(ultimo)} ${y(0)} L${x(0)} ${y(0)} Z`} style={{ fill: primeira.cor }} />}
         {foco != null && <line className="guia" x1={x(foco)} x2={x(foco)} y1={cima} y2={A - baixo} />}
         {series.map((s, k) => <path key={s.nome} className="serie" d={caminho(s.valores)} style={{ stroke: s.cor, transitionDelay: `${k * .2}s` }} />)}
-        {dias.map((d, i) => <text key={d} x={x(i)} y={A - 6} textAnchor="middle" className={i === foco ? "foco" : i === ultimo ? "hoje" : ""}>{i === ultimo ? "Hoje" : d.slice(8, 10) + "/" + d.slice(5, 7)}</text>)}
+        {dias.map((d, i) => (i === ultimo || (i % passo === 0 && ultimo - i >= passo)) && (
+          <text key={d} x={x(i)} y={A - 6} textAnchor="middle" className={i === foco ? "foco" : i === ultimo && rotuloFinal ? "hoje" : ""}>{i === ultimo && rotuloFinal ? rotuloFinal : d.slice(8, 10) + "/" + d.slice(5, 7)}</text>
+        ))}
         {ligado && series.map((s) => s.valores.map((v, i) => (
           <circle key={`${s.nome}${i}`} className={`ponto${i === foco ? " foco" : ""}`} cx={x(i)} cy={y(v)} r={i === foco ? 6.5 : i === ultimo ? 5 : 3.2}
             style={{ fill: s.cor, "--k": i }} />
@@ -58,9 +61,9 @@ export function GraficoLinhas({ dias, series, ligado, maximo }) {
       </svg>
       {foco != null && (
         <div className={`grafico-dica${foco > ultimo / 2 ? " esquerda" : ""}`} style={{ left: `${(x(foco) / L) * 100}%` }} role="status">
-          <b>{foco === ultimo ? "Hoje" : nomeDoDia(dias[foco])}</b>
+          <b>{foco === ultimo && rotuloFinal ? rotuloFinal : nomeDoDia(dias[foco])}</b>
           {series.map((s) => <span key={s.nome}><i style={{ background: s.cor }} />{s.nome}<strong>{s.valores[foco]}</strong></span>)}
-          {dif != null && <small className={dif > 0 ? "sobe" : dif < 0 ? "desce" : ""}>{dif === 0 ? "Igual ao dia anterior" : `${Math.abs(dif)} pedido${Math.abs(dif) > 1 ? "s" : ""} a ${dif > 0 ? "mais" : "menos"} que no dia anterior`}</small>}
+          {dif != null && <small className={dif > 0 ? "sobe" : dif < 0 ? "desce" : ""}>{dif === 0 ? "Igual ao dia anterior" : `${Math.abs(dif)} ${unidade}${Math.abs(dif) > 1 ? "s" : ""} a ${dif > 0 ? "mais" : "menos"} que no dia anterior`}</small>}
         </div>
       )}
     </div>

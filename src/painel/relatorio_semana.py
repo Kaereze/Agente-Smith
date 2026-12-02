@@ -162,12 +162,41 @@ def montar(dados, hoje, deslocamento=0, pedidos=None, tipo="semana", painel=None
     top = sorted((h for h in hoteis.values() if h["recebidos"] or h["nfs"]), key=lambda h: (h["recebidos"], h["nfs"]), reverse=True)[:8]
     todos_hoteis = sorted(hoteis.values(), key=lambda h: h["hotel"])
     ultimo_dia = {a: max((r["dia"] for r in regs), default=None) for a, regs in dados.items()}
+    por_dia = {}   # o movimento de cada dia do período, somando os agentes (gráfico da sub-aba Mail Analytics)
+    gravado_ate = max((q for q in ultimo_dia.values() if q), default=fim_real)   # dia que o Mail Analytics ainda não gravou não vira zero no gráfico
+    d = ini
+    while d <= min(fim_real, gravado_ate):
+        por_dia[d] = {k: 0 for k, _ in CAMPOS}
+        d += datetime.timedelta(days=1)
+    for regs in dados.values():
+        for r in regs:
+            if r["dia"] in por_dia:
+                for k, _ in CAMPOS:
+                    por_dia[r["dia"]][k] += r.get(k, 0)
     return {"ini": ini.isoformat(), "fim": fim.isoformat(), "ate": fim_real.isoformat(), "deslocamento": deslocamento,
             "por_agente": por_agente, "anterior": anterior, "total": total, "total_anterior": total_ant,
-            "hoteis": top, "hoteis_todos": todos_hoteis, "ini_anterior": ini_ant.isoformat(), "fim_anterior": fim_ant.isoformat(),
+            "hoteis": top, "hoteis_todos": todos_hoteis, "por_dia": [{"dia": q.isoformat(), **v} for q, v in por_dia.items()], "ini_anterior": ini_ant.isoformat(), "fim_anterior": fim_ant.isoformat(),
             "ultimo_dia": {a: d.isoformat() if d else "" for a, d in ultimo_dia.items()},
             "tipo": tipo, "contado_painel": [a for a in contado_painel if por_agente.get(a, {}).get("dias")],
             "texto": resumo_texto(ini, fim_real, por_agente, total, total_ant, top, tipo)}
+
+
+def html_do_relatorio(texto):
+    """O texto do relatório como HTML simples para o e-mail da Gerência (título, tópicos e blocos), sem nada além do que está no texto."""
+    import html
+    partes = ['<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1a1c19">']
+    for i, linha in enumerate(str(texto or "").split("\n")):
+        linha = linha.rstrip()
+        if i == 0:
+            partes.append(f'<h2 style="margin:0 0 8px;font-size:18px">{html.escape(linha)}</h2>')
+        elif not linha:
+            partes.append("<br>")
+        elif linha.startswith("• "):
+            partes.append(f'<div style="margin:2px 0">• {html.escape(linha[2:])}</div>')
+        else:
+            partes.append(f'<div style="font-weight:600;margin-top:8px">{html.escape(linha)}</div>')
+    partes.append('<p style="color:#666;font-size:12px;margin-top:18px">Enviado pelo Painel Fiscal, com os números do Mail Analytics e do Painel.</p></div>')
+    return "".join(partes)
 
 
 def _var(agora, antes, tipo="semana"):

@@ -75,5 +75,6 @@ A partir de 27/10/2026 as decisões grandes ganham uma nota cada, na pasta `Deci
 - [[ADR-11 Aba Agentes do Smith - só o administrador, só sinal real]]
 - [[ADR-12 Ajustes do Painel num ajustes.json so do PC do administrador]]
 - [[ADR-13 Design do Painel justificado pelas Leis da UX e por Nielsen]]
+- [[ADR-14 Gerência com Mail Analytics: só ler a planilha e enviar pelo caminho que já existe]]
 
 Incidentes (o que deu errado e o que mudou): [[Incidentes]].

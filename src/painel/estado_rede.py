@@ -1,13 +1,17 @@
 """Estado da rede entre os PCs: o que este PC responde aos outros e o que pergunta a eles."""
 
 import datetime
+import json
 import socket
 import threading
 import time
+import urllib.error
+import uuid
 
 from painel import atividade
 import avisos_windows
 from emails import busca_outlook
+from emails import enderecos
 from central import cota_google
 from emails import enviar_receber
 from emails import envio_pc_dono
@@ -16,6 +20,7 @@ from emails import espelho_emails
 from emails import outlook_vivo
 from rede import rede_local
 from rede import rede_pcs
+from painel import relatorio_semana
 from painel import saude
 from config import e_principal, sem_outlook
 from sistema.log_util import configurar_logging
@@ -194,6 +199,51 @@ class RedeMixin:
         import pythoncom
         pythoncom.CoInitialize()
         return envio_relatorio.enviar_aqui(outlook_vivo.aplicativo(), corpo, envio_relatorio.destinatarios_permitidos(self.cfg))
+
+    def enviar_relatorio_gerencia(self, corpo, quem):
+        """Gerência, "Enviar relatório" (02/12/2026): o relatório (Mail Analytics só lido + Painel) sai pelo Outlook do PC principal, da
+        conta do CECOMTUR, pelo mesmo caminho que o notebook administrador já usa (envio_relatorio). Só o administrador pede; a lista de
+        destinatários permitidos do PC principal continua valendo. Nada é gravado no Mail Analytics."""
+        if getattr(self, "demo", False):
+            return {"ok": False, "motivo": "Modo demonstração: nada é enviado."}
+        if getattr(self, "so_ver", False):
+            return {"ok": False, "motivo": "Modo só leitura: este PC não envia e-mail."}
+        validos, ruins = enderecos.ler(corpo.get("para"))
+        if ruins or not validos:
+            return {"ok": False, "motivo": f"Confira o endereço: “{ruins[0]}” não é um e-mail." if ruins else "Escolha para quem enviar."}
+        if len(validos) > envio_relatorio.MAX_DESTINATARIOS:
+            return {"ok": False, "motivo": f"No máximo {envio_relatorio.MAX_DESTINATARIOS} destinatários."}
+        tipo = str(corpo.get("tipo") or "semana")
+        rel = self.relatorio_semana(int(corpo.get("deslocamento") or 0), tipo if tipo in ("dia", "mes") else "semana")
+        pedido = {"id": "MA-" + uuid.uuid4().hex[:24], "para": validos, "assunto": rel["texto"].split("\n")[0],
+                  "html": relatorio_semana.html_do_relatorio(rel["texto"]),
+                  "conta_de": str((self.cfg.get("gerencia") or {}).get("conta_remetente", ""))}
+        permitidos = envio_relatorio.destinatarios_permitidos(self.cfg)
+        try:
+            if e_principal(self.cfg) and not sem_outlook(self.cfg):
+                import pythoncom
+                pythoncom.CoInitialize()
+                r = envio_relatorio.enviar_aqui(outlook_vivo.aplicativo(), pedido, permitidos)
+            else:
+                principal = next((p for p in self.pcs() if p.get("papel") == "principal" and p.get("online") and p.get("rede")), None)
+                if not principal or not getattr(self, "segredo", None):
+                    return {"ok": False, "motivo": "O PC principal não está ligado ou não responde pela rede: o relatório sai do Outlook dele."}
+                r = rede_local.perguntar(self.segredo, principal["rede"], "enviar_relatorio", pedido, tempo=90)
+        except PermissionError as e:
+            return {"ok": False, "motivo": str(e)}
+        except urllib.error.HTTPError as e:
+            try:
+                motivo = str(json.loads(e.read().decode("utf-8")).get("erro", ""))
+            except (ValueError, OSError):
+                motivo = ""
+            return {"ok": False, "motivo": motivo or f"O PC principal recusou (código {e.code}). Confira a lista de destinatários permitidos dele."}
+        except Exception as e:
+            logger.warning(f"⚠️ Relatório da Gerência não saiu: {str(e)[:120]}")
+            return {"ok": False, "motivo": f"Não consegui enviar: {str(e)[:150]}"}
+        if r.get("erro"):
+            return {"ok": False, "motivo": str(r["erro"])[:200]}
+        logger.info(f"📤 Relatório da Gerência ({rel['texto'].splitlines()[0]}) enviado por {quem}: {len(validos)} destinatário(s), pela conta {r.get('conta', '?')}")
+        return {"ok": True, "pc": r.get("pc", ""), "conta": r.get("conta", ""), "para": len(validos), "ja_estava": bool(r.get("ja_estava"))}
 
     def rede_desligar_consolidado(self, _corpo):
         """O notebook administrador pede (26/11/2026): desliga a tarefa do consolidado do Mail Analytics deste PC."""

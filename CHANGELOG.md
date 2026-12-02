@@ -9,6 +9,15 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.02.2] — 2026-12-02 (Gerência com a aba Mail Analytics; **ainda não enviada**)
+
+- **Adicionado:** a Gerência ganhou duas abas, **Resumo** (o que já existia) e **Mail Analytics**: movimento dia a dia (recebidos, enviados e NF), tabela por agente e tabela por hotel (com busca, ordem e comparação com o período anterior) e até que dia cada agente tem dados. O Painel **só lê** a planilha do Mail Analytics, que já lia; nada dele foi mexido.
+- **Adicionado:** "Enviar relatório…" (só o administrador): confere os endereços, mostra o texto e manda pelo Outlook do PC principal, da conta do CECOMTUR, pelo mesmo caminho que o notebook administrador já usa (`/rede/enviar_relatorio`, com a lista de destinatários permitidos do PC principal). No `config.local.json` do PC onde se envia: `gerencia.destinatarios` (sugeridos) e `gerencia.conta_remetente` (padrão "cecomtur"). Na demonstração e no modo casa não envia.
+- **Corrigido:** na Gerência, a seta "mês anterior" abria o mês que vem (vazio): contava para o lado errado. Agora volta no tempo.
+- **Corrigido:** o gráfico não desenha como zero um dia que o Mail Analytics ainda não gravou.
+- **Mudou:** peças novas e reaproveitáveis: `Tabela`, `SeletorPeriodo`, `Variacao` e a janela de enviar; o gráfico de linhas aceita período longo (nomes de dia espaçados) e outra unidade.
+- Testes: `testes/test_gerencia_mail_analytics.py` e a Gerência no navegador.
+
 ## [2026.12.02.1] — 2026-12-02 (lista de escolha com o desenho do Painel e avisos de uma linha; enviada ao GitHub **sem etiqueta**)
 
 - **Mudou:** as listas de escolha (ordem da lista, caixa que envia, agente do cadastro, "Ir para" do mapa) usavam o `<select>` do navegador, que ignorava o desenho. Agora é uma peça React só, `componentes/Escolha.jsx`: menu em vidro, claro e escuro, com teclado (setas, Enter, Esc).

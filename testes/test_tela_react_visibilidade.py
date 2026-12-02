@@ -215,3 +215,28 @@ def test_espera_mostra_o_que_ja_chegou_e_nao_empilha_pedidos(navegador, painel_d
     pg.unroute("**/api/estado*")
     pg.wait_for_selector(".lista-atencao", timeout=15000)
     contexto.close()
+
+
+def test_gerencia_mail_analytics_mostra_dados_e_a_seta_anterior_vai_para_tras(pagina):
+    pagina.goto(pagina.url.split("#")[0] + "#gerencia")
+    pagina.wait_for_selector(".ger-numeros")
+    pagina.locator(".abas-pilula button:has-text('Mail Analytics')").click()
+    pagina.wait_for_selector(".ma-topo")
+    assert "só lê" in pagina.locator(".ma-topo").inner_text() and pagina.locator(".ma-frescor span").count() == 4
+    atual = pagina.locator(".ma-topo .resposta").inner_text()
+    pagina.locator("button[aria-label='mês anterior']").click()
+    pagina.wait_for_selector(".grafico-linhas", timeout=15000)                       # o mês passado tem dado, não é o mês que vem
+    assert pagina.locator(".ma-topo .resposta").inner_text() != atual
+    pagina.locator("button[aria-label='Próximo mês']").click()                      # e a seta do próximo volta ao atual
+    pagina.wait_for_selector(".ma-topo")
+    assert pagina.locator("button[aria-label='Próximo mês']").is_disabled()
+    assert pagina.locator(".tabela[aria-label='Números por agente'] tbody tr").count() == 4
+    pagina.locator("button:has-text('Enviar relatório')").click()                   # a janela abre e confere os endereços (nada é enviado)
+    pagina.wait_for_selector(".janela")
+    pagina.fill("#rel-para", "chefe@exemplo.com.br financeiro")
+    pagina.wait_for_selector(".esc-erro[role=alert]:has-text('financeiro')")
+    assert pagina.locator(".janela button:has-text('Enviar')").is_disabled()
+    pagina.fill("#rel-para", "chefe@exemplo.com.br diretor@exemplo.com.br")
+    pagina.wait_for_selector(".ger-chip >> nth=1")
+    pagina.locator(".janela button:has-text('Enviar')").click()                     # a demonstração recusa: não há envio
+    pagina.wait_for_selector(".janela .esc-erro:has-text('demonstração')")

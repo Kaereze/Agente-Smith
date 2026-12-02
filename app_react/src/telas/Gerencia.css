@@ -12,3 +12,23 @@
 .ger-hotel b { text-align: right; }
 @media (max-width: 1279px) { .ger-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .ger-grade { grid-template-columns: minmax(0, 1fr); } .ger-numeros-bloco { grid-column: span 1; } }
+
+/* aba Mail Analytics */
+.ger-abas { display: flex; }
+.ma-grade { grid-template-columns: minmax(0, 1fr); }
+.ma-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.ma-topo-texto { display: grid; gap: 8px; min-width: 0; flex: 1 1 360px; }
+.ma-frescor { display: flex; flex-wrap: wrap; gap: 6px; }
+.ma-frescor span { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px; border-radius: 999px; background: var(--verde-suave); color: var(--verde-texto); font-size: 12.5px; font-weight: 600; }
+.ma-frescor span i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.ma-frescor span.atrasado { background: var(--ambar-suave); color: var(--ambar-texto); }
+.ma-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ma-busca { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 999px; background: var(--vidro-forte); border: 1px solid var(--linha); flex: 1 1 220px; max-width: 360px; color: var(--apagado); }
+.ma-busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 13.5px; color: var(--texto); }
+.ma-busca:focus-within { border-color: var(--verde); box-shadow: 0 0 0 3px var(--verde-suave); }
+.ma-conta { color: var(--apagado); font-size: 12.5px; margin-left: auto; }
+.variacao-texto { font-weight: 600; } .variacao-texto.sobe { color: var(--verde-texto); } .variacao-texto.desce { color: var(--ambar-texto); } .variacao-texto.igual, .variacao-sem { color: var(--apagado); }
+.ger-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ger-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--verde-suave); color: var(--verde-texto); font-size: 12.5px; font-weight: 600; }
+.ger-previa { margin: 0; max-height: 220px; overflow: auto; padding: 12px 14px; border-radius: 14px; background: var(--vidro-forte); color: var(--texto); font: 13px/1.5 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; white-space: pre-wrap; scrollbar-width: thin; }
+.ger-aviso { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0 0; color: var(--ambar-texto); font-size: 12.5px; }

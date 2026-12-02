@@ -145,6 +145,12 @@ def _atualizar(c, corpo):
     return {"ok": not c.estado.erro, "motivo": c.estado.erro}
 
 
+def _relatorio_enviar(c, corpo):
+    if not c.e_admin():
+        return {"ok": False, "motivo": "Só o administrador envia o relatório da Gerência."}, 403
+    return c.estado.enviar_relatorio_gerencia(corpo, c.agente())
+
+
 def _comando(c, corpo):
     """Manda um comando para um PC (ou TODOS). Ligar/desligar o servidor central muda de onde TODOS leem os dados: só o admin (João)."""
     comando = str(corpo.get("comando", ""))
@@ -154,6 +160,7 @@ def _comando(c, corpo):
 
 
 POST = {
+    "/api/relatorio/enviar": _relatorio_enviar,
     "/api/acao": lambda c, b: c.estado.registrar(c.agente(), c.pc, b["chave"], b["acao"], b.get("valor", "")),
     "/api/tema": _tema,
     "/api/agente": _agente,

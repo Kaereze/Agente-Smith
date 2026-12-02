@@ -137,7 +137,7 @@ function Painel({ tela, irPara }) {
         {tela === "maquinas" && admin && <Monitoramento estado={estado} />}
         {tela === "fila" && <Notas irPara={irPara} />}
         {tela === "agentes" && admin && <Agentes />}
-        {tela === "gerencia" && <Gerencia />}
+        {tela === "gerencia" && <Gerencia admin={admin} />}
         <Rodape estado={estado} erro={erro} demo={!!estado?.demo} lidoEm={lidoEm} irPara={irPara} admin={admin} tema={tema} trocarTema={trocarTema}
           abrirAjuda={() => setAjuda(true)} recarregar={er.rodar} recarregando={er.andamento && !er.andamento.fim} />
       </div>

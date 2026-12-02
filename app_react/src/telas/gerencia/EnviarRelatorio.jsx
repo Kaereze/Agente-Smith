@@ -1,0 +1,46 @@
+// A janela de enviar o relatório da Gerência aos chefes: confere os endereços, mostra o texto que vai e só envia com o clique.
+// Sai pelo Outlook do PC principal, da conta do CECOMTUR (o mesmo caminho do notebook administrador); o PC principal ainda confere a
+// lista de destinatários permitidos dele.
+import { useState } from "react";
+import Botao from "../../componentes/Botao.jsx";
+import Icone from "../../componentes/Icone.jsx";
+import Janela from "../../componentes/Janela.jsx";
+import { useAvisos } from "../../componentes/Avisos.jsx";
+import { lerEnderecos } from "../../dados/enderecos.js";
+import { api } from "../../api.js";
+
+export default function EnviarRelatorio({ rel, tipo, deslocamento, aoFechar }) {
+  const { recado } = useAvisos();
+  const [para, setPara] = useState((rel.destinatarios_sugeridos || []).join(", "));
+  const [enviando, setEnviando] = useState(false), [motivo, setMotivo] = useState("");
+  const { validos, invalidos } = lerEnderecos(para);
+  const pode = validos.length > 0 && !invalidos.length && !enviando;
+  const titulo = String(rel.texto || "").split("\n")[0];
+
+  async function enviar() {
+    setEnviando(true); setMotivo("");
+    try {
+      const r = await api("/api/relatorio/enviar", { para: validos.join(";"), tipo, deslocamento });
+      if (r.ok) { recado(r.ja_estava ? "Esse relatório já tinha sido enviado" : `Relatório enviado a ${r.para} ${r.para === 1 ? "pessoa" : "pessoas"}`); aoFechar(); return; }
+      setMotivo(r.motivo || r.erro || "Não consegui enviar.");
+    } catch {
+      setMotivo("O Painel deste PC não respondeu. Confira os Itens Enviados antes de tentar de novo.");
+    }
+    setEnviando(false);
+  }
+
+  return (
+    <Janela titulo="Enviar o relatório aos chefes" sub={titulo} aoFechar={aoFechar} fecharFora={false} largura={560}
+      rodape={<><Botao onClick={aoFechar}>Cancelar</Botao>
+        <Botao tipo="verde" icone="enviar" desligado={!pode} onClick={enviar}>{enviando ? "Enviando…" : "Enviar"}</Botao></>}>
+      <label className="campo-rot" htmlFor="rel-para">Para (separe com espaço, vírgula ou ponto e vírgula)</label>
+      <input id="rel-para" className="campo" value={para} onChange={(ev) => setPara(ev.target.value)} data-foco autoComplete="off" spellCheck={false} placeholder="chefe@empresa.com.br" />
+      {validos.length > 0 && <div className="ger-chips">{validos.map((e) => <span key={e} className="ger-chip"><Icone nome="envelope" tamanho={13} />{e}</span>)}</div>}
+      {invalidos.length > 0 && <p className="esc-erro" role="alert">Confira o endereço: “{invalidos[0]}” não é um e-mail.</p>}
+      <label className="campo-rot">O que vai no e-mail</label>
+      <pre className="ger-previa">{rel.texto}</pre>
+      <p className="ger-aviso"><Icone nome="alerta" tamanho={14} />Sai pelo Outlook do PC principal, da conta do CECOMTUR. Depois de enviado, não volta: confira os endereços.</p>
+      {motivo && <p className="esc-erro" role="alert">{motivo}</p>}
+    </Janela>
+  );
+}

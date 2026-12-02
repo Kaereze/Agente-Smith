@@ -1,0 +1,121 @@
+"""Gerência, sub-aba Mail Analytics (02/12/2026, opção A): os dados por dia, o HTML do e-mail e o envio do relatório pelo PC principal.
+Nenhum e-mail sai de verdade: a rede e o Outlook são de mentira; o Mail Analytics só é lido."""
+import datetime
+import io
+import json
+import re
+import urllib.error
+
+from emails import envio_relatorio
+from painel import demo
+from painel import relatorio_semana as rs
+from painel import rotas_api
+from painel.estado_rede import RedeMixin
+from rede import rede_local
+
+HOJE = datetime.date(2026, 12, 2)
+
+
+def _dados():
+    def reg(dia, rec, env, nf):
+        return {"dia": dia, "hotel": "HOTEL A", "recebidos": rec, "enviados": env, "ligacoes": 0, "subst_canc": 0, "nfs": nf}
+    return {"Clara": [reg(datetime.date(2026, 12, 1), 5, 3, 2), reg(datetime.date(2026, 12, 2), 4, 1, 1)],
+            "Cristian": [reg(datetime.date(2026, 12, 1), 2, 2, 1)]}
+
+
+def test_o_relatorio_traz_o_movimento_de_cada_dia_do_periodo():
+    rel = rs.montar(_dados(), HOJE, 0, [], "mes")
+    por_dia = {d["dia"]: d for d in rel["por_dia"]}
+    assert list(por_dia) == ["2026-12-01", "2026-12-02"]                      # do dia 1 até o último dia gravado
+    assert por_dia["2026-12-01"]["recebidos"] == 7 and por_dia["2026-12-01"]["nfs"] == 3     # soma os agentes
+    assert por_dia["2026-12-02"]["enviados"] == 1
+    dados = _dados()
+    dados["Clara"] = dados["Clara"][:1]
+    dados["Cristian"] = dados["Cristian"][:1]
+    assert [d["dia"] for d in rs.montar(dados, HOJE, 0, [], "mes")["por_dia"]] == ["2026-12-01"]   # hoje ainda não gravado: não vira zero
+
+
+def test_html_do_email_escapa_o_texto_e_mantem_os_topicos():
+    html = rs.html_do_relatorio("Relatório do mês — 01/12 a 02/12\n\n• E-mails recebidos: 7 <script>x</script>\nPor operador:")
+    assert "<script>" not in html and "&lt;script&gt;" in html
+    assert html.count("• ") == 1 and "<h2" in html and "Painel Fiscal" in html
+
+
+def test_a_demonstracao_tem_mail_analytics_ficticio_para_ver_a_tela():
+    ler = demo.BackendDemo().ler_abas(rs.PLANILHA_MAIL_ANALYTICS, list(rs.ABAS.values()))[0]
+    assert set(ler) == set(rs.ABAS.values())
+    rel = rs.montar(rs.ler(demo.BackendDemo(), forcar=True), datetime.date.today(), 0, [], "mes")
+    assert rel["total"]["recebidos"] > 0 and rel["por_dia"] and len(rel["hoteis_todos"]) >= 10
+
+
+class _Estado(RedeMixin):
+    demo = False
+    so_ver = False
+    segredo = b"segredo-de-teste"
+    cfg = {"papel": "conferente", "gerencia": {"conta_remetente": "cecomtur"}}
+
+    def __init__(self, pcs):
+        self._pcs = pcs
+
+    def pcs(self):
+        return self._pcs
+
+    def relatorio_semana(self, deslocamento=0, tipo="semana"):
+        return {"texto": "Relatório do mês — 01/12 a 02/12\n\n• NFs emitidas: 4"}
+
+
+PRINCIPAL = {"pc": "PC-DO-JOAO", "papel": "principal", "online": True, "rede": "10.0.0.5:8766"}
+
+
+def _enviar(monkeypatch, resposta=None, erro=None, pcs=(PRINCIPAL,), **corpo):
+    visto = {}
+
+    def perguntar(segredo, endereco, acao, pedido, tempo=0):
+        visto.update(endereco=endereco, acao=acao, pedido=pedido)
+        if erro:
+            raise erro
+        return resposta or {"pc": "PC-DO-JOAO", "conta": "cecomtur@exemplo.com.br", "enviado": True}
+    monkeypatch.setattr(rede_local, "perguntar", perguntar)
+    r = _Estado(list(pcs)).enviar_relatorio_gerencia({"para": "chefe@exemplo.com.br", "tipo": "mes", **corpo}, "João")
+    return r, visto
+
+
+def test_envia_pelo_pc_principal_com_pedido_no_formato_que_ele_aceita(monkeypatch):
+    r, visto = _enviar(monkeypatch, para="chefe@exemplo.com.br diretor@exemplo.com.br")
+    assert r["ok"] and r["para"] == 2 and r["conta"].startswith("cecomtur")
+    assert visto["acao"] == "enviar_relatorio" and visto["endereco"] == "10.0.0.5:8766"
+    p = visto["pedido"]
+    assert re.fullmatch(envio_relatorio.ID_PEDIDO, p["id"]) and p["para"] == ["chefe@exemplo.com.br", "diretor@exemplo.com.br"]
+    assert p["assunto"] == "Relatório do mês — 01/12 a 02/12" and "NFs emitidas" in p["html"] and p["conta_de"] == "cecomtur"
+    envio_relatorio.validar(p, set())                                          # o PC principal aceita este pedido
+
+
+def test_endereco_errado_ou_sem_principal_ou_recusa_voltam_com_motivo_e_nada_sai(monkeypatch):
+    r, visto = _enviar(monkeypatch, para="chefe@exemplo.com.br financeiro")
+    assert not r["ok"] and "financeiro" in r["motivo"] and not visto
+    r, visto = _enviar(monkeypatch, pcs=[{**PRINCIPAL, "online": False}])
+    assert not r["ok"] and "principal" in r["motivo"] and not visto
+    recusa = urllib.error.HTTPError("http://x", 403, "Proibido", {}, io.BytesIO(json.dumps({"erro": "x@y.com não está na lista"}).encode()))
+    r, _ = _enviar(monkeypatch, erro=recusa)
+    assert not r["ok"] and "não está na lista" in r["motivo"]
+    r, _ = _enviar(monkeypatch, erro=TimeoutError("sem resposta"))
+    assert not r["ok"] and "Não consegui enviar" in r["motivo"]
+
+
+def test_demonstracao_e_modo_casa_nao_enviam(monkeypatch):
+    for atributo in ("demo", "so_ver"):
+        e = _Estado([PRINCIPAL])
+        setattr(e, atributo, True)
+        monkeypatch.setattr(rede_local, "perguntar", lambda *a, **k: (_ for _ in ()).throw(AssertionError("não podia enviar")))
+        assert not e.enviar_relatorio_gerencia({"para": "chefe@exemplo.com.br"}, "João")["ok"]
+
+
+def test_so_o_administrador_envia():
+    class C:
+        estado = None
+
+        def e_admin(self):
+            return False
+    corpo, codigo = rotas_api._relatorio_enviar(C(), {"para": "chefe@exemplo.com.br"})
+    assert codigo == 403 and not corpo["ok"]
+    assert "/api/relatorio/enviar" in rotas_api.POST
