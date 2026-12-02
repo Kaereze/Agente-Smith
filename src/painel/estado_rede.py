@@ -214,7 +214,8 @@ class RedeMixin:
         if len(validos) > envio_relatorio.MAX_DESTINATARIOS:
             return {"ok": False, "motivo": f"No máximo {envio_relatorio.MAX_DESTINATARIOS} destinatários."}
         tipo = str(corpo.get("tipo") or "semana")
-        rel = self.relatorio_semana(int(corpo.get("deslocamento") or 0), tipo if tipo in ("dia", "mes") else "semana")
+        rel = self.relatorio_semana(int(corpo.get("deslocamento") or 0), tipo if tipo in ("dia", "mes") else "semana",
+                                    "semana" if corpo.get("contra") == "semana" else "anterior")
         pedido = {"id": "MA-" + uuid.uuid4().hex[:24], "para": validos, "assunto": rel["texto"].split("\n")[0],
                   "html": relatorio_semana.html_do_relatorio(rel["texto"]),
                   "conta_de": str((self.cfg.get("gerencia") or {}).get("conta_remetente", ""))}

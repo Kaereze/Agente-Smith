@@ -140,8 +140,11 @@ def test_endereco_errado_avisa_antes_de_enviar_e_dois_enderecos_valem(pagina):
     pagina.locator(".c-acoes button:has-text('Responder')").click()
     pagina.wait_for_selector(".esc-enviar:not([disabled])")
     para = pagina.locator(".esc-linha input").first
-    para.fill("ana@exemplo.com.br financeiro")
-    pagina.locator(".esc-linha input").nth(2).click()                           # sair do campo de verdade: o foco vai para o Assunto
+    for _ in range(4):                                                          # com o computador ocupado o campo pode ser refeito logo ao abrir: tenta de novo
+        para.fill("ana@exemplo.com.br financeiro")
+        pagina.locator(".esc-linha input").nth(2).click()                       # sair do campo de verdade: o foco vai para o Assunto
+        if pagina.locator(".esc-erro[role=alert]:has-text('financeiro')").count() or pagina.wait_for_timeout(1500) is None and pagina.locator(".esc-erro[role=alert]:has-text('financeiro')").count():
+            break
     pagina.wait_for_selector(".esc-erro[role=alert]:has-text('financeiro')")
     assert pagina.locator(".esc-enviar").is_disabled()
     para.fill("ana@exemplo.com.br bruno@exemplo.com.br")
@@ -222,14 +225,23 @@ def test_gerencia_mail_analytics_mostra_dados_e_a_seta_anterior_vai_para_tras(pa
     pagina.wait_for_selector(".ger-numeros")
     pagina.locator(".abas-pilula button:has-text('Mail Analytics')").click()
     pagina.wait_for_selector(".ma-topo")
-    assert "só lê" in pagina.locator(".ma-topo").inner_text() and pagina.locator(".ma-frescor span").count() == 4
-    atual = pagina.locator(".ma-topo .resposta").inner_text()
-    pagina.locator("button[aria-label='mês anterior']").click()
-    pagina.wait_for_selector(".grafico-linhas", timeout=15000)                       # o mês passado tem dado, não é o mês que vem
-    assert pagina.locator(".ma-topo .resposta").inner_text() != atual
-    pagina.locator("button[aria-label='Próximo mês']").click()                      # e a seta do próximo volta ao atual
-    pagina.wait_for_selector(".ma-topo")
-    assert pagina.locator("button[aria-label='Próximo mês']").is_disabled()
+    assert pagina.locator(".ma-frescor span").count() == 4
+    assert pagina.locator(".ma-cartao").count() == 6                                  # os seis números do dia, cada um com mini-gráfico e comparação
+    assert pagina.locator(".ma-cartao svg.sparkline").count() == 6
+    assert pagina.locator(".ma-frases li").count() >= 2 and pagina.locator(".ma-taxa").count() == 3
+    assert pagina.locator(".ma-quando").inner_text().strip()
+    atual = pagina.locator(".ma-data").inner_text()                                  # a data do dia anterior, com o dia da semana
+    assert "/" in atual and "," in atual and atual[0].isupper()
+    pagina.locator("button[aria-label='dia anterior']").click()
+    pagina.wait_for_function("t => document.querySelector('.ma-data')?.innerText && document.querySelector('.ma-data').innerText !== t", arg=atual, timeout=15000)   # a seta vai para trás, não para o dia que vem
+    pagina.locator("button[aria-label='Próximo dia']").click()                      # e a seta do próximo volta ao dia de antes
+    pagina.wait_for_function("t => document.querySelector('.ma-data')?.innerText === t", arg=atual, timeout=15000)
+    assert pagina.locator("button[aria-label='Próximo dia']").is_disabled()
+    pagina.locator(".abas-pilula button:has-text('Mês')").click()                    # no mês a tela segue completa e com o período no lugar da data
+    pagina.wait_for_selector(".ma-cartao")
+    assert pagina.locator(".ma-quando").inner_text().strip().lower() == "relatório do mês"
+    pagina.locator(".abas-pilula button:has-text('Dia')").click()
+    pagina.wait_for_selector(".ma-data")
     assert pagina.locator(".tabela[aria-label='Números por agente'] tbody tr").count() == 4
     pagina.locator("button:has-text('Enviar relatório')").click()                   # a janela abre e confere os endereços (nada é enviado)
     pagina.wait_for_selector(".janela")

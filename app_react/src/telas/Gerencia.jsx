@@ -13,8 +13,8 @@ import "./Gerencia.css";
 
 export default function Gerencia({ admin }) {
   const [aba, setAba] = useState("resumo");
-  const [tipo, setTipo] = useState("mes");
-  const [desl, setDesl] = useState(0);
+  const [tipo, setTipo] = useState("dia");   // o relatório do dia anterior é o que o gerente mais lê
+  const [desl, setDesl] = useState(-1);          // -1 = o último dia que o Mail Analytics gravou (o servidor resolve)
   const [rel, setRel] = useState(null);
   const [copiado, setCopiado] = useState(false);
   const [enviar, setEnviar] = useState(false);
@@ -22,7 +22,7 @@ export default function Gerencia({ admin }) {
   useEffect(() => {
     let vivo = true;
     setRel(null);
-    api(`/api/relatorio_semana?tipo=${tipo}&deslocamento=${desl}`).then((j) => { if (vivo) setRel(j); });
+    api(`/api/relatorio_semana?tipo=${tipo}&deslocamento=${desl}${tipo === "dia" ? "&contra=semana" : ""}`).then((j) => { if (vivo) setRel(j); });
     return () => { vivo = false; };
   }, [tipo, desl]);
 
@@ -33,7 +33,7 @@ export default function Gerencia({ admin }) {
   return (
     <main className="principal vidro">
       <CabecalhoTela icone="cadeado" titulo="Gerência" explica="O relatório para o gerente: números do Mail Analytics (só leitura) e do Painel">
-        <SeletorPeriodo tipo={tipo} aoMudarTipo={(v) => { setTipo(v); setDesl(0); }} deslocamento={desl} aoMudarDeslocamento={setDesl} />
+        <SeletorPeriodo tipo={tipo} aoMudarTipo={(v) => { setTipo(v); setDesl(v === "dia" ? -1 : 0); }} deslocamento={desl < 0 ? (rel?.deslocamento ?? 1) : desl} aoMudarDeslocamento={setDesl} />
         <Botao icone="livro" onClick={copiar} desligado={!rel?.texto}>{copiado ? "Copiado" : "Copiar o texto"}</Botao>
       </CabecalhoTela>
       <div className="ger-abas">
@@ -44,8 +44,8 @@ export default function Gerencia({ admin }) {
       {rel?.erro && <section className="bloco vidro"><p className="resposta">{rel.erro}</p></section>}
       {rel && !rel.erro && (aba === "resumo"
         ? <Resumo rel={rel} tipo={tipo} ligado={ligado} />
-        : <MailAnalytics rel={rel} ligado={ligado} admin={admin} aoEnviar={() => setEnviar(true)} />)}
-      {enviar && rel && <EnviarRelatorio rel={rel} tipo={tipo} deslocamento={desl} aoFechar={() => setEnviar(false)} />}
+        : <MailAnalytics rel={rel} tipo={tipo} ligado={ligado} admin={admin} aoEnviar={() => setEnviar(true)} />)}
+      {enviar && rel && <EnviarRelatorio rel={rel} tipo={tipo} deslocamento={rel.deslocamento ?? desl} contra={tipo === "dia" ? "semana" : "anterior"} aoFechar={() => setEnviar(false)} />}
     </main>
   );
 }

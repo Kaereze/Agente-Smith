@@ -9,6 +9,13 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.02.3] — 2026-12-02 (Mail Analytics mais completo; **ainda não enviada**)
+
+- **Mudou:** a aba Mail Analytics agora abre no **relatório do dia anterior**, com o dia da semana e a data completa (ex.: "Ontem — Terça-feira, 01/12/2026") e a comparação com o **mesmo dia da semana passada** (terça contra terça). O seletor ganhou **Dia | Semana | Mês**; a seta "dia anterior" volta um dia e o "próximo" para no último dia gravado.
+- **Adicionado:** seis cartões (recebidos, enviados, NF, substituídas/canceladas, ligações, pedidos) com mini-gráfico dos últimos 14 dias e a variação; "Em poucas palavras" com até 4 frases prontas; gráfico dos últimos 14 dias; rosca com a parte de cada agente nas NF; três taxas em % (respondidos, viraram NF, substituídas/canceladas); colunas "% das NF" e "% do total" e barrinha por hotel. A tabela com **todos** os hotéis continua (busca, ordem e "Ver todos").
+- **Removido:** os textos explicativos da aba, para dar lugar aos números. Agente sem nenhum dia gravado mostra "sem dados" em vez de uma fileira de zeros.
+- **Backend:** o relatório devolve `serie` (28 dias), `ref_dia` e `contra`; o e-mail aos chefes também leva o dia da semana e diz "contra o mesmo dia da semana passada".
+
 ## [2026.12.02.2] — 2026-12-02 (Gerência com a aba Mail Analytics; **ainda não enviada**)
 
 - **Adicionado:** a Gerência ganhou duas abas, **Resumo** (o que já existia) e **Mail Analytics**: movimento dia a dia (recebidos, enviados e NF), tabela por agente e tabela por hotel (com busca, ordem e comparação com o período anterior) e até que dia cada agente tem dados. O Painel **só lê** a planilha do Mail Analytics, que já lia; nada dele foi mexido.

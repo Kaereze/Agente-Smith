@@ -428,13 +428,13 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
         except (OSError, ValueError):
             return []
 
-    def relatorio_semana(self, deslocamento=0, tipo="semana"):
+    def relatorio_semana(self, deslocamento=0, tipo="semana", contra="anterior"):
         """Relatório do dia ou da semana: Mail Analytics (só leitura) + pedidos de formulário do Painel."""
         dados_ma = relatorio_semana.ler(self.backend, self.cfg.get("mail_analytics_planilha", relatorio_semana.PLANILHA_MAIL_ANALYTICS))
         with self.lock:
             pedidos = [(s["data"], self.cadastro.dados(s["hotel"]).get("agente", "")) for s in self.solicitacoes if s.get("data")]
         rel = relatorio_semana.montar(dados_ma, datetime.date.today(), deslocamento, pedidos, tipo if tipo in ("dia", "mes") else "semana",
-                                      self._contagem_fim_de_semana())
+                                      self._contagem_fim_de_semana(), "semana" if contra == "semana" else "anterior")
         rel["destinatarios_sugeridos"] = [str(e) for e in (self.cfg.get("gerencia") or {}).get("destinatarios", []) if "@" in str(e)]
         self._ultimo_relatorio = rel
         return rel

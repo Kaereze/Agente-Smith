@@ -12,7 +12,7 @@ export default function Resumo({ rel, tipo, ligado }) {
   const agentes = Object.entries(rel.por_agente || {}).map(([nome, v]) => ({ nome, ...v })).sort((a, b) => (b.pedidos || 0) - (a.pedidos || 0));
   const hoteis = (rel.hoteis || []).slice(0, 8);
   const maxHotel = Math.max(1, ...hoteis.map((h) => h.recebidos || 0));
-  const nomePeriodo = tipo === "mes" ? "mês" : "semana";
+  const nomePeriodo = tipo === "mes" ? "mês" : tipo === "dia" ? "dia" : "semana";
   return (
     <div className="ger-grade">
       <section className="bloco vidro entra ger-numeros-bloco">
@@ -28,7 +28,7 @@ export default function Resumo({ rel, tipo, ligado }) {
             );
           })}
         </div>
-        <ComoLer>O período anterior é cortado no mesmo dia (ex.: 1 a 27 deste mês contra 1 a 27 do mês passado), para a comparação ser justa.</ComoLer>
+        <ComoLer>{tipo === "dia" ? "O dia é comparado com o mesmo dia da semana passada (segunda contra segunda), para não comparar dia útil com fim de semana." : "O período anterior é cortado no mesmo dia (ex.: 1 a 27 deste mês contra 1 a 27 do mês passado), para a comparação ser justa."}</ComoLer>
       </section>
 
       <section className="bloco vidro entra" style={{ "--i": 1 }}>

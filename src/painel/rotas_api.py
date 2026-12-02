@@ -62,7 +62,7 @@ def _cadastro_json():
 
 def _relatorio_semana(c, q):
     try:
-        return c.estado.relatorio_semana(int(q.get("deslocamento", q.get("semana", "0")) or 0), q.get("tipo", "semana"))
+        return c.estado.relatorio_semana(int(q.get("deslocamento", q.get("semana", "0")) or 0), q.get("tipo", "semana"), q.get("contra", "anterior"))
     except Exception as e:
         logger.warning(f"⚠️ Relatório da semana: {e}")
         return {"erro": f"não consegui ler a planilha do Mail Analytics ({str(e)[:120]})"}

@@ -116,7 +116,7 @@ def _mes(ano, mes):
     return ini, prox - datetime.timedelta(days=1)
 
 
-def periodo(hoje, tipo="semana", deslocamento=0):
+def periodo(hoje, tipo="semana", deslocamento=0, contra="anterior"):
     """-> (ini, fim, ini_anterior, fim_anterior). Dia: o dia (hoje - deslocamento) contra o dia anterior.
     Mês (repaginação v2, 14/10/2026): o mês contra o anterior; no mês corrente, compara os mesmos dias (01 a hoje)."""
     if tipo == "mes":
@@ -126,19 +126,20 @@ def periodo(hoje, tipo="semana", deslocamento=0):
         return ini, fim, ini_ant, min(fim_mes_ant, ini_ant + datetime.timedelta(days=dias))
     if tipo == "dia":
         d = hoje - datetime.timedelta(days=deslocamento)
-        return d, d, d - datetime.timedelta(days=1), d - datetime.timedelta(days=1)
+        antes = d - datetime.timedelta(days=7 if contra == "semana" else 1)   # segunda contra segunda, não contra o domingo
+        return d, d, antes, antes
     ini, fim = semana(hoje, deslocamento)
     return (ini, fim) + semana(hoje, deslocamento + 1)
 
 
-def montar(dados, hoje, deslocamento=0, pedidos=None, tipo="semana", painel=None):
+def montar(dados, hoje, deslocamento=0, pedidos=None, tipo="semana", painel=None, contra="anterior"):
     """dados: ler() (Mail Analytics). pedidos: [(data iso, agente)] dos formulários do Painel. tipo: "semana" | "dia".
     painel: contagem do fim de semana do Painel (contagem_painel.ler_abas). -> dict pro Painel."""
     dados, contado_painel = juntar_fontes(dados, painel, tipo)
     if tipo == "dia" and deslocamento < 0:   # "auto": o último dia que o Mail Analytics já gravou
         ultimo = max((r["dia"] for regs in dados.values() for r in regs if r["dia"] <= hoje), default=hoje)
         deslocamento = (hoje - ultimo).days
-    ini, fim, ini_ant, fim_ant = periodo(hoje, tipo, deslocamento)
+    ini, fim, ini_ant, fim_ant = periodo(hoje, tipo, deslocamento, contra)
     fim_real = min(fim, hoje)
     por_agente, anterior = {}, {}
     for agente, regs in dados.items():
@@ -173,12 +174,27 @@ def montar(dados, hoje, deslocamento=0, pedidos=None, tipo="semana", painel=None
             if r["dia"] in por_dia:
                 for k, _ in CAMPOS:
                     por_dia[r["dia"]][k] += r.get(k, 0)
-    return {"ini": ini.isoformat(), "fim": fim.isoformat(), "ate": fim_real.isoformat(), "deslocamento": deslocamento,
+    ref = min(fim_real, gravado_ate)   # o dia mais novo COM dado dentro do período: dele saem os gráficos e as comparações
+    pedidos_por_dia = {}
+    for q, _a in (pedidos or []):
+        pedidos_por_dia[q] = pedidos_por_dia.get(q, 0) + 1
+    serie, d = [], ref - datetime.timedelta(days=27)
+    while d <= ref:
+        dia_ = {k: 0 for k, _ in CAMPOS}
+        for regs in dados.values():
+            for r in regs:
+                if r["dia"] == d:
+                    for k, _ in CAMPOS:
+                        dia_[k] += r.get(k, 0)
+        serie.append({"dia": d.isoformat(), **dia_, "pedidos": pedidos_por_dia.get(d.isoformat(), 0)})
+        d += datetime.timedelta(days=1)
+    return {"ref_dia": ref.isoformat(), "serie": serie, "contra": contra,
+            "ini": ini.isoformat(), "fim": fim.isoformat(), "ate": fim_real.isoformat(), "deslocamento": deslocamento,
             "por_agente": por_agente, "anterior": anterior, "total": total, "total_anterior": total_ant,
             "hoteis": top, "hoteis_todos": todos_hoteis, "por_dia": [{"dia": q.isoformat(), **v} for q, v in por_dia.items()], "ini_anterior": ini_ant.isoformat(), "fim_anterior": fim_ant.isoformat(),
             "ultimo_dia": {a: d.isoformat() if d else "" for a, d in ultimo_dia.items()},
             "tipo": tipo, "contado_painel": [a for a in contado_painel if por_agente.get(a, {}).get("dias")],
-            "texto": resumo_texto(ini, fim_real, por_agente, total, total_ant, top, tipo)}
+            "texto": resumo_texto(ini, fim_real, por_agente, total, total_ant, top, "dia_semana" if tipo == "dia" and contra == "semana" else tipo)}
 
 
 def html_do_relatorio(texto):
@@ -203,13 +219,16 @@ def _var(agora, antes, tipo="semana"):
     if not antes:
         return ""
     v = round(100 * (agora - antes) / antes)
-    contra = {"dia": "dia anterior", "mes": "mês anterior"}.get(tipo, "semana anterior")
-    return f" ({'+' if v > 0 else ''}{v}% vs {contra})" if v else f" (igual ao {contra})" if tipo in ("dia", "mes") else f" (igual à {contra})"
+    contra = {"dia": "dia anterior", "dia_semana": "mesmo dia da semana passada", "mes": "mês anterior"}.get(tipo, "semana anterior")
+    return f" ({'+' if v > 0 else ''}{v}% vs {contra})" if v else f" (igual ao {contra})" if tipo in ("dia", "dia_semana", "mes") else f" (igual à {contra})"
+
+
+DIAS = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
 
 
 def resumo_texto(ini, fim, por_agente, total, total_ant, top, tipo="semana"):
     """Texto pronto pra colar no WhatsApp/e-mail do gerente."""
-    titulo = (f"Relatório do dia — {ini:%d/%m/%Y}" if tipo == "dia" else f"Relatório do mês — {ini:%d/%m} a {fim:%d/%m}"
+    titulo = (f"Relatório do dia — {ini:%d/%m/%Y} ({DIAS[ini.weekday()]})" if tipo in ("dia", "dia_semana") else f"Relatório do mês — {ini:%d/%m} a {fim:%d/%m}"
               if tipo == "mes" else f"Relatório da semana — {ini:%d/%m} a {fim:%d/%m}")
     _v = lambda a, b: _var(a, b, tipo)
     linhas = [titulo, "",

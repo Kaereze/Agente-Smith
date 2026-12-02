@@ -9,7 +9,7 @@ import { useAvisos } from "../../componentes/Avisos.jsx";
 import { lerEnderecos } from "../../dados/enderecos.js";
 import { api } from "../../api.js";
 
-export default function EnviarRelatorio({ rel, tipo, deslocamento, aoFechar }) {
+export default function EnviarRelatorio({ rel, tipo, deslocamento, contra = "anterior", aoFechar }) {
   const { recado } = useAvisos();
   const [para, setPara] = useState((rel.destinatarios_sugeridos || []).join(", "));
   const [enviando, setEnviando] = useState(false), [motivo, setMotivo] = useState("");
@@ -20,7 +20,7 @@ export default function EnviarRelatorio({ rel, tipo, deslocamento, aoFechar }) {
   async function enviar() {
     setEnviando(true); setMotivo("");
     try {
-      const r = await api("/api/relatorio/enviar", { para: validos.join(";"), tipo, deslocamento });
+      const r = await api("/api/relatorio/enviar", { para: validos.join(";"), tipo, deslocamento, contra });
       if (r.ok) { recado(r.ja_estava ? "Esse relatório já tinha sido enviado" : `Relatório enviado a ${r.para} ${r.para === 1 ? "pessoa" : "pessoas"}`); aoFechar(); return; }
       setMotivo(r.motivo || r.erro || "Não consegui enviar.");
     } catch {

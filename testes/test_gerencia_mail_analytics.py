@@ -35,6 +35,18 @@ def test_o_relatorio_traz_o_movimento_de_cada_dia_do_periodo():
     assert [d["dia"] for d in rs.montar(dados, HOJE, 0, [], "mes")["por_dia"]] == ["2026-12-01"]   # hoje ainda não gravado: não vira zero
 
 
+def test_a_serie_de_28_dias_e_a_comparacao_com_o_mesmo_dia_da_semana_passada():
+    d = datetime.date
+    dados = {"Clara": [{"dia": d(2026, 12, 1) - datetime.timedelta(days=i), "hotel": "BAHIA", "recebidos": 10 + i, "enviados": 5, "nfs": 3, "subst_canc": 1, "ligacoes": 2}
+                       for i in range(0, 30)]}
+    rel = rs.montar(dados, d(2026, 12, 2), 1, [("2026-12-01", "Clara")], "dia", None, "semana")
+    assert rel["ref_dia"] == "2026-12-01" and len(rel["serie"]) == 28 and rel["serie"][-1]["dia"] == "2026-12-01"
+    assert rel["serie"][-1]["recebidos"] == 10 and rel["serie"][-1]["pedidos"] == 1 and rel["serie"][0]["pedidos"] == 0
+    assert rel["ini_anterior"] == "2026-11-24" and rel["total_anterior"]["recebidos"] == 17      # terça contra a terça passada, não contra a segunda
+    assert rs.montar(dados, d(2026, 12, 2), 1, [], "dia")["ini_anterior"] == "2026-11-30"          # sem pedir, o dia anterior de sempre
+    assert "mesmo dia da semana passada" in rel["texto"] and "terça-feira" in rel["texto"]
+
+
 def test_html_do_email_escapa_o_texto_e_mantem_os_topicos():
     html = rs.html_do_relatorio("Relatório do mês — 01/12 a 02/12\n\n• E-mails recebidos: 7 <script>x</script>\nPor operador:")
     assert "<script>" not in html and "&lt;script&gt;" in html
@@ -60,7 +72,7 @@ class _Estado(RedeMixin):
     def pcs(self):
         return self._pcs
 
-    def relatorio_semana(self, deslocamento=0, tipo="semana"):
+    def relatorio_semana(self, deslocamento=0, tipo="semana", contra="anterior"):
         return {"texto": "Relatório do mês — 01/12 a 02/12\n\n• NFs emitidas: 4"}
 
 
