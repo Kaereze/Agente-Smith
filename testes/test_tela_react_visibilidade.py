@@ -2,9 +2,15 @@
 """Visibilidade (30/11/2026, Leis da UX e heurísticas de Nielsen): a Visão geral começa pelo que precisa de atenção e abre a
 Caixa de entrada já filtrada; o rodapé diz o que pede atenção e leva até lá; CPF, telefone e CEP não quebram; o Robô não
 manda conferir se está ligado quando está ligado. Modo demonstração (dados fictícios), como test_tela_react_correio.py."""
+import json
 import re
+import shutil
+import subprocess
+from pathlib import Path
 
 import pytest
+
+RAIZ = Path(__file__).resolve().parents[1]
 
 pytest.importorskip("playwright.sync_api", reason="pip install -r requirements-dev.txt")
 
@@ -143,15 +149,45 @@ def test_endereco_errado_avisa_antes_de_enviar_e_dois_enderecos_valem(pagina):
     assert pagina.locator(".esc-erro[role=alert]").count() == 0
 
 
-def test_lista_de_ordem_legivel_no_tema_escuro(navegador, painel_demo):
+def test_lista_de_ordem_tem_o_desenho_do_painel_e_funciona_pelo_teclado(navegador, painel_demo):
     contexto = navegador.new_context(viewport={"width": 1440, "height": 900}, color_scheme="dark")
     pg = contexto.new_page()
     pg.goto(f"{painel_demo}/v2/#correio")
-    pg.wait_for_selector(".ordem-lista select option", state="attached")
-    cores = pg.eval_on_selector_all(".ordem-lista select option", "l => l.map(e => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])")
-    contexto.close()
+    botao = pg.locator(".escolha-botao[aria-label='Ordem da lista']")
+    botao.click()
+    opcoes = pg.locator(".escolha-opcao")
+    assert opcoes.all_inner_texts() == ["Mais novo primeiro", "Mais antigo primeiro", "Prioridade do hotel"]
     claridade = lambda cor: sum(p * v for p, v in zip((.299, .587, .114), map(float, re.findall(r"[\d.]+", cor)[:3])))   # noqa: E731
-    assert len(cores) == 3 and all(claridade(texto) - claridade(fundo) > 120 for texto, fundo in cores), cores
+    cores = pg.eval_on_selector_all(".escolha-opcao", "l => l.map(e => [getComputedStyle(e).color, getComputedStyle(e.parentElement).backgroundColor])")
+    assert all(claridade(texto) - claridade(fundo) > 120 for texto, fundo in cores), cores     # legível no escuro
+    primeiro = pg.locator(".em .de").first.inner_text()
+    pg.keyboard.press("ArrowDown")
+    pg.keyboard.press("Enter")                                                                 # "Mais antigo primeiro"
+    pg.wait_for_selector(".escolha-menu", state="detached")
+    assert botao.inner_text().strip() == "Mais antigo primeiro"
+    assert pg.locator(".em .de").first.inner_text() != primeiro
+    botao.click()
+    pg.keyboard.press("Escape")
+    assert pg.locator(".escolha-menu").count() == 0
+    contexto.close()
+
+
+def test_avisos_do_rodape_sao_uma_linha_curta_cada():
+    if not shutil.which("node"):
+        pytest.skip("Node não instalado")
+    estado = json.dumps({"status": {"ligado": False}, "fila": [], "pcs": [
+        {"agente": "Bernardo", "pc": "A", "online": False}, {"agente": "Cristian", "pc": "B", "online": True, "outlook": "fechado"},
+        {"agente": "Clara", "pc": "C", "online": True, "conferencia_atrasada": True}],
+        "saude": [{"nivel": "erro", "texto": "Cristian parado (sem conferir o Outlook há mais de 10 min)"},
+                  {"nivel": "erro", "texto": "PC de Servidor RA rodando outra versão (abc1234 em vez de def5678). Em Monitoramento, use Atualizar todos os PCs"},
+                  {"nivel": "erro", "texto": "Caixa de Saída do Outlook de Clara travada: 2 e-mail(s) parado(s) há mais de 10 min"}]})
+    codigo = (f"import {{ motivosDeAtencao }} from '{(RAIZ / 'app_react' / 'src' / 'dados' / 'avisos.js').as_uri()}';\n"
+              f"console.log(JSON.stringify(motivosDeAtencao({estado}, '', true)));")
+    saida = subprocess.run(["node", "--input-type=module", "-e", codigo], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert saida.returncode == 0, saida.stderr
+    linhas = json.loads(saida.stdout)
+    assert len(linhas) >= 6 and all(len(m["texto"]) <= 42 and "(" not in m["texto"] for m in linhas), [m["texto"] for m in linhas]
+    assert any(m["texto"] == "Servidor RA com versão diferente" for m in linhas)               # o resto fica na dica, não na linha
 
 
 def test_rotulo_longo_do_formulario_nao_passa_por_cima_do_valor(pagina):

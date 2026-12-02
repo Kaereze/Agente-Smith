@@ -6,6 +6,7 @@ import Etiqueta from "../../componentes/Etiqueta.jsx";
 import { IconeMapa } from "./icones.jsx";
 import { W, H, montarGeometria, destaque } from "./geometria.js";
 import { NOMES, TIPO, ICONE, agregado } from "./estado.js";
+import Escolha from "../../componentes/Escolha.jsx";
 
 const CURTO = { prod: "Produção", p: "Pedido", m: "E-mails e telas", n: "Nota e envio", c: "4 PCs", g: "Código e testes", ge: "Gerência",
   mt: "Faxina e saúde", ins: "Instalação", ap: "Quem usa quem" };
@@ -152,18 +153,12 @@ export default function Mapa({ dados, vivo, selecionado, aoEscolher }) {
               onClick={() => setCaminho(caminho === f.id ? null : f.id)}><i />{CURTO[f.id] || f.nome}</button>
           ))}
         </div>
-        <label className="ag-ir">
-          <Icone nome="seta" tamanho={14} />
-          <select value="" aria-label="Ir para uma parte do mapa" onChange={(ev) => {
-            const v = ev.target.value; if (!v) return;
+        <Escolha valor="" rotulo="Ir para uma parte do mapa" placeholder="Ir para…" classe="ag-ir"
+          opcoes={[["inicio", "Início: a produção"], ...geo.quadros.filter((q) => q.z).map((q) => [q.id, q.z])]}
+          aoEscolher={(v) => {
             if (v === "inicio") inicio();
             else { const q = geo.quadros.find((x) => x.id === v); if (q) animar(() => enquadrar(q.caixa, 24, 0.3)); }
-          }}>
-            <option value="">Ir para…</option>
-            <option value="inicio">Início: a produção</option>
-            {geo.quadros.filter((q) => q.z).map((q) => <option key={q.id} value={q.id}>{q.z}</option>)}
-          </select>
-        </label>
+          }} />
         <div className="ag-zoom" role="group" aria-label="Zoom">
           <button type="button" aria-label="Afastar" title="Afastar (−)" onClick={() => zoomBotao(1 / 1.3)}>−</button>
           <button type="button" aria-label="Aproximar" title="Aproximar (+)" onClick={() => zoomBotao(1.3)}>+</button>

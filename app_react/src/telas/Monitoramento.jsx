@@ -11,6 +11,7 @@ import { useLigado } from "../componentes/Conta.jsx";
 import { CabecalhoTela, Bolinha, Pergunta } from "../componentes/Bloco.jsx";
 import useAtividade from "../dados/useAtividade.js";
 import { api } from "../api.js";
+import Escolha from "../componentes/Escolha.jsx";
 import "./Monitoramento.css";
 
 const hora = (t) => String(t || "").replace("T", " ").slice(11, 16);
@@ -80,9 +81,7 @@ function Cadastro({ soVer }) {
           <div key={i} className="cad-linha">
             <input className="campo" value={x.hotel} onChange={(e) => mudar(i, "hotel", e.target.value)} aria-label="Nome do hotel" title="Nome do hotel (igual ao da planilha do formulário)" />
             <input className="campo" value={x.email} onChange={(e) => mudar(i, "email", e.target.value)} placeholder="caixa notafiscal@… (se tiver)" aria-label="E-mail da caixa" />
-            <select className="campo" value={x.agente} onChange={(e) => mudar(i, "agente", e.target.value)} aria-label="Agente">
-              {!x.agente && <option value="">Agente…</option>}{(dados.agentes || []).map((a) => <option key={a}>{a}</option>)}
-            </select>
+            <Escolha valor={x.agente} opcoes={(dados.agentes || []).map((a) => [a, a])} aoEscolher={(v) => mudar(i, "agente", v)} rotulo="Agente" placeholder="Agente…" />
             <Botao tipo="principal" pequeno desligado={soVer} onClick={() => salvar(i)}>Cadastrar</Botao>
             <small>{x.motivo}</small>
           </div>

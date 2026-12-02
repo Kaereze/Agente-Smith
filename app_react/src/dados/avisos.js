@@ -28,22 +28,32 @@ export function atrasoDoRobo(saude) {
   return a ? parseInt(a.texto, 10) || 0 : 0;
 }
 
+// Título curto de aviso (uma linha): corta no que vem entre parênteses ou depois dos dois pontos
+export function encurtar(texto, max = 42) {
+  const base = String(texto || "").split(" (")[0].split(": ")[0].trim();
+  return base.length > max ? base.slice(0, max - 1) + "…" : base;
+}
+
 // O que faz o rodapé dizer "precisa de atenção", cada item com o lugar onde se resolve: [{ texto, detalhe, ir }]
 export function motivosDeAtencao(estado, erro, admin) {
   if (!estado) return [];
   const lista = [], monitor = admin ? "maquinas" : "";
-  if (erro || estado.erro) lista.push({ texto: "Sem conexão com a planilha", detalhe: "O Painel tenta de novo sozinho." });
-  if (estado.status?.ligado === false) lista.push({ texto: "O robô está pausado", detalhe: "Os pedidos ficam esperando.", ir: "robo" });
+  if (erro || estado.erro) lista.push({ texto: "Sem conexão com a planilha", detalhe: "O Painel tenta de novo sozinho.", nivel: "ruim" });
+  if (estado.status?.ligado === false) lista.push({ texto: "Robô pausado", detalhe: "Os pedidos ficam esperando.", ir: "robo", nivel: "ruim" });
   const atrasados = atrasoDoRobo(estado.saude);
-  if (atrasados) lista.push({ texto: atrasados === 1 ? "1 pedido sem envio ao hotel há mais de 2 h" : `${atrasados} pedidos sem envio ao hotel há mais de 2 h`, detalhe: "Veja quais são e envie.", ir: "robo" });
+  if (atrasados) lista.push({ texto: atrasados === 1 ? "1 pedido sem envio ao hotel" : `${atrasados} pedidos sem envio ao hotel`, detalhe: "Esperando há mais de 2 h. Veja quais são e envie.", ir: "robo", nivel: "ruim" });
   const saude = (estado.saude || []).filter((a) => a.nivel !== "warn" && comoResolver(a.texto).ver !== "robo");
-  saude.forEach((a) => { const [t, d] = fraseDoAviso(a.texto); lista.push({ texto: t, detalhe: d, ir: monitor }); });
+  saude.forEach((a) => {
+    const [t, d] = fraseDoAviso(a.texto);
+    const versao = /rodando outra vers/i.test(a.texto) && a.texto.match(/PC de (.+?) rodando/);
+    lista.push({ texto: versao ? `${versao[1]} com versão diferente` : encurtar(t), detalhe: [a.texto.includes(" (") ? a.texto.split(" (").slice(1).join(" (").replace(/\)$/, "") : "", d].filter(Boolean).join(". "), ir: monitor, nivel: "ruim" });
+  });
   const outlookNaSaude = saude.some((a) => /Outlook (fechado|aberto sem janela)/i.test(a.texto));
   (estado.pcs || []).forEach((p) => {
     const nome = p.agente || p.pc;
-    if (!p.online) lista.push({ texto: `PC de ${nome} desligado`, detalhe: "Os e-mails dele podem estar desatualizados.", ir: monitor });
-    else if (p.outlook === "fechado" && !outlookNaSaude) lista.push({ texto: `Outlook fechado no PC de ${nome}`, detalhe: "Abra o Outlook nesse PC.", ir: monitor });
-    else if (p.conferencia_atrasada) lista.push({ texto: `Conferência parada no PC de ${nome}`, detalhe: "", ir: monitor });
+    if (!p.online) lista.push({ texto: `${nome} desligado`, detalhe: `O PC de ${nome} está desligado: os e-mails dele podem estar desatualizados.`, ir: monitor, nivel: "atencao" });
+    else if (p.outlook === "fechado" && !outlookNaSaude) lista.push({ texto: `Outlook de ${nome} fechado`, detalhe: "Abra o Outlook nesse PC.", ir: monitor, nivel: "ruim" });
+    else if (p.conferencia_atrasada) lista.push({ texto: `Conferência de ${nome} parada`, detalhe: `A conferência do PC de ${nome} não roda há alguns minutos.`, ir: monitor, nivel: "atencao" });
   });
   return lista;
 }

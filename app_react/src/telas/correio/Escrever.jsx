@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../../api.js";
 import Icone from "../../componentes/Icone.jsx";
 import Botao from "../../componentes/Botao.jsx";
+import Escolha from "../../componentes/Escolha.jsx";
 import Etiqueta from "../../componentes/Etiqueta.jsx";
 import { useAvisos } from "../../componentes/Avisos.jsx";
 import { assuntoDoArquivo, dadosDoModelo, modeloPedirFalta, modeloSolicitacaoDados, MODELOS_RESPOSTA, semAcento } from "../../dados/formulario.js";
@@ -170,7 +171,7 @@ export default function Escrever({ modo, email, chave, extra = {}, paraDoFormula
               <div className="esc-linha"><span className="rot">De</span>
                 {novo ? <ComboDe o={o} conta={contaDe} escolher={escolherDe} />
                   : o.destino ? <span className="esc-de"><b>{o.conta_de}</b> <small>{o.destino === o.este_pc ? "· por este PC" : `· pelo PC ${o.destino}`}</small></span>
-                  : <span className="esc-de alerta">{o.motivo} Enviar por: <select value={contaLocal} onChange={(ev) => setContaLocal(ev.target.value)}>{(o.contas_locais || []).map((c) => <option key={c}>{c}</option>)}</select></span>}
+                  : <span className="esc-de alerta">{o.motivo} Enviar por: <Escolha valor={contaLocal} opcoes={(o.contas_locais || []).map((c) => [c, c])} aoEscolher={setContaLocal} rotulo="Caixa que envia" /></span>}
               </div>
               <label className="esc-linha"><span className="rot">Para</span>
                 <input ref={campoPara} value={para} onChange={(ev) => setPara(ev.target.value)} onBlur={() => setConferir(true)} aria-invalid={conferir && !!doPara.invalidos.length} list="esc-paras" autoComplete="off" spellCheck={false} />
@@ -247,7 +248,7 @@ export default function Escrever({ modo, email, chave, extra = {}, paraDoFormula
       {(res || falha) && (
         <div className="esc-rodape" role="status">
           {falha ? <span className="esc-falha"><b>Não deu para enviar pela caixa do hotel.</b> {falha.motivo}
-            {falha.contas.length > 0 && <span className="esc-alt"> Enviar por: <select value={contaLocal || falha.contas[0]} onChange={(ev) => setContaLocal(ev.target.value)}>{falha.contas.map((c) => <option key={c}>{c}</option>)}</select>
+            {falha.contas.length > 0 && <span className="esc-alt"> Enviar por: <Escolha valor={contaLocal || falha.contas[0]} opcoes={falha.contas.map((c) => [c, c])} aoEscolher={setContaLocal} rotulo="Caixa que envia" />
               <Botao pequeno onClick={() => enviar(contaLocal || falha.contas[0], true)}>Enviar por esta</Botao></span>}</span>
             : <span>{res}</span>}
         </div>

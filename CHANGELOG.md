@@ -9,6 +9,11 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.02.1] — 2026-12-02 (lista de escolha com o desenho do Painel e avisos de uma linha; enviada ao GitHub **sem etiqueta**)
+
+- **Mudou:** as listas de escolha (ordem da lista, caixa que envia, agente do cadastro, "Ir para" do mapa) usavam o `<select>` do navegador, que ignorava o desenho. Agora é uma peça React só, `componentes/Escolha.jsx`: menu em vidro, claro e escuro, com teclado (setas, Enter, Esc).
+- **Mudou:** os avisos do rodapé ("N coisas pedem atenção") são uma linha curta cada (bolinha de cor, nome, Abrir); o detalhe vai na dica ao passar o mouse. Corrigido o botão Abrir cortado na borda.
+
 ## [2026.12.02] — 2026-12-02 (barra de carregamento e espera honesta; enviada ao GitHub **sem etiqueta**)
 
 - **Adicionado:** enquanto a tela espera os dados, uma barra com 4 pedaços coloridos (Painel deste PC, Pedidos/PCs/robô, Planilha central, E-mails) enche conforme cada um chega; depois de 15 s mostra há quanto tempo espera. Uma peça só (`componentes/CarregandoTela.jsx`), usada na Visão geral, na Caixa de entrada e no Robô.

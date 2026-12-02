@@ -44,7 +44,7 @@ function Atencao({ motivos, irPara }) {
       {aberto && (
         <div className="rodape-motivos" role="dialog" aria-label="O que precisa de atenção">
           <ul>{motivos.map((m) => (
-            <li key={m.texto}><div><b>{m.texto}</b>{m.detalhe && <small>{m.detalhe}</small>}</div>
+            <li key={m.texto} title={m.detalhe || undefined}><i className={m.nivel || "atencao"} aria-hidden="true" /><span>{m.texto}</span>
               {m.ir && <button type="button" onClick={() => { setAberto(false); irPara(m.ir); }}>Abrir</button>}</li>
           ))}</ul>
         </div>

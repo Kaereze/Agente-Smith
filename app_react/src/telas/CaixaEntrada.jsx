@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Icone from "../componentes/Icone.jsx";
 import Botao from "../componentes/Botao.jsx";
+import Escolha from "../componentes/Escolha.jsx";
 import CarregandoTela from "../componentes/CarregandoTela.jsx";
 import BotaoEnviarNF from "../componentes/BotaoEnviarNF.jsx";
 import Etiqueta from "../componentes/Etiqueta.jsx";
@@ -362,12 +363,7 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
                   </div>
                   <div className="lista-ferr">
                     <FiltroHoteis hoteis={todosHoteis} contagem={porHotel} sel={hoteisSel} setSel={setHoteisSel} />
-                    <label className="ordem-lista" title="Como a lista fica arrumada">
-                      <Icone nome="ordem" tamanho={14} />
-                      <select value={ordem} onChange={(ev) => setOrdem(ev.target.value)} aria-label="Ordem da lista">
-                        {ORDENS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-                      </select>
-                    </label>
+                    <Escolha valor={ordem} opcoes={ORDENS} aoEscolher={setOrdem} rotulo="Ordem da lista" icone="ordem" />
                   </div>
                   <span className="info"><b>{tituloLista}</b>{classe === "prontas" ? ` · ${prontosVistos.length} pedido${prontosVistos.length === 1 ? "" : "s"}` : ""} · {lista.length} e-mails{classe !== "enviados" && classe !== "prontas" ? ` · ${lista.filter((x) => x.lido === false).length} não lidos` : ""}{hoteisSel.size ? ` · ${hoteisSel.size} hote${hoteisSel.size > 1 ? "is" : "l"} marcado${hoteisSel.size > 1 ? "s" : ""}` : ""}</span>
                 </>
