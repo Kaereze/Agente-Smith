@@ -9,6 +9,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.02.7] — 2026-12-02 (botão Enviar relatório sempre ativo, com pré-visualização do e-mail; **ainda não enviada**)
+
+- **Mudou:** o botão "Enviar relatório…" da aba Mail Analytics está **sempre ativo**. A janela que abre mostra **como o e-mail vai chegar** (De, Para, Assunto e o corpo, o mesmo HTML do envio, em fundo branco como num e-mail) e se atualiza conforme os endereços digitados. Quem não é administrador vê a pré-visualização, mas o "Enviar" fica desligado com o aviso (o servidor continua recusando quem não é administrador). Nada é enviado sem o clique em "Enviar".
+
 ## [2026.12.02.6] — 2026-12-02 (novo gráfico do movimento; **ainda não enviada**)
 
 - **Mudou:** o gráfico "Últimos 14 dias" do Mail Analytics foi refeito (opção A, escolhida pelo João): ocupa a largura toda (antes ficava encolhido no meio), linhas suaves que desenham ao abrir, área em degradê, fim de semana sombreado, o número do último dia na ponta (sem um cobrir o outro) e dica junto do mouse. A legenda liga e desliga cada linha; as setas do teclado percorrem os dias. Peça nova reaproveitável: `componentes/GraficoMovimento.jsx`.

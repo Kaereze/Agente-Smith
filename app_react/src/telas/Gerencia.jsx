@@ -55,7 +55,7 @@ export default function Gerencia({ admin }) {
       {rel && !rel.erro && (aba === "resumo"
         ? <Resumo rel={rel} tipo={tipo} ligado={ligado} />
         : <MailAnalytics rel={rel} tipo={tipo} ligado={ligado} admin={admin} aoEnviar={() => setEnviar(true)} />)}
-      {enviar && rel && <EnviarRelatorio rel={rel} tipo={tipo} deslocamento={rel.deslocamento ?? desl} contra={tipo === "dia" ? "semana" : "anterior"} aoFechar={() => setEnviar(false)} />}
+      {enviar && rel && <EnviarRelatorio rel={rel} admin={admin} tipo={tipo} deslocamento={rel.deslocamento ?? desl} contra={tipo === "dia" ? "semana" : "anterior"} aoFechar={() => setEnviar(false)} />}
     </main>
   );
 }

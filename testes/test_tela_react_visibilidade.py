@@ -245,8 +245,12 @@ def test_gerencia_mail_analytics_mostra_dados_e_a_seta_anterior_vai_para_tras(pa
     assert pagina.locator(".tabela[aria-label='Números por agente'] tbody tr").count() == 4
     assert pagina.locator(".ma-fonte").count() == 1 and pagina.locator(".ma-fatias li").count() == 4        # as NF de cada agente, contadas no Dropbox
     assert "nf no dropbox" in pagina.locator(".tabela[aria-label='Números por agente'] thead").inner_text().lower()
+    assert not pagina.locator("button:has-text('Enviar relatório')").is_disabled()   # o botão está sempre ativo
     pagina.locator("button:has-text('Enviar relatório')").click()                   # a janela abre e confere os endereços (nada é enviado)
     pagina.wait_for_selector(".janela")
+    assert "Como o e-mail vai chegar" in pagina.locator(".janela").inner_text()                 # a pré-visualização: De, Para, Assunto e o corpo
+    assert pagina.locator(".ger-email-cab dt").all_inner_texts() == ["De", "Para", "Assunto"]
+    assert pagina.frame_locator(".ger-email-corpo").locator("h2").inner_text().startswith("Relatório")
     pagina.fill("#rel-para", "chefe@exemplo.com.br financeiro")
     pagina.wait_for_selector(".esc-erro[role=alert]:has-text('financeiro')")
     assert pagina.locator(".janela button:has-text('Enviar')").is_disabled()

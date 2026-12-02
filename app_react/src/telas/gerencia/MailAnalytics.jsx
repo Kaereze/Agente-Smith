@@ -72,7 +72,7 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
             {frescor.map((f) => <span key={f.nome} className={f.atrasado ? "atrasado" : ""}><i />{f.nome} · {f.texto}{f.atrasado && f.texto !== "sem dados" ? " · atrasado" : ""}</span>)}
           </div>
         </div>
-        <Botao tipo="verde" icone="enviar" desligado={!admin} titulo={admin ? "Enviar este relatório aos chefes, pelo e-mail do CECOMTUR" : "Só o administrador envia o relatório"} onClick={aoEnviar}>
+        <Botao tipo="verde" icone="enviar" titulo="Ver como o e-mail vai chegar e enviar aos chefes, pelo e-mail do CECOMTUR" onClick={aoEnviar}>
           Enviar relatório…</Botao>
       </section>
       {aviso && <p className="ma-nota" role="status">O dia {dataBR(rel.ini)} ainda não foi gravado pelo Mail Analytics.</p>}
