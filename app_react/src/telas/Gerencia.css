@@ -14,7 +14,7 @@
 @media (max-width: 900px) { .ger-grade { grid-template-columns: minmax(0, 1fr); } .ger-numeros-bloco { grid-column: span 1; } }
 
 /* aba Mail Analytics */
-.ger-abas { display: flex; }
+.ger-abas { display: flex; margin: 4px 0 20px; }   /* respiro entre as abas e o primeiro bloco */
 .ma-grade { grid-template-columns: minmax(0, 1fr); }
 .ma-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
 .ma-topo-texto { display: grid; gap: 8px; min-width: 0; flex: 1 1 360px; }
