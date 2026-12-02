@@ -1,0 +1,30 @@
+/* Gráfico do movimento (GraficoMovimento.jsx). Só stroke, opacidade e transform se mexem: não pesa. Letra mínima 12px. */
+.mov { display: grid; gap: 12px; min-width: 0; }
+.mov-legenda { display: flex; flex-wrap: wrap; gap: 8px; }
+.mov-legenda button { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--linha); background: transparent; color: var(--texto); font-size: 13px; font-weight: 500; cursor: pointer; }
+.mov-legenda button:hover { border-color: var(--verde); }
+.mov-legenda button[aria-pressed="false"] { color: var(--apagado); }
+.mov-legenda button[aria-pressed="false"] i { background: var(--linha) !important; }
+.mov-legenda i { width: 10px; height: 10px; border-radius: 50%; }
+.mov-caixa { position: relative; min-width: 0; touch-action: pan-y; }
+.grafico-mov { display: block; width: 100%; overflow: visible; }
+.grafico-mov:focus-visible { outline: 2px solid var(--verde); outline-offset: 4px; border-radius: 8px; }
+.grafico-mov text { font-size: 12px; font-weight: 500; fill: var(--apagado); }
+.grafico-mov text.foco { fill: var(--texto); font-weight: 700; }
+.grafico-mov .mov-valor { fill: var(--texto); font-weight: 700; opacity: 0; transition: opacity .4s ease 1.2s; }
+.mov-grade { stroke: var(--linha); stroke-width: 1; }
+.mov-fds { fill: var(--vidro-forte); opacity: .55; }
+.mov-guia { stroke: var(--apagado); stroke-dasharray: 3 3; stroke-width: 1; }
+.mov-linha { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.3s cubic-bezier(.3, .7, .2, 1); }
+.mov-area { opacity: 0; transition: opacity .9s ease; }
+.mov-ponta { stroke: var(--fundo-cartao, var(--vidro-forte)); stroke-width: 2; opacity: 0; transition: opacity .4s ease 1.2s; }
+.mov-ponto { stroke: var(--fundo-cartao, var(--vidro-forte)); stroke-width: 2; }
+.grafico-mov.ligado .mov-linha { stroke-dashoffset: 0; }
+.grafico-mov.ligado .mov-area, .grafico-mov.ligado .mov-ponta, .grafico-mov.ligado .mov-valor { opacity: 1; }
+.mov-dica { position: absolute; top: 6px; z-index: 3; min-width: 180px; pointer-events: none; transform: translateX(-50%); padding: 10px 12px; border-radius: 12px; display: grid; gap: 4px;
+  background: var(--vidro-forte); backdrop-filter: blur(14px); border: 1px solid var(--linha); box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .5); }
+.mov-dica b { font-size: 13px; font-weight: 600; }
+.mov-dica span { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--texto2); }
+.mov-dica span i { width: 9px; height: 9px; border-radius: 50%; }
+.mov-dica span strong { margin-left: auto; padding-left: 14px; color: var(--texto); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .mov-linha, .mov-area, .mov-ponta, .mov-valor { transition: none; } }

@@ -9,6 +9,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.02.6] — 2026-12-02 (novo gráfico do movimento; **ainda não enviada**)
+
+- **Mudou:** o gráfico "Últimos 14 dias" do Mail Analytics foi refeito (opção A, escolhida pelo João): ocupa a largura toda (antes ficava encolhido no meio), linhas suaves que desenham ao abrir, área em degradê, fim de semana sombreado, o número do último dia na ponta (sem um cobrir o outro) e dica junto do mouse. A legenda liga e desliga cada linha; as setas do teclado percorrem os dias. Peça nova reaproveitável: `componentes/GraficoMovimento.jsx`.
+
 ## [2026.12.02.5] — 2026-12-02 (NF por agente contadas no Dropbox; **ainda não enviada**)
 
 - **Adicionado:** a aba Mail Analytics mostra as **notas emitidas por agente** contadas nas pastas do Dropbox (as mesmas pastas de `dropbox_notas` do config): a rosca "Quem emitiu as NF?" (com a porcentagem e a variação contra o período anterior) e a coluna "NF no Dropbox" na tabela por agente. A conta é pelo nome ("NF 495 - ….pdf") e pela data de salvamento do arquivo; **nenhum PDF é aberto** (só leitura; uns 0,1 s para as 4 pastas) e fica guardada 10 minutos. Sem o Dropbox no PC, a tela volta a usar a conta do Mail Analytics.

@@ -9,7 +9,8 @@ import Icone from "../../componentes/Icone.jsx";
 import Sparkline from "../../componentes/Sparkline.jsx";
 import Tabela from "../../componentes/Tabela.jsx";
 import Variacao from "../../componentes/Variacao.jsx";
-import { GraficoLinhas, Rosca, Barra } from "../../componentes/Graficos.jsx";
+import GraficoMovimento from "../../componentes/GraficoMovimento.jsx";
+import { Rosca, Barra } from "../../componentes/Graficos.jsx";
 import { Pergunta } from "../../componentes/Bloco.jsx";
 import { dataBR } from "../../dados/gerencia.js";
 import { dataCompleta, frases, nomeDoDia, pct, semDados, taxas } from "../../dados/analytics.js";
@@ -55,11 +56,6 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
   const fatias = nomesNF.map((nome, i) => ({ nome, total: nfDe(nome), ant: nd ? (nd.por_agente[nome] || {}).anterior : null,
     cor: nfDe(nome) > 0 ? CORES_AGENTES[i % CORES_AGENTES.length] : "var(--apagado)" }));   // todos os agentes na lista, até quem emitiu 0
   const corDe = (nome) => (fatias.find((f) => f.nome === nome) || {}).cor || "var(--apagado)";
-  const series = [
-    { nome: "E-mails recebidos", cor: "var(--linha-grafico)", valores: dias.map((d) => d.recebidos) },
-    { nome: "E-mails enviados", cor: "var(--azul-texto)", valores: dias.map((d) => d.enviados) },
-    { nome: "NF emitidas", cor: "var(--verde)", valores: dias.map((d) => d.nfs) },
-  ];
   const n = (l, k) => (semDados(l) ? <span className="ma-sem">sem dados</span> : l[k] || 0);
   const titulo = ehDia ? dataCompleta(rel.ref_dia || rel.ini) : `${dataBR(rel.ini)} a ${dataBR(rel.ate || rel.fim)}`;
   const curto = ehDia ? `${nomeDoDia(rel.ref_dia || rel.ini).split("-")[0]} ${dataBR(rel.ref_dia || rel.ini)}` : `${dataBR(rel.ini)} a ${dataBR(rel.ate || rel.fim)}`;   // a data em todo bloco: ao rolar a tela ela não se perde
@@ -101,9 +97,7 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
 
       <section className="bloco vidro entra ma-largo" style={{ "--i": 7 }}>
         <Pergunta assunto={`Últimos ${dias.length} dias · até ${dataBR(rel.ref_dia || rel.ini)}`}>Como foi o movimento até aqui?</Pergunta>
-        {dias.length < MAIS_DE_UM_DIA ? <p className="resposta">Ainda só há um dia gravado.</p>
-          : <GraficoLinhas dias={dias.map((d) => d.dia)} series={series} ligado={ligado} rotuloFinal={null} unidade="e-mail" />}
-        <div className="legenda">{series.map((s) => <span key={s.nome}><i style={{ background: s.cor }} />{s.nome}</span>)}</div>
+        {dias.length < MAIS_DE_UM_DIA ? <p className="resposta">Ainda só há um dia gravado.</p> : <GraficoMovimento dias={dias} ligado={ligado} />}
       </section>
 
       <section className="bloco vidro entra ma-metade" style={{ "--i": 8 }}>
