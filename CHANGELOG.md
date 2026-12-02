@@ -9,6 +9,12 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.02.8] — 2026-12-02 (Outlook travando: o coletor para de procurar o mesmo e-mail sem parar; **ainda não enviada**)
+
+- **Corrigido:** no PC do João, 2.748 das 2.781 linhas do dia no `conferente.log` eram "Ainda não achei o consolidado" e a volta de conferência levava em média 67 s (pior 202 s). Para cada pedido pendente o coletor abria o texto de até 300 e-mails por pasta (com subpastas), em toda volta e para sempre. Agora: **uma passada por caixa** procurando todos os pendentes juntos, cada e-mail aberto uma vez, no máximo 8 s de procura por volta (com respiros para o Outlook) e, não achando, nova tentativa em 10 min, depois 1 h, depois 1 vez por dia. Quando o e-mail está na caixa, o ✅ continua como antes; se ele só chegar ou voltar depois, o ✅ pode demorar até a próxima tentativa.
+- **Adicionado:** linha no log "Procura de consolidados: N pendentes, N e-mails abertos, N sem achar, N s", para comparar antes e depois.
+- Testado só em simulação (Outlook de mentira em memória: de 48.000 textos abertos por volta para 1.200 na primeira e 0 nas seguintes). **Falta confirmar no PC real** que o travamento acabou.
+
 ## [2026.12.02.7] — 2026-12-02 (botão Enviar relatório sempre ativo, com pré-visualização do e-mail; **ainda não enviada**)
 
 - **Mudou:** o botão "Enviar relatório…" da aba Mail Analytics está **sempre ativo**. A janela que abre mostra **como o e-mail vai chegar** (De, Para, Assunto e o corpo, o mesmo HTML do envio, em fundo branco como num e-mail) e se atualiza conforme os endereços digitados. Quem não é administrador vê a pré-visualização, mas o "Enviar" fica desligado com o aviso (o servidor continua recusando quem não é administrador). Nada é enviado sem o clique em "Enviar".

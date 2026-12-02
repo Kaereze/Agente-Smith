@@ -287,30 +287,112 @@ def _conta_por_smtp(namespace, smtp):
     return None
 
 
-def _procurar_consolidado(pasta, codigo, profundidade=0):
-    """Busca pelo código do rodapé, incluindo subpastas (a equipe move os e-mails)."""
+# Procura do e-mail de solicitação (02/12/2026, Outlook travando no PC do João: 2.748 de 2.781 linhas do dia eram
+# "Ainda não achei o consolidado"). Antes: uma procura inteira POR PEDIDO, abrindo o texto de até 300 e-mails por pasta,
+# repetida em toda volta e para sempre. Agora: uma passada por caixa procurando todos juntos, cada e-mail aberto uma vez,
+# com tempo limite por volta e, não achando, espera crescente antes de procurar de novo.
+CODIGO_CONSOLIDADO = re.compile(r"NF-[0-9A-F]{10}")
+ESPERAS_PROCURA = (10 * 60, 60 * 60, 24 * 60 * 60)   # não achou: tenta em 10 min, depois 1 h, depois 1 vez por dia
+ORCAMENTO_PROCURA_S = 8.0                             # no máximo isto de procura por volta; o resto fica para a próxima
+PAUSA_A_CADA, PAUSA_S = 25, 0.2                       # respiro para o Outlook atender quem está usando
+MAX_ITENS_POR_PASTA, MAX_LEMBRADOS = 300, 20000
+_codigos_do_item = {}                                 # EntryID -> códigos que o texto tem (para não abrir de novo)
+
+
+def _procurar_consolidados(pasta, codigos, ate, achados, contagem, profundidade=0):
+    """Procura vários códigos numa passada (com subpastas: a equipe move os e-mails). Preenche `achados` {código: item}.
+    -> False se parou por falta de tempo (a próxima volta continua; o que já foi aberto não é aberto de novo)."""
     try:
         itens = pasta.Items
         itens.Sort("[ReceivedTime]", True)
         for i, item in enumerate(itens):
-            if i >= 300:
+            if i >= MAX_ITENS_POR_PASTA or all(c in achados for c in codigos):
                 break
             try:
-                if codigo in (item.Body or "") and e_email_do_robo(item.Subject, item.Body, codigo):
-                    return item
+                entry = item.EntryID
+                lembrados = _codigos_do_item.get(entry)
+                if lembrados is not None and not any(c in lembrados and c not in achados for c in codigos):
+                    continue
+                if time.monotonic() >= ate:
+                    return False
+                corpo = item.Body or ""
+                contagem[0] += 1
+                if contagem[0] % PAUSA_A_CADA == 0:
+                    time.sleep(PAUSA_S)
+                if len(_codigos_do_item) >= MAX_LEMBRADOS:
+                    _codigos_do_item.clear()
+                _codigos_do_item[entry] = frozenset(CODIGO_CONSOLIDADO.findall(corpo))
+                for codigo in codigos:
+                    if codigo not in achados and codigo in corpo and e_email_do_robo(item.Subject, corpo, codigo):
+                        achados[codigo] = item
             except Exception:
                 continue
     except Exception:
         pass
-    if profundidade < 2:
+    if profundidade < 2 and not all(c in achados for c in codigos):
         try:
             for sub in pasta.Folders:
-                achado = _procurar_consolidado(sub, codigo, profundidade + 1)
-                if achado is not None:
-                    return achado
+                if not _procurar_consolidados(sub, codigos, ate, achados, contagem, profundidade + 1):
+                    return False
         except Exception:
             pass
-    return None
+    return True
+
+
+def _achar_pendentes(namespace, registro, agora):
+    """-> {código: item} dos e-mails de solicitação que precisam do selo. Pelo endereço guardado quando vale; os outros numa
+    passada por caixa. Quem não aparece numa passada completa só é procurado de novo depois da espera."""
+    achados, por_caixa = {}, {}
+    for codigo, dados in registro.emails.items():
+        if not dados.get("precisa_atualizar"):
+            continue
+        conta = _conta_por_smtp(namespace, dados["destinatario"])
+        if conta is None:
+            if not dados.get("avisado_fora"):
+                logger.warning(f"⚠️ {codigo} foi pra {dados['destinatario']}, que não está neste Outlook — "
+                               f"o selo ✅ só aparece se o conferente rodar na máquina dessa caixa.")
+                dados["avisado_fora"] = True
+            continue
+        if dados.get("entry_id_recebido"):
+            try:
+                item = namespace.GetItemFromID(dados["entry_id_recebido"], conta.DeliveryStore.StoreID)
+                if codigo in (item.Body or "") and e_email_do_robo(item.Subject, item.Body, codigo):
+                    achados[codigo] = item
+                    continue
+            except Exception:
+                pass
+        if str(dados.get("procurar_depois", "")) > agora.isoformat(timespec="seconds"):
+            continue
+        por_caixa.setdefault(dados["destinatario"], (conta, []))[1].append(codigo)
+
+    if not por_caixa:
+        return achados
+    inicio = time.monotonic()
+    contagem, faltaram, completas = [0], 0, True
+    for destinatario, (conta, codigos) in por_caixa.items():
+        try:
+            entrada = conta.DeliveryStore.GetDefaultFolder(6)   # olFolderInbox
+        except Exception as e:
+            logger.debug(f"caixa de entrada de {destinatario}: {e}")
+            continue
+        completa = _procurar_consolidados(entrada, codigos, inicio + ORCAMENTO_PROCURA_S, achados, contagem)
+        completas = completas and completa
+        for codigo in codigos:
+            if codigo in achados:
+                continue
+            faltaram += 1
+            if completa:
+                dados = registro.emails[codigo]
+                vezes = int(dados.get("tentativas", 0))
+                espera = ESPERAS_PROCURA[min(vezes, len(ESPERAS_PROCURA) - 1)]
+                dados["tentativas"] = vezes + 1
+                dados["procurar_depois"] = (agora + datetime.timedelta(seconds=espera)).isoformat(timespec="seconds")
+                logger.info(f"ℹ️ Ainda não achei o consolidado {codigo} na caixa de {destinatario} "
+                            f"(pode não ter chegado) — procuro de novo em {espera // 60} min.")
+    logger.info(f"🔎 Procura de consolidados: {sum(len(c) for _, c in por_caixa.values())} pendente(s), "
+                f"{contagem[0]} e-mail(s) aberto(s), {faltaram} sem achar, {time.monotonic() - inicio:.1f} s"
+                f"{'' if completas else ' (continua na próxima volta)'}")
+    return achados
 
 
 def _esta_aberto(outlook, item):
@@ -323,35 +405,15 @@ def _esta_aberto(outlook, item):
     return False
 
 
-def atualizar_consolidados(outlook, namespace, registro):
+def atualizar_consolidados(outlook, namespace, registro, agora=None):
     """Reescreve selo, contador do assunto e categorias dos e-mails recebidos marcados pra atualizar."""
     atualizados = 0
-    for codigo, dados in registro.emails.items():
-        if not dados.get("precisa_atualizar"):
-            continue
-        conta = _conta_por_smtp(namespace, dados["destinatario"])
-        if conta is None:
-            if not dados.get("avisado_fora"):
-                logger.warning(f"⚠️ {codigo} foi pra {dados['destinatario']}, que não está neste Outlook — "
-                               f"o selo ✅ só aparece se o conferente rodar na máquina dessa caixa.")
-                dados["avisado_fora"] = True
-            continue
-
-        item = None
-        if dados.get("entry_id_recebido"):
-            try:
-                item = namespace.GetItemFromID(dados["entry_id_recebido"], conta.DeliveryStore.StoreID)
-                if codigo not in (item.Body or "") or not e_email_do_robo(item.Subject, item.Body, codigo):
-                    item = None
-            except Exception:
-                item = None
-        if item is None:
-            item = _procurar_consolidado(conta.DeliveryStore.GetDefaultFolder(6), codigo)   # olFolderInbox
-        if item is None:
-            logger.info(f"ℹ️ Ainda não achei o consolidado {codigo} na caixa de {dados['destinatario']} "
-                        f"(pode não ter chegado) — tento de novo na próxima volta.")
-            continue
+    achados = _achar_pendentes(namespace, registro, agora or datetime.datetime.now())
+    for codigo, item in achados.items():
+        dados = registro.emails[codigo]
         dados["entry_id_recebido"] = item.EntryID
+        dados.pop("tentativas", None)
+        dados.pop("procurar_depois", None)
 
         if _esta_aberto(outlook, item):   # salvar com o inspector aberto gera conflito de versão
             logger.info(f"ℹ️ {codigo} está aberto numa janela — atualizo quando fechar.")
