@@ -9,6 +9,13 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.02] — 2026-12-02 (barra de carregamento e espera honesta; enviada ao GitHub **sem etiqueta**)
+
+- **Adicionado:** enquanto a tela espera os dados, uma barra com 4 pedaços coloridos (Painel deste PC, Pedidos/PCs/robô, Planilha central, E-mails) enche conforme cada um chega; depois de 15 s mostra há quanto tempo espera. Uma peça só (`componentes/CarregandoTela.jsx`), usada na Visão geral, na Caixa de entrada e no Robô.
+- **Corrigido:** sem dados, o rodapé dizia "Tudo funcionando" e "0 de 0 PCs no ar". Agora diz "Carregando o Painel…".
+- **Corrigido:** a tela pedia os dados de novo a cada 15 s mesmo sem a resposta anterior, empilhando pedidos num PC já lento. Agora espera (até 4 min) e mostra cada resposta assim que chega, sem esperar a mais lenta.
+- Refeita em cima da velocidade de 01/12 (resposta pronta no servidor e leitura só do que mudou): nada dela foi mexido.
+
 ## [2026.12.01.1] — 2026-12-01 (tela só com o que mudou, resposta pronta no servidor e a janela Electron que vira .exe)
 
 - **Mudou (velocidade, medição do João):** a tela baixava de novo, a cada 15 s, os pedidos (1,75 MB) e os e-mails (1,5 MB) mesmo sem novidade, porque a tela nova (React) não mandava a versão que já tinha. Agora manda (`X-Versao`, `app_react/src/api.js`) e, sem novidade, recebe só `{"__igual"}`. Medido no Painel do João: `/api/estado` de 206 KB para 1,4 KB e `/api/correio` de 192 KB para 0,9 KB por leitura, em 2 a 35 ms.

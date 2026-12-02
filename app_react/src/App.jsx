@@ -55,7 +55,7 @@ export default function App() {
 }
 
 function Painel({ tela, irPara }) {
-  const { estado, correio, erro, lidoEm, parado, reler } = usePainel();
+  const { estado, correio, erro, lidoEm, parado, carga, reler } = usePainel();
   const { recado } = useAvisos();
   const [tema, setTema] = useState(() => guardado("painel-tema", ""));
   const [escuroSistema, setEscuroSistema] = useState(escuroNoWindows);
@@ -130,10 +130,10 @@ function Painel({ tela, irPara }) {
           contagem={{ entrada: correio?.contagem?.entrada_nao_lidos }} />
         <Topo modo={DE_EMAIL.includes(tela) ? "emails" : "inicio"} agente={estado?.agente} avisos={avisos} estado={estado} irPara={irPara} admin={admin}
           busca={busca} setBusca={pesquisar} aba={aba} setAba={setAba} />
-        {DE_EMAIL.includes(tela) && <CaixaEntrada key={tela} classeInicial={tela === "correio" ? "todas" : tela} correio={correio} estado={estado}
+        {DE_EMAIL.includes(tela) && <CaixaEntrada key={tela} carga={carga} classeInicial={tela === "correio" ? "todas" : tela} correio={correio} estado={estado}
           busca={busca} setBusca={setBusca} aba={aba} reler={reler} trocarTema={trocarTema} er={er} />}
-        {tela === "visao" && <VisaoGeral r={r} agente={estado?.agente} irPara={irPara} soVer={!!estado?.so_ver} />}
-        {tela === "robo" && <Robo estado={estado} r={r} reler={reler} admin={admin} irPara={irPara} />}
+        {tela === "visao" && <VisaoGeral carga={carga} r={r} agente={estado?.agente} irPara={irPara} soVer={!!estado?.so_ver} />}
+        {tela === "robo" && <Robo carga={carga} estado={estado} r={r} reler={reler} admin={admin} irPara={irPara} />}
         {tela === "maquinas" && admin && <Monitoramento estado={estado} />}
         {tela === "fila" && <Notas irPara={irPara} />}
         {tela === "agentes" && admin && <Agentes />}

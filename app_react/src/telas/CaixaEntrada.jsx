@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Icone from "../componentes/Icone.jsx";
 import Botao from "../componentes/Botao.jsx";
+import CarregandoTela from "../componentes/CarregandoTela.jsx";
 import BotaoEnviarNF from "../componentes/BotaoEnviarNF.jsx";
 import Etiqueta from "../componentes/Etiqueta.jsx";
 import Janela from "../componentes/Janela.jsx";
@@ -58,7 +59,7 @@ function etiquetasDaLinha(e, fila, cinza) {
   return l;
 }
 
-export default function CaixaEntrada({ correio, estado, classeInicial = "todas", busca = "", setBusca, aba = "inicio", reler, trocarTema, er }) {
+export default function CaixaEntrada({ correio, estado, classeInicial = "todas", busca = "", setBusca, aba = "inicio", reler, trocarTema, er, carga }) {
   const { recado } = useAvisos();
   const envios = useEnvios();
   const acoes = useAcoesCorreio(reler);
@@ -252,7 +253,7 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
     return () => window.removeEventListener("keydown", tecla);
   });
 
-  if (!correio) return <main className="ol-vazio vidro">Lendo as caixas de entrada dos 4 PCs…</main>;
+  if (!correio) return <CarregandoTela titulo="Lendo as caixas de entrada" carga={carga} classe="ol-carga vidro" />;
 
   // ---------- a ficha do hóspede ----------
   let fichaDados = null, fichaEmail = "", fichaLendo = false;

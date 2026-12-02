@@ -135,7 +135,7 @@ def test_endereco_errado_avisa_antes_de_enviar_e_dois_enderecos_valem(pagina):
     pagina.wait_for_selector(".esc-enviar:not([disabled])")
     para = pagina.locator(".esc-linha input").first
     para.fill("ana@exemplo.com.br financeiro")
-    para.blur()
+    pagina.locator(".esc-linha input").nth(2).click()                           # sair do campo de verdade: o foco vai para o Assunto
     pagina.wait_for_selector(".esc-erro[role=alert]:has-text('financeiro')")
     assert pagina.locator(".esc-enviar").is_disabled()
     para.fill("ana@exemplo.com.br bruno@exemplo.com.br")
@@ -161,3 +161,21 @@ def test_rotulo_longo_do_formulario_nao_passa_por_cima_do_valor(pagina):
     rotulo = pagina.locator(".fg-l .k").first
     rotulo.evaluate("e => e.textContent = 'Endereco <https://exemplo.invalid/maps/search/' + 'Rua+Inventada+'.repeat(12) + '>'")
     assert rotulo.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+
+
+def test_espera_mostra_o_que_ja_chegou_e_nao_empilha_pedidos(navegador, painel_demo):
+    contexto = navegador.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    pg = contexto.new_page()
+    presos = []
+    pg.route("**/api/estado*", lambda rota: presos.append(rota))      # os pedidos ficam sem resposta até o teste soltar
+    pg.goto(f"{painel_demo}/v2/#visao")
+    pg.wait_for_selector(".carga li.creme.pronta", timeout=15000)      # os e-mails chegaram sem esperar os pedidos
+    assert pg.locator(".carga li.azul.pronta").count() == 0
+    assert "Carregando o Painel" in pg.locator(".rodape").inner_text()
+    assert "Tudo funcionando" not in pg.locator(".rodape").inner_text()
+    pg.wait_for_selector(".carga-demora", timeout=25000)               # mais de 15 s: avisa há quanto tempo espera
+    assert len(presos) == 1                                           # não pediu de novo com o anterior sem resposta
+    presos[0].continue_()
+    pg.unroute("**/api/estado*")
+    pg.wait_for_selector(".lista-atencao", timeout=15000)
+    contexto.close()

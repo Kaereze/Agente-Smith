@@ -18,6 +18,9 @@ tags: [cerebro/regras]
 ## Design com base nas leis de UX (30/11/2026)
 Em design, usar as Leis da UX (lawsofux.com), as heurísticas de Nielsen e a lei de Murphy, dizendo qual justifica cada mudança ([[ADR-13 Design do Painel justificado pelas Leis da UX e por Nielsen]]).
 
+## Tela só em React, com peças reaproveitadas (30/11/2026)
+Tudo o que é de tela é React. Peça que aparece em mais de uma página (botão, barra, aba) é um componente só em `app_react/src/componentes/`, importado onde for usado, inclusive em abas novas. Nada de botão ou código duplicado.
+
 ## Dados e segurança
 - **Testes, documentos, diário e exemplos usam só dados inventados**: nunca CPF, CNPJ, nome ou e-mail real de hóspede. Provou algo com dado real? Só na conversa; ao salvar, troque por inventado (ex.: CPF 111.444.777-35, "MARCOS EXEMPLO").
 - **Nunca** senha, token, chave do Google ou segredo do Mail Analytics no cofre ou no GitHub ([[Credenciais]]).

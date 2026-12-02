@@ -13,7 +13,11 @@ import { api } from "../api.js";
 
 export const escrevendo = () => !!document.querySelector(".escrever, .janela-fundo textarea");
 
+// Um pedido de dados sem resposta há mais que isto não segura os próximos
+const PEDIDO_PRESO_MS = 4 * 60 * 1000;
+
 export default function usePainel() {
+  const [conectado, setConectado] = useState(false), desde = useRef(Date.now()), lendoDesde = useRef(0);
   const [estado, setEstado] = useState(null);
   const [correio, setCorreio] = useState(null);
   const [erro, setErro] = useState("");
@@ -22,16 +26,24 @@ export default function usePainel() {
   const ultimoOk = useRef(Date.now()), pagina = useRef(null), marca = useRef(null), lendo = useRef(false);
 
   const ler = useCallback(async () => {
+    // com o PC lento, pedir de novo antes da resposta só aumenta a fila: espera o pedido em andamento
+    if (lendo.current && Date.now() - lendoDesde.current < PEDIDO_PRESO_MS) return;
     lendo.current = true;
+    lendoDesde.current = Date.now();
     try {
-      const [e, c] = await Promise.all([api("/api/estado?dias=30"), api("/api/correio?caixa=entrada")]);
-      if (e?.erro === "não autorizado") { window.location.reload(); return; }   // servidor reiniciado: pega a sessão nova
-      if (e?.pagina) {
-        if (pagina.current && e.pagina !== pagina.current && !escrevendo()) { window.location.reload(); return; }   // tela nova no disco
-        pagina.current = pagina.current || e.pagina;
-      }
-      if (e && e.ok !== false) setEstado(e);
-      if (c && c.ok !== false) setCorreio(c);
+      // cada resposta aparece assim que chega: a tela não espera a mais lenta
+      const [e] = await Promise.all([
+        api("/api/estado?dias=30").then((e) => {
+          if (e?.erro === "não autorizado") { window.location.reload(); return e; }   // servidor reiniciado: pega a sessão nova
+          if (e?.pagina) {
+            if (pagina.current && e.pagina !== pagina.current && !escrevendo()) { window.location.reload(); return e; }   // tela nova no disco
+            pagina.current = pagina.current || e.pagina;
+          }
+          if (e && e.ok !== false) { setEstado(e); setConectado(true); }
+          return e;
+        }),
+        api("/api/correio?caixa=entrada").then((c) => { if (c && c.ok !== false) { setCorreio(c); setConectado(true); } }),
+      ]);
       setErro(e?.erro || "");
       ultimoOk.current = Date.now();
       setLidoEm(new Date());
@@ -60,6 +72,7 @@ export default function usePainel() {
       try {
         const j = await api("/api/versao");
         if (!j.v) return;
+        setConectado(true);
         ultimoOk.current = Date.now();   // o servidor respondeu: com a volta inteira a cada 60 s, a faixa "Sem dados" não acende à toa
         if (marca.current !== null && j.v !== marca.current) ler();
         marca.current = j.v;
@@ -74,5 +87,6 @@ export default function usePainel() {
     return () => { clearInterval(versao); clearInterval(vigia); document.removeEventListener("visibilitychange", visivel); };
   }, [ler]);
 
-  return { estado, correio, erro, lidoEm, parado, reler: ler };
+  const carga = { desde: desde.current, conectado, estado: !!estado, central: !!estado?.atualizado_em, correio: !!correio };
+  return { estado, correio, erro, lidoEm, parado, carga, reler: ler };
 }

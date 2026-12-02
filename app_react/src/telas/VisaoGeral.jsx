@@ -4,6 +4,7 @@ import { useState } from "react";
 import Icone from "../componentes/Icone.jsx";
 import { Pergunta, ComoLer } from "../componentes/Bloco.jsx";
 import Botao from "../componentes/Botao.jsx";
+import CarregandoTela from "../componentes/CarregandoTela.jsx";
 import Conta, { useLigado } from "../componentes/Conta.jsx";
 import { GraficoLinhas, Rosca, Barra, Anel } from "../componentes/Graficos.jsx";
 import { comparaOntem, porcento } from "../dados/resumo.js";
@@ -38,11 +39,11 @@ function saudacao(agora) {
   return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
 }
 
-export default function VisaoGeral({ r, agente, irPara, soVer }) {
+export default function VisaoGeral({ r, agente, irPara, soVer, carga }) {
   const ligado = useLigado();
   const { recado } = useAvisos();
   const [fatia, setFatia] = useState(null);   // fatia da rosca em destaque (mouse na rosca ou na lista)
-  if (!r) return <main className="principal vidro carregando">Lendo os dados dos 4 PCs…</main>;
+  if (!r) return <CarregandoTela titulo="Lendo os dados dos PCs" carga={carga} />;
   const agora = new Date();
   const hora = agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   const tudoBem = r.robo.ligado !== false && r.pcsLigados === r.pcs.length && !r.atrasados;

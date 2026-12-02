@@ -5,6 +5,7 @@ import { atrasoDoRobo, comoResolver, fraseDoAviso } from "../dados/avisos.js";
 import { api } from "../api.js";
 import Icone from "../componentes/Icone.jsx";
 import Botao from "../componentes/Botao.jsx";
+import CarregandoTela from "../componentes/CarregandoTela.jsx";
 import Conta from "../componentes/Conta.jsx";
 import Etiqueta from "../componentes/Etiqueta.jsx";
 import { CabecalhoTela, Pergunta, ComoLer, Bolinha, AbasPilula } from "../componentes/Bloco.jsx";
@@ -177,9 +178,9 @@ function BotaoLigar({ ligado, soVer, admin, reler }) {
   );
 }
 
-export default function Robo({ estado, r, reler, admin, irPara }) {
+export default function Robo({ estado, r, reler, admin, irPara, carga }) {
   const [aba, setAba] = useState("agora");
-  if (!estado || !r) return <main className="principal vidro carregando">Lendo o robô…</main>;
+  if (!estado || !r) return <CarregandoTela titulo="Lendo o robô" carga={carga} />;
   const ligado = estado.status?.ligado !== false;
   return (
     <main className="principal vidro">

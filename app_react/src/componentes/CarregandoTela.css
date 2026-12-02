@@ -1,0 +1,23 @@
+/* A espera de uma tela (CarregandoTela.jsx). Só opacidade e transform se mexem: não pesa. */
+.carga { display: grid; place-items: center; align-content: center; padding: 24px; }
+.ol-carga { grid-area: meio; min-height: 0; border-radius: 22px; }
+.carga-quadro { width: min(440px, 100%); padding: 22px; display: grid; gap: 14px; border-radius: 22px; }
+.carga-quadro h3 { margin: 0; font-size: 18px; font-weight: 600; color: var(--texto); }
+.carga-quadro .verde { --cor: var(--verde); }
+.carga-quadro .azul { --cor: var(--azul-texto); }
+.carga-quadro .ambar { --cor: var(--ambar-texto); }
+.carga-quadro .creme { --cor: var(--linha-grafico); }
+.carga-barra { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; }
+.carga-barra i { position: relative; height: 10px; border-radius: 999px; background: var(--cinza); overflow: hidden; }
+.carga-barra i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--cor); }
+.carga-barra i.pronta::after { animation: carga-enche .4s ease-out backwards; transform-origin: left; }
+.carga-barra i.indo::after { width: 45%; opacity: .75; animation: carga-vai 1.3s ease-in-out infinite; }
+@keyframes carga-enche { from { transform: scaleX(0); } }
+@keyframes carga-vai { from { transform: translateX(-100%); } to { transform: translateX(230%); } }
+.carga-quadro ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.carga-quadro li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 13.5px; color: var(--texto2); }
+.carga-quadro li small { color: var(--apagado); font-size: 12px; }
+.carga-marca { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--cor); color: var(--cena1); }
+.carga-quadro li.pronta { color: var(--texto); font-weight: 600; }
+.carga-quadro li.pronta .carga-marca { background: var(--cor); }
+.carga-demora { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--ambar-suave); color: var(--ambar-texto); font-size: 12.5px; font-weight: 600; }

@@ -65,6 +65,7 @@ export default function Rodape({ estado, erro, demo, lidoEm, irPara, admin, tema
   const nomeTema = (TEMAS.find(([v]) => v === tema) || TEMAS[0])[1];
   return (
     <footer className="rodape vidro" aria-label="Situação do sistema">
+      {!estado ? <span className="rodape-estado carregando"><MiniK />Carregando o Painel…</span> : <>
       <Atencao motivos={motivos} irPara={irPara} />
       <button type="button" className={`rodape-item ${nivelRobo}`} onClick={() => irPara("robo")} title={`${txtRobo}${estado?.status?.resumo ? "\n" + estado.status.resumo : ""}\nClique para ver o que o robô está fazendo`}>
         <Icone nome="robo" tamanho={15} />{txtRobo}</button>
@@ -72,6 +73,7 @@ export default function Rodape({ estado, erro, demo, lidoEm, irPara, admin, tema
         title={pcs.map((p) => `${p.agente || p.pc} (${p.pc}): ${p.online ? "ligado" : "desligado"} · Outlook ${p.outlook || "?"}`).join("\n")}>
         <Icone nome="pc" tamanho={15} />{txtPcs}</button>
       <span className={`rodape-item fraco ${semCentral ? "ruim" : ""}`} title="A planilha central, de onde vêm os pedidos e os e-mails"><Icone nome="nuvem" tamanho={15} />{semCentral ? "sem conexão com a planilha" : hora ? `Central às ${hora}` : "lendo a planilha…"}</span>
+      </>}
       {estado?.so_ver && <span className="rodape-demo" title="Este PC só vê os dados reais: responder, enviar NF e marcar lido ficam nos PCs do trabalho">Modo casa · só visualização</span>}
       {demo && <span className="rodape-demo">Demonstração · dados fictícios</span>}
       <span className="rodape-bts">
