@@ -33,6 +33,7 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
   const [busca, setBusca] = useState(""), [ordem, setOrdem] = useState("recebidos"), [todos, setTodos] = useState(false), [foco, setFoco] = useState(null);
   const total = rel.total || {}, antes = rel.total_anterior || {};
   const serie = rel.serie || [];
+  const nd = rel.nf_dropbox && rel.nf_dropbox.disponivel ? rel.nf_dropbox : null;   // NF salvas na pasta de cada agente (Dropbox): vale mais que a conta do Mail Analytics
   const dias = serie.slice(-14);
   const ehDia = tipo === "dia";
   const agentes = useMemo(() => Object.entries(rel.por_agente || {}).map(([nome, v]) => ({ chave: nome, nome, ...v, ant: (rel.anterior || {})[nome] || {} }))
@@ -48,7 +49,11 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
   const atrasados = frescor.filter((f) => f.atrasado).map((f) => f.nome);
   const comparaCom = ehDia ? (rel.contra === "semana" ? `${nomeDoDia(rel.ini_anterior)} passada` : "o dia anterior") : tipo === "mes" ? "o mês anterior" : "a semana anterior";
   const resumoFalado = frases({ total, antes, agentes, hoteis: rel.hoteis_todos || [], atrasados, comparaCom });
-  const fatias = agentes.map((a, i) => ({ nome: a.nome, total: a.nfs || 0, cor: (a.nfs || 0) > 0 ? CORES_AGENTES[i % CORES_AGENTES.length] : "var(--apagado)" }));   // todos os agentes na lista, até quem emitiu 0
+  const nfDe = (nome) => (nd ? (nd.por_agente[nome] || {}).total || 0 : (agentes.find((a) => a.nome === nome) || {}).nfs || 0);
+  const nomesNF = [...new Set([...agentes.map((a) => a.nome), ...Object.keys((nd || {}).por_agente || {})])].sort((a, b) => nfDe(b) - nfDe(a));
+  const totalNF = nd ? nd.total : total.nfs || 0;
+  const fatias = nomesNF.map((nome, i) => ({ nome, total: nfDe(nome), ant: nd ? (nd.por_agente[nome] || {}).anterior : null,
+    cor: nfDe(nome) > 0 ? CORES_AGENTES[i % CORES_AGENTES.length] : "var(--apagado)" }));   // todos os agentes na lista, até quem emitiu 0
   const corDe = (nome) => (fatias.find((f) => f.nome === nome) || {}).cor || "var(--apagado)";
   const series = [
     { nome: "E-mails recebidos", cor: "var(--linha-grafico)", valores: dias.map((d) => d.recebidos) },
@@ -103,13 +108,14 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
 
       <section className="bloco vidro entra ma-metade" style={{ "--i": 8 }}>
         <Pergunta assunto={`Equipe · ${curto}`}>Quem emitiu as NF?</Pergunta>
-        {!total.nfs ? <p className="resposta">Nenhuma NF emitida neste período.</p> : (
+        {nd && <p className="ma-fonte">Notas salvas na pasta de cada agente, no Dropbox</p>}
+        {!totalNF ? <p className="resposta">Nenhuma NF emitida neste período.</p> : (
           <div className="ma-rosca">
             <Rosca partes={fatias} ligado={ligado} rotulo="NF emitidas" foco={foco} aoFocar={setFoco} />
             <ul className="ma-fatias">
               {fatias.map((f) => (
                 <li key={f.nome} className={foco === f.nome ? "foco" : ""} onPointerEnter={() => setFoco(f.nome)} onPointerLeave={() => setFoco(null)}>
-                  <i style={{ background: f.cor }} /><span>{f.nome}</span><b>{pct(f.total, total.nfs)}%</b><small>{f.total} NF</small>
+                  <i style={{ background: f.cor }} /><span>{f.nome}</span><b>{pct(f.total, totalNF)}%</b><small>{f.total} NF{f.ant != null && <> · <Variacao agora={f.total} antes={f.ant} /></>}</small>
                 </li>
               ))}
             </ul>
@@ -139,7 +145,8 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
           { chave: "recebidos", titulo: "Recebidos", direita: true, render: (l) => n(l, "recebidos") },
           { chave: "enviados", titulo: "Enviados", direita: true, render: (l) => n(l, "enviados") },
           { chave: "nfs", titulo: "NF", direita: true, render: (l) => n(l, "nfs") },
-          { chave: "parte", titulo: "% das NF", direita: true, render: (l) => (semDados(l) || !total.nfs ? "—" : `${pct(l.nfs || 0, total.nfs)}%`) },
+          ...(nd ? [{ chave: "nfdrop", titulo: "NF no Dropbox", direita: true, render: (l) => nfDe(l.nome) }] : []),
+          { chave: "parte", titulo: "% das NF", direita: true, render: (l) => ((!nd && semDados(l)) || !totalNF ? "—" : `${pct(nfDe(l.nome), totalNF)}%`) },
           { chave: "subst_canc", titulo: "Subst./canc.", direita: true, render: (l) => n(l, "subst_canc") },
           { chave: "ligacoes", titulo: "Ligações", direita: true, render: (l) => n(l, "ligacoes") },
           { chave: "var", titulo: "NF contra o anterior", direita: true, render: (l) => (semDados(l) ? "—" : <Variacao agora={l.nfs} antes={l.ant.nfs} />) },

@@ -9,6 +9,11 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.02.5] — 2026-12-02 (NF por agente contadas no Dropbox; **ainda não enviada**)
+
+- **Adicionado:** a aba Mail Analytics mostra as **notas emitidas por agente** contadas nas pastas do Dropbox (as mesmas pastas de `dropbox_notas` do config): a rosca "Quem emitiu as NF?" (com a porcentagem e a variação contra o período anterior) e a coluna "NF no Dropbox" na tabela por agente. A conta é pelo nome ("NF 495 - ….pdf") e pela data de salvamento do arquivo; **nenhum PDF é aberto** (só leitura; uns 0,1 s para as 4 pastas) e fica guardada 10 minutos. Sem o Dropbox no PC, a tela volta a usar a conta do Mail Analytics.
+- **Mudou:** respiro de 20px entre as abas Resumo/Mail Analytics e o primeiro bloco.
+
 ## [2026.12.02.4] — 2026-12-02 (Mail Analytics: passada de UX; **ainda não enviada**)
 
 - **Mudou:** passada de UX na aba Mail Analytics: espaçamento de 8 em 8, letras e linhas mais folgadas, cartões com "vs ter 24/11", setas ▲▼ além da cor (cancelamento que sobe fica âmbar, não verde), chip "atrasado" com texto, dica em cada número, linhas alternadas nas tabelas, espera com o desenho da tela e erro com "Tentar de novo".

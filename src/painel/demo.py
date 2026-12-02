@@ -418,6 +418,10 @@ def preparar(estado, backend):
     """Liga o Estado do Painel ao "Outlook" fictício: busca, texto, responder, excluir, encaminhar."""
     import types
     estado.envio_nf.ler_contas = lambda: []
+    from painel import relatorio_semana as _rs
+    sorteio, hoje_ = random.Random(20261202), datetime.date.today()   # notas salvas nas pastas do Dropbox (fictícias)
+    estado._nf_dropbox.fixo = {ag: {(hoje_ - datetime.timedelta(days=i)).isoformat(): sorteio.randint(8, 30) for i in range(0, 75)
+                                    if (hoje_ - datetime.timedelta(days=i)).weekday() < 5} for ag in _rs.ABAS}
     for l in backend.abas[envio_nf.ABA_PCS][1:]:   # todos na mesma versão deste Painel
         l[5] = str(getattr(estado, "versao", ""))
     contador = {"n": 0}

@@ -108,3 +108,5 @@
 @keyframes ma-respira { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .ma-esqueleto .bloco { animation: none; } }
 @media (max-width: 1279px) { .ma-esq-cartoes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.ma-fonte { margin: -8px 0 0; font-size: 12.5px; color: var(--apagado); }

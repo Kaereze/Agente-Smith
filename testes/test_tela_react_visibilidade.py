@@ -243,6 +243,8 @@ def test_gerencia_mail_analytics_mostra_dados_e_a_seta_anterior_vai_para_tras(pa
     pagina.locator(".abas-pilula button:has-text('Dia')").click()
     pagina.wait_for_selector(".ma-data")
     assert pagina.locator(".tabela[aria-label='Números por agente'] tbody tr").count() == 4
+    assert pagina.locator(".ma-fonte").count() == 1 and pagina.locator(".ma-fatias li").count() == 4        # as NF de cada agente, contadas no Dropbox
+    assert "nf no dropbox" in pagina.locator(".tabela[aria-label='Números por agente'] thead").inner_text().lower()
     pagina.locator("button:has-text('Enviar relatório')").click()                   # a janela abre e confere os endereços (nada é enviado)
     pagina.wait_for_selector(".janela")
     pagina.fill("#rel-para", "chefe@exemplo.com.br financeiro")

@@ -44,6 +44,7 @@ from emails import espelho_emails
 from rede import rede_local
 from rede import rede_pcs
 from painel import contagem_painel
+from painel import notas_dropbox
 from painel import relatorio_semana
 from painel import saude
 from central import fiscal_intelligence
@@ -228,6 +229,7 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
         self.ignorar = list(painel.get("ignorar_hoteis", []))
         self.fi, self.fi_lido, self.fi_erro = None, -1e9, ""
         self.canceladas, self.canceladas_lidas, self.lendo_canceladas = [], -1e9, False
+        self._nf_dropbox = notas_dropbox.Contagem((cfg.get("dropbox_notas") or {}).get("pastas", []))   # NF por agente e dia, contadas nas pastas
         self.cache_salvo = -1e9
         # rede de PCs: Outlook, versão, pedidos novos, comandos e atualização automática
         self.versao = envio_nf.versao_do_codigo() or atualizador.versao()   # lê o .git: nem todo PC tem git no PATH
@@ -435,6 +437,11 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
             pedidos = [(s["data"], self.cadastro.dados(s["hotel"]).get("agente", "")) for s in self.solicitacoes if s.get("data")]
         rel = relatorio_semana.montar(dados_ma, datetime.date.today(), deslocamento, pedidos, tipo if tipo in ("dia", "mes") else "semana",
                                       self._contagem_fim_de_semana(), "semana" if contra == "semana" else "anterior")
+        try:
+            rel["nf_dropbox"] = notas_dropbox.resumo(self._nf_dropbox.dados(), rel)
+        except Exception as e:   # o Dropbox fora do ar não derruba o relatório
+            logger.debug(f"notas do Dropbox no relatório: {e}")
+            rel["nf_dropbox"] = {"disponivel": False}
         rel["destinatarios_sugeridos"] = [str(e) for e in (self.cfg.get("gerencia") or {}).get("destinatarios", []) if "@" in str(e)]
         self._ultimo_relatorio = rel
         return rel
