@@ -18,6 +18,8 @@ const ORDEM_HOTEIS = [["recebidos", "Mais e-mails recebidos"], ["nfs", "Mais NF 
 const LIMITE_HOTEIS = 12;
 const CARTOES = [["recebidos", "E-mails recebidos", "var(--linha-grafico)"], ["enviados", "E-mails enviados", "var(--azul-texto)"], ["nfs", "NF emitidas", "var(--verde)"],
                  ["subst_canc", "Substituídas ou canceladas", "var(--ambar-texto)"], ["ligacoes", "Ligações", "var(--azul-texto)"], ["pedidos", "Pedidos pelo formulário", "var(--verde)"]];
+const AJUDA = { recebidos: "E-mails que chegaram às caixas dos agentes", enviados: "E-mails que os agentes enviaram", nfs: "Notas fiscais emitidas",
+               subst_canc: "NF trocadas ou canceladas (quanto menos, melhor)", ligacoes: "Ligações registradas pelos agentes", pedidos: "Pedidos que chegaram pelo formulário do Painel" };
 const CORES_AGENTES = ["var(--verde)", "var(--azul-texto)", "var(--ambar-texto)", "var(--linha-grafico)", "var(--vermelho)"];
 const MAIS_DE_UM_DIA = 2;
 
@@ -46,7 +48,7 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
   const atrasados = frescor.filter((f) => f.atrasado).map((f) => f.nome);
   const comparaCom = ehDia ? (rel.contra === "semana" ? `${nomeDoDia(rel.ini_anterior)} passada` : "o dia anterior") : tipo === "mes" ? "o mês anterior" : "a semana anterior";
   const resumoFalado = frases({ total, antes, agentes, hoteis: rel.hoteis_todos || [], atrasados, comparaCom });
-  const fatias = agentes.filter((a) => (a.nfs || 0) > 0).map((a, i) => ({ nome: a.nome, total: a.nfs, cor: CORES_AGENTES[i % CORES_AGENTES.length] }));
+  const fatias = agentes.map((a, i) => ({ nome: a.nome, total: a.nfs || 0, cor: (a.nfs || 0) > 0 ? CORES_AGENTES[i % CORES_AGENTES.length] : "var(--apagado)" }));   // todos os agentes na lista, até quem emitiu 0
   const corDe = (nome) => (fatias.find((f) => f.nome === nome) || {}).cor || "var(--apagado)";
   const series = [
     { nome: "E-mails recebidos", cor: "var(--linha-grafico)", valores: dias.map((d) => d.recebidos) },
@@ -65,8 +67,8 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
           <span className="ma-quando">{ehDia ? (quando(rel.ref_dia || rel.ini) || "Relatório do dia") : tipo === "mes" ? "Relatório do mês" : "Relatório da semana"}</span>
           <h2 className="ma-data">{titulo}</h2>
           <span className="ma-contra">Comparado com {ehDia ? dataCompleta(rel.ini_anterior) : `${dataBR(rel.ini_anterior)} a ${dataBR(rel.fim_anterior)}`}</span>
-          <div className="ma-frescor" aria-label="Até que dia cada agente tem dados">
-            {frescor.map((f) => <span key={f.nome} className={f.atrasado ? "atrasado" : ""}><i />{f.nome} · {f.texto}</span>)}
+          <div className="ma-frescor" aria-label="Até que dia cada agente tem dados" title="O Mail Analytics grava um dia depois; em amarelo, quem ainda não gravou o dia mostrado">
+            {frescor.map((f) => <span key={f.nome} className={f.atrasado ? "atrasado" : ""}><i />{f.nome} · {f.texto}{f.atrasado && f.texto !== "sem dados" ? " · atrasado" : ""}</span>)}
           </div>
         </div>
         <Botao tipo="verde" icone="enviar" desligado={!admin} titulo={admin ? "Enviar este relatório aos chefes, pelo e-mail do CECOMTUR" : "Só o administrador envia o relatório"} onClick={aoEnviar}>
@@ -76,11 +78,11 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
 
       <section className="ma-cartoes" aria-label="Números do período">
         {CARTOES.map(([k, nome, cor], i) => (
-          <article key={k} className="bloco vidro entra ma-cartao" style={{ "--i": i }}>
+          <article key={k} className="bloco vidro entra ma-cartao" style={{ "--i": i }} title={AJUDA[k]}>
             <small>{nome}</small>
             <b><Conta valor={total[k] || 0} /></b>
             <Sparkline valores={dias.map((d) => d[k] || 0)} cor={cor} ligado={ligado} rotulo={`${nome} nos últimos ${dias.length} dias: ${dias.map((d) => d[k] || 0).join(", ")}`} />
-            <span className="ma-cartao-var"><Variacao agora={total[k]} antes={antes[k]} /></span>
+            <span className="ma-cartao-var"><Variacao agora={total[k]} antes={antes[k]} ruim={k === "subst_canc"} contra={ehDia ? `vs ${nomeDoDia(rel.ini_anterior).slice(0, 3)} ${dataBR(rel.ini_anterior)}` : "vs anterior"} /></span>
           </article>
         ))}
       </section>
@@ -101,7 +103,7 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
 
       <section className="bloco vidro entra ma-metade" style={{ "--i": 8 }}>
         <Pergunta assunto={`Equipe · ${curto}`}>Quem emitiu as NF?</Pergunta>
-        {fatias.length === 0 ? <p className="resposta">Nenhuma NF emitida neste período.</p> : (
+        {!total.nfs ? <p className="resposta">Nenhuma NF emitida neste período.</p> : (
           <div className="ma-rosca">
             <Rosca partes={fatias} ligado={ligado} rotulo="NF emitidas" foco={foco} aoFocar={setFoco} />
             <ul className="ma-fatias">

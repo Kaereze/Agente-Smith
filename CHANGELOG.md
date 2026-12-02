@@ -9,6 +9,11 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.02.4] — 2026-12-02 (Mail Analytics: passada de UX; **ainda não enviada**)
+
+- **Mudou:** passada de UX na aba Mail Analytics: espaçamento de 8 em 8, letras e linhas mais folgadas, cartões com "vs ter 24/11", setas ▲▼ além da cor (cancelamento que sobe fica âmbar, não verde), chip "atrasado" com texto, dica em cada número, linhas alternadas nas tabelas, espera com o desenho da tela e erro com "Tentar de novo".
+- **Mudou:** a rosca "Quem emitiu as NF?" lista **todos** os agentes, inclusive quem emitiu 0 (antes quem tinha 0 sumia da lista).
+
 ## [2026.12.02.3] — 2026-12-02 (Mail Analytics mais completo; **ainda não enviada**)
 
 - **Mudou:** a aba Mail Analytics agora abre no **relatório do dia anterior**, com o dia da semana e a data completa (ex.: "Ontem — Terça-feira, 01/12/2026") e a comparação com o **mesmo dia da semana passada** (terça contra terça). O seletor ganhou **Dia | Semana | Mês**; a seta "dia anterior" volta um dia e o "próximo" para no último dia gravado.

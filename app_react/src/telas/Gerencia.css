@@ -73,3 +73,38 @@
 @media (max-width: 1279px) { .ma-cartoes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .ma-cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ma-data { font-size: 22px; } }
 .ma-largo .grafico-linhas { max-height: 300px; }
+
+/* Passada de UX (02/12/2026): ritmo de espaçamento de 8 em 8, leitura mais folgada e a espera com o desenho da tela */
+.ma-grade { gap: 20px; }
+.ma-grade .bloco { padding: 22px 24px; gap: 16px; }
+.ma-topo { gap: 16px; }
+.ma-topo-texto { gap: 6px; }
+.ma-frescor { margin-top: 8px; }
+.ma-contra { font-size: 14px; }
+.ma-cartoes { gap: 16px; }
+.ma-cartao { gap: 6px; padding: 18px 18px 16px; }
+.ma-cartao small { font-size: 13px; line-height: 1.25; min-height: 2.5em; color: var(--texto2); }
+.ma-cartao b { font-size: 36px; margin-top: 2px; }
+.ma-cartao-var { font-size: 12.5px; min-height: 18px; }
+.variacao-texto small { font-size: 12px; font-weight: 500; color: var(--apagado); }
+.ma-frases { gap: 12px; }
+.ma-frases li { font-size: 16px; line-height: 1.5; padding-left: 22px; }
+.ma-frases li::before { top: .6em; }
+.ma-grade .tabela td { padding: 12px 14px; }
+.ma-grade .tabela th { padding: 10px 14px; font-size: 12.5px; }
+.ma-grade .tabela tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--vidro-forte) 45%, transparent); }
+.ma-grade .tabela tbody tr:hover td { background: var(--verde-suave); }
+.ma-taxas { gap: 20px; }
+.ma-taxa b { font-size: 24px; }
+.ma-taxa small { font-size: 12.5px; }
+.ma-fatias li { padding: 8px 12px; font-size: 14px; }
+.ma-filtros { gap: 12px; }
+.ma-frescor span.atrasado { box-shadow: inset 0 0 0 1px currentColor; }
+.ma-esqueleto { display: grid; gap: 20px; }
+.ma-esqueleto > .bloco { height: 130px; }
+.ma-esq-cartoes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+.ma-esq-cartoes .bloco { height: 150px; padding: 0; }
+.ma-esqueleto .bloco { animation: ma-respira 1.4s ease-in-out infinite; }
+@keyframes ma-respira { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .ma-esqueleto .bloco { animation: none; } }
+@media (max-width: 1279px) { .ma-esq-cartoes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

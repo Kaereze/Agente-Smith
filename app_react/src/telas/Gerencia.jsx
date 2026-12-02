@@ -18,13 +18,14 @@ export default function Gerencia({ admin }) {
   const [rel, setRel] = useState(null);
   const [copiado, setCopiado] = useState(false);
   const [enviar, setEnviar] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
   const ligado = useLigado();
   useEffect(() => {
     let vivo = true;
     setRel(null);
-    api(`/api/relatorio_semana?tipo=${tipo}&deslocamento=${desl}${tipo === "dia" ? "&contra=semana" : ""}`).then((j) => { if (vivo) setRel(j); });
+    api(`/api/relatorio_semana?tipo=${tipo}&deslocamento=${desl}${tipo === "dia" ? "&contra=semana" : ""}`).then((j) => { if (vivo) setRel(j); }).catch(() => { if (vivo) setRel({ erro: "Não consegui ler o relatório agora." }); });
     return () => { vivo = false; };
-  }, [tipo, desl]);
+  }, [tipo, desl, tentativa]);
 
   const copiar = async () => {
     try { await navigator.clipboard.writeText(rel?.texto || ""); setCopiado(true); setTimeout(() => setCopiado(false), 2000); } catch { setCopiado(false); }
@@ -40,8 +41,17 @@ export default function Gerencia({ admin }) {
         <AbasPilula rotulo="Parte da Gerência" valor={aba} aoEscolher={setAba} opcoes={[["resumo", "Resumo"], ["analytics", "Mail Analytics"]]} />
       </div>
 
-      {!rel && <section className="bloco vidro">Lendo o relatório…</section>}
-      {rel?.erro && <section className="bloco vidro"><p className="resposta">{rel.erro}</p></section>}
+      {!rel && (
+        <div className="ma-esqueleto" role="status" aria-label="Lendo o relatório">
+          <div className="bloco vidro" /><div className="ma-esq-cartoes">{[0, 1, 2, 3, 4, 5].map((n) => <div key={n} className="bloco vidro" />)}</div><div className="bloco vidro" />
+        </div>
+      )}
+      {rel?.erro && (
+        <section className="bloco vidro" role="alert">
+          <p className="resposta">{rel.erro} Nada foi alterado.</p>
+          <Botao icone="atualizar" onClick={() => setTentativa((n) => n + 1)}>Tentar de novo</Botao>
+        </section>
+      )}
       {rel && !rel.erro && (aba === "resumo"
         ? <Resumo rel={rel} tipo={tipo} ligado={ligado} />
         : <MailAnalytics rel={rel} tipo={tipo} ligado={ligado} admin={admin} aoEnviar={() => setEnviar(true)} />)}
