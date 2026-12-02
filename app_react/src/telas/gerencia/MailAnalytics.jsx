@@ -55,6 +55,7 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
   ];
   const n = (l, k) => (semDados(l) ? <span className="ma-sem">sem dados</span> : l[k] || 0);
   const titulo = ehDia ? dataCompleta(rel.ref_dia || rel.ini) : `${dataBR(rel.ini)} a ${dataBR(rel.ate || rel.fim)}`;
+  const curto = ehDia ? `${nomeDoDia(rel.ref_dia || rel.ini).split("-")[0]} ${dataBR(rel.ref_dia || rel.ini)}` : `${dataBR(rel.ini)} a ${dataBR(rel.ate || rel.fim)}`;   // a data em todo bloco: ao rolar a tela ela não se perde
   const aviso = ehDia && rel.ref_dia && rel.ref_dia !== rel.ini;   // o dia pedido ainda não foi gravado: a tela mostra o último que foi
 
   return (
@@ -85,21 +86,21 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
       </section>
 
       <section className="bloco vidro entra ma-largo" style={{ "--i": 6 }}>
-        <Pergunta assunto="Em poucas palavras">O que {ehDia ? "este dia" : "este período"} teve de importante?</Pergunta>
+        <Pergunta assunto={`Em poucas palavras · ${curto}`}>O que {ehDia ? "este dia" : "este período"} teve de importante?</Pergunta>
         <ul className="ma-frases">
           {resumoFalado.map((t) => <li key={t}>{t}</li>)}
         </ul>
       </section>
 
       <section className="bloco vidro entra ma-largo" style={{ "--i": 7 }}>
-        <Pergunta assunto={`Últimos ${dias.length} dias`}>Como foi o movimento até aqui?</Pergunta>
+        <Pergunta assunto={`Últimos ${dias.length} dias · até ${dataBR(rel.ref_dia || rel.ini)}`}>Como foi o movimento até aqui?</Pergunta>
         {dias.length < MAIS_DE_UM_DIA ? <p className="resposta">Ainda só há um dia gravado.</p>
           : <GraficoLinhas dias={dias.map((d) => d.dia)} series={series} ligado={ligado} rotuloFinal={null} unidade="e-mail" />}
         <div className="legenda">{series.map((s) => <span key={s.nome}><i style={{ background: s.cor }} />{s.nome}</span>)}</div>
       </section>
 
       <section className="bloco vidro entra ma-metade" style={{ "--i": 8 }}>
-        <Pergunta assunto="Equipe">Quem emitiu as NF?</Pergunta>
+        <Pergunta assunto={`Equipe · ${curto}`}>Quem emitiu as NF?</Pergunta>
         {fatias.length === 0 ? <p className="resposta">Nenhuma NF emitida neste período.</p> : (
           <div className="ma-rosca">
             <Rosca partes={fatias} ligado={ligado} rotulo="NF emitidas" foco={foco} aoFocar={setFoco} />
@@ -115,7 +116,7 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
       </section>
 
       <section className="bloco vidro entra ma-metade" style={{ "--i": 9 }}>
-        <Pergunta assunto="Em porcentagem">Quanto do que chegou virou resultado?</Pergunta>
+        <Pergunta assunto={`Em porcentagem · ${curto}`}>Quanto do que chegou virou resultado?</Pergunta>
         <div className="ma-taxas">
           {taxas(total).map((t, i) => (
             <div key={t.chave} className="ma-taxa" title={t.ajuda}>
@@ -129,7 +130,7 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
       </section>
 
       <section className="bloco vidro entra ma-largo" style={{ "--i": 10 }}>
-        <Pergunta assunto="Equipe">Quanto cada agente fez?</Pergunta>
+        <Pergunta assunto={`Equipe · ${curto}`}>Quanto cada agente fez?</Pergunta>
         <Tabela rotulo="Números por agente" linhas={agentes} vazio="Ainda não há números por agente neste período." colunas={[
           { chave: "nome", titulo: "Agente", render: (l) => <span className="ma-agente"><i style={{ background: corDe(l.nome) }} />{l.nome}</span> },
           { chave: "pedidos", titulo: "Pedidos", direita: true },
@@ -144,7 +145,7 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
       </section>
 
       <section className="bloco vidro entra ma-largo" style={{ "--i": 11 }}>
-        <Pergunta assunto="Hotéis">Como foi cada hotel?</Pergunta>
+        <Pergunta assunto={`Hotéis · ${curto}`}>Como foi cada hotel?</Pergunta>
         <div className="ma-filtros">
           <label className="ma-busca"><Icone nome="busca" tamanho={15} />
             <input type="search" value={busca} onChange={(ev) => setBusca(ev.target.value)} placeholder="Procurar hotel ou agente" aria-label="Procurar hotel ou agente" /></label>
