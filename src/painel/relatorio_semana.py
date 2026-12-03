@@ -10,7 +10,7 @@ import time
 import ajustes
 
 PLANILHA_MAIL_ANALYTICS = "1e78L9EJeYzW_jWOZF5jqKPKu9vmKs1ZBstV_2FLZ_rY"
-ABAS = {"João": "Agente_Joao", "Clara": "Agente_Clara", "Cristian": "Agente_Cristian", "Bernardo": "Agente_Bernardo"}
+ABAS = {"João": "Agente_Joao", "Clara": "Agente_Clara", "Cristian": "Agente_Cristian", "Bernardo": "Agente_Bernardo", "Camila": "Agente_Camila"}
 CAMPOS = [("recebidos", "Emails Recebidos"), ("enviados", "Emails Enviados"), ("ligacoes", "Ligações"),
           ("subst_canc", "Substituições/Cancelamentos"), ("nfs", "NFs Emitidas")]
 CACHE_SEGUNDOS = ajustes.valor("google.relatorio_semana_cache_segundos")

@@ -30,6 +30,10 @@ def test_conta_so_pdf_de_nf_pelo_dia_do_arquivo_e_ignora_pasta_que_nao_existe():
     assert nd.contar(PASTAS, D(2026, 11, 1), listagem({})) is None                 # nenhuma pasta abriu: sem leitura, não "zero"
 
 
+def test_a_pasta_da_camila_conta_como_agente():
+    assert nd.agente_da_pasta(r"C:\x\PC 5 - CAMILA\2026") == "Camila"
+
+
 def test_resumo_soma_o_periodo_e_o_anterior():
     dados = {"João": {"2026-12-01": 5, "2026-11-24": 3, "2026-11-30": 9}, "Clara": {"2026-12-01": 2}}
     rel = {"ini": "2026-12-01", "ate": "2026-12-01", "ini_anterior": "2026-11-24", "fim_anterior": "2026-11-24"}

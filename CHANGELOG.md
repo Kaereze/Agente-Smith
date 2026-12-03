@@ -9,6 +9,11 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.03] — 2026-12-03 (Gerência passa a contar a Camila; **ainda não enviada**)
+
+- **Corrigido:** o Painel lia só 4 agentes. Agora inclui a **Camila**: a aba `Agente_Camila` do Mail Analytics e a pasta `PC 5 - CAMILA6` do Dropbox (em `dropbox_notas.pastas`, que o conferente também lê).
+- **Fora do código (03/12, a pedido do João):** na aba `Cadastro_Hoteis` do Mail Analytics, o operador de **Goiânia Centro** e **Hangar** (era Cristian) e de **Vivaldi** (era Bernardo) passou a ser **Camila**, para o Mail Analytics reconhecer o PC dela (exige 80% das caixas de um mesmo operador; estava em 57%).
+
 ## [2026.12.02.9] — 2026-12-02 (Caixa de Entrada: filtros de atraso e de agente; **ainda não enviada**)
 
 - **Adicionado:** em cima da lista de e-mails, o filtro **Atraso** (Qualquer atraso · Atrasados 48 h+ · Atenção 72 h+) e o filtro **Agente** (dono do PC onde a caixa está), cada opção com a quantidade; os dois se combinam entre si, com as caixas e com os hotéis. Cada e-mail sem resposta ganha o selo **48 h+ atrasado** (âmbar) ou **72 h+ atenção** (vermelho). As horas são corridas, **contando sábado e domingo**. Escolher um agente limpa a caixa marcada à esquerda.

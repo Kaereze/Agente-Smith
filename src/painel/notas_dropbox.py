@@ -17,7 +17,7 @@ import unicodedata
 
 CACHE_SEGUNDOS = 600
 JANELA_DIAS = 75          # o mês atual, o anterior (para comparar) e uma folga
-AGENTES = {"JOAO": "João", "CLARA": "Clara", "CRISTIAN": "Cristian", "BERNARDO": "Bernardo"}
+AGENTES = {"JOAO": "João", "CLARA": "Clara", "CRISTIAN": "Cristian", "BERNARDO": "Bernardo", "CAMILA": "Camila"}
 _PASTA = re.compile(r"PC\s*\d+\s*-\s*([^\\/]+)", re.I)
 
 

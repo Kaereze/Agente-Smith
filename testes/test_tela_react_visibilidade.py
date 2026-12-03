@@ -225,7 +225,7 @@ def test_gerencia_mail_analytics_mostra_dados_e_a_seta_anterior_vai_para_tras(pa
     pagina.wait_for_selector(".ger-numeros")
     pagina.locator(".abas-pilula button:has-text('Mail Analytics')").click()
     pagina.wait_for_selector(".ma-topo")
-    assert pagina.locator(".ma-frescor span").count() == 4
+    assert pagina.locator(".ma-frescor span").count() == 5                            # os 5 agentes, com a Camila
     assert pagina.locator(".ma-cartao").count() == 6                                  # os seis números do dia, cada um com mini-gráfico e comparação
     assert pagina.locator(".ma-cartao svg.sparkline").count() == 6
     assert pagina.locator(".ma-frases li").count() >= 2 and pagina.locator(".ma-taxa").count() == 3
@@ -242,8 +242,8 @@ def test_gerencia_mail_analytics_mostra_dados_e_a_seta_anterior_vai_para_tras(pa
     assert pagina.locator(".ma-quando").inner_text().strip().lower() == "relatório do mês"
     pagina.locator(".abas-pilula button:has-text('Dia')").click()
     pagina.wait_for_selector(".ma-data")
-    assert pagina.locator(".tabela[aria-label='Números por agente'] tbody tr").count() == 4
-    assert pagina.locator(".ma-fonte").count() == 1 and pagina.locator(".ma-fatias li").count() == 4        # as NF de cada agente, contadas no Dropbox
+    assert pagina.locator(".tabela[aria-label='Números por agente'] tbody tr").count() == 5
+    assert pagina.locator(".ma-fonte").count() == 1 and pagina.locator(".ma-fatias li").count() == 5        # as NF de cada agente, contadas no Dropbox
     assert "nf no dropbox" in pagina.locator(".tabela[aria-label='Números por agente'] thead").inner_text().lower()
     assert not pagina.locator("button:has-text('Enviar relatório')").is_disabled()   # o botão está sempre ativo
     pagina.locator("button:has-text('Enviar relatório')").click()                   # a janela abre e confere os endereços (nada é enviado)
