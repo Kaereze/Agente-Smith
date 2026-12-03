@@ -13,6 +13,7 @@ Este módulo não importa `app_servidor` (ele roda como `__main__`); o que depen
 import datetime
 
 from central import virada
+from painel import mail_analytics_pc
 from privacidade import acessos
 from rede import rede_pcs
 from sistema.log_util import configurar_logging
@@ -151,9 +152,29 @@ def _relatorio_enviar(c, corpo):
     return c.estado.enviar_relatorio_gerencia(corpo, c.agente())
 
 
+def _mail_recuperar(c, corpo):
+    """Pede ao PC do agente que rode o Mail Analytics dos dias que faltam. Só o administrador; as datas são conferidas aqui e lá."""
+    if not c.e_admin():
+        return {"ok": False, "motivo": "Só o administrador recupera dias do Mail Analytics."}, 403
+    comando = f"{mail_analytics_pc.COMANDO} {str(corpo.get('de', ''))[:10]} {str(corpo.get('ate', ''))[:10]}"
+    try:
+        mail_analytics_pc.datas_do_pedido(comando)
+    except ValueError as e:
+        return {"ok": False, "motivo": str(e)}
+    agente = str(corpo.get("agente", ""))
+    pcs = sorted((p for p in c.estado.pcs() if p.get("agente") == agente and p.get("papel") != "so_painel"), key=lambda p: not p.get("online"))
+    if not pcs:
+        return {"ok": False, "motivo": f"Não achei o PC de {agente}."}
+    if not pcs[0].get("online"):
+        return {"ok": False, "motivo": f"O PC de {agente} está desligado."}
+    return c.estado.pedir_comando(pcs[0]["pc"], comando, f"{c.agente()} ({c.pc})")
+
+
 def _comando(c, corpo):
     """Manda um comando para um PC (ou TODOS). Ligar/desligar o servidor central muda de onde TODOS leem os dados: só o admin (João)."""
     comando = str(corpo.get("comando", ""))
+    if rede_pcs.comando_base(comando) == mail_analytics_pc.COMANDO:
+        return {"ok": False, "motivo": "Use \"Recuperar dias\" na Gerência."}, 403
     if rede_pcs.comando_base(comando) in virada.COMANDOS_DA_VIRADA and not c.e_admin():
         return {"ok": False, "motivo": "Só o João liga ou desliga o servidor central, no PC dele."}, 403
     return c.estado.pedir_comando(str(corpo.get("para", "")), comando, f"{c.agente()} ({c.pc})")
@@ -181,6 +202,7 @@ POST = {
     "/api/ligacao": lambda c, b: c.estado.marcar_ligacao(str(b.get("id", "")), bool(b.get("marcar")), c.agente()),
     "/api/correio/encaminhar": lambda c, b: c.estado.encaminhar_email(b, c.agente()),
     "/api/comando": _comando,
+    "/api/mail_analytics/recuperar": _mail_recuperar,
     "/api/atualizar": _atualizar,
     "/api/acesso": lambda c, b: {"ok": acessos.registrar(c.agente(), c.pc, str(b.get("tipo", "")), str(b.get("item", "")))},   # a ficha abriu na tela
 }

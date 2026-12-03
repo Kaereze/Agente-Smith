@@ -106,6 +106,7 @@ Mexa aqui quando uma TELA precisa de um número novo, uma rota nova ou um jeito 
 | `estado_rede` | Estado da rede entre os PCs: o que este PC responde aos outros e o que pergunta a eles. |
 | `estado_sistema` | Estado do sistema: versão e atualização, comandos entre PCs, saúde e os vigias em segundo plano. |
 | `leitura_incremental` | A volta do Painel só com o que mudou (01/12/2026, fase 1 do plano de dados). |
+| `mail_analytics_pc` | Recuperar dias do Mail Analytics a pedido do Painel (João, 03/12/2026: o PC da Camila ficou sem gravar de 26/11 a 01/12). |
 | `notas_dropbox` | Notas fiscais emitidas por agente e por dia, contadas nas pastas do Dropbox (pedido do usuário, 02/12/2026). |
 | `painel_metricas` | Números das telas Visão geral e Hotéis, juntando a Central (solicitações), o Mail Analytics e as |
 | `relatorio_semana` | Relatório do dia e da semana na Gerência (usuário, 11/10/2026): os números que o Mail Analytics já grava na planilha dele |

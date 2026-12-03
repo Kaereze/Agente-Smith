@@ -8,6 +8,7 @@ import { CabecalhoTela, AbasPilula } from "../componentes/Bloco.jsx";
 import Resumo from "./gerencia/Resumo.jsx";
 import MailAnalytics from "./gerencia/MailAnalytics.jsx";
 import EnviarRelatorio from "./gerencia/EnviarRelatorio.jsx";
+import RecuperarDias from "./gerencia/RecuperarDias.jsx";
 import { api } from "../api.js";
 import "./Gerencia.css";
 
@@ -18,6 +19,7 @@ export default function Gerencia({ admin }) {
   const [rel, setRel] = useState(null);
   const [copiado, setCopiado] = useState(false);
   const [enviar, setEnviar] = useState(false);
+  const [recuperar, setRecuperar] = useState(false);
   const [tentativa, setTentativa] = useState(0);
   const ligado = useLigado();
   useEffect(() => {
@@ -54,7 +56,8 @@ export default function Gerencia({ admin }) {
       )}
       {rel && !rel.erro && (aba === "resumo"
         ? <Resumo rel={rel} tipo={tipo} ligado={ligado} />
-        : <MailAnalytics rel={rel} tipo={tipo} ligado={ligado} admin={admin} aoEnviar={() => setEnviar(true)} />)}
+        : <MailAnalytics rel={rel} tipo={tipo} ligado={ligado} admin={admin} aoEnviar={() => setEnviar(true)} aoRecuperar={() => setRecuperar(true)} />)}
+      {recuperar && rel && <RecuperarDias rel={rel} aoFechar={() => setRecuperar(false)} />}
       {enviar && rel && <EnviarRelatorio rel={rel} admin={admin} tipo={tipo} deslocamento={rel.deslocamento ?? desl} contra={tipo === "dia" ? "semana" : "anterior"} aoFechar={() => setEnviar(false)} />}
     </main>
   );

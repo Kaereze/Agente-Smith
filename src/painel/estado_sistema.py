@@ -6,6 +6,7 @@ import threading
 import time
 
 from painel import atividade
+from painel import mail_analytics_pc
 import atualizador
 from central import virada
 from emails import envio_nf
@@ -216,6 +217,8 @@ class SistemaMixin:
                 texto = self._verificar_atualizacao(False, por)
             elif base in virada.COMANDOS_DA_VIRADA:
                 texto = self._virada(comando, por)
+            elif base == mail_analytics_pc.COMANDO:
+                texto = mail_analytics_pc.recuperar(comando)
             else:
                 texto = "comando desconhecido"
         except Exception as e:

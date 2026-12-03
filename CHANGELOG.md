@@ -9,6 +9,12 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.03.1] — 2026-12-03 (recuperar dias do Mail Analytics e hotéis da Camila no cadastro; **ainda não enviada**)
+
+- **Adicionado:** na Gerência > Mail Analytics, o botão **Recuperar dias…** (só administrador): escolhe o agente e o período e o Painel do PC dele roda o Mail Analytics (`C:\MailAnalytics`, `robo.py --data=`) um dia de cada vez. Só as duas datas vêm do pedido (no passado, até 45 dias atrás, no máximo 10 por vez), sem shell, um pedido por PC. Precisa do Outlook aberto lá; repetir um dia atualiza a linha, não duplica. O PC do agente precisa estar nesta versão.
+- **Mudou:** `cadastros/hoteis.json`: **Itabuna** e **L Ginn** (eram Clara), **Goiânia Centro** e **Hangar** (eram Cristian), **GV**, **Novo CWB** e **Vivaldi** (eram Bernardo) passam para **Camila**. O PC principal leva a mudança para a Central.
+- O aviso de Mail Analytics parado já existia ("a planilha não tem dados de X desde dd/mm", 2 dias ou mais) e passou a valer para a Camila.
+
 ## [2026.12.03] — 2026-12-03 (Gerência passa a contar a Camila; **ainda não enviada**)
 
 - **Corrigido:** o Painel lia só 4 agentes. Agora inclui a **Camila**: a aba `Agente_Camila` do Mail Analytics e a pasta `PC 5 - CAMILA6` do Dropbox (em `dropbox_notas.pastas`, que o conferente também lê).
