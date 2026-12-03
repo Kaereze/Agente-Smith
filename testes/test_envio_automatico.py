@@ -65,3 +65,14 @@ def test_desligado_nao_envia_e_so_liga_com_destinatario_valido():
     ligado(e)
     ea.mudar(e, {"ligado": False})
     assert ea.tick(e, as_(10)) == "" and not e.enviados
+
+
+def test_fora_da_demonstracao_grava_no_arquivo_do_catalogo(monkeypatch, tmp_path):
+    """03/12/2026: o arquivo não estava no catálogo do armazém e o envio automático quebrava só no Painel de verdade."""
+    assert ea._arquivo().name == "envio_automatico.json"                # nome declarado no catálogo (senão dá erro aqui)
+    monkeypatch.setattr(ea, "_arquivo", lambda: tmp_path / "envio_automatico.json")
+
+    class Real:
+        demo = False
+    assert ea.mudar(Real(), {"para": PARA[0], "ligado": True})["ok"]
+    assert ea.ler(Real())["ligado"] and (tmp_path / "envio_automatico.json").exists()
