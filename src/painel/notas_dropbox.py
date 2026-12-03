@@ -99,3 +99,25 @@ def resumo(dados, rel):
     por = {ag: {"total": soma(pd, rel["ini"], rel["ate"]), "anterior": soma(pd, rel["ini_anterior"], rel["fim_anterior"])} for ag, pd in dados.items()}
     return {"disponivel": True, "por_agente": por, "total": sum(v["total"] for v in por.values()),
             "total_anterior": sum(v["anterior"] for v in por.values())}
+
+
+def aplicar(rel, dados):
+    """"NF emitidas" passa a ser SÓ a das pastas de cada agente (João, 03/12/2026): troca os números de NF do relatório (por
+    agente, totais, período anterior e dia a dia) pelos das pastas. Por hotel não há como saber pela pasta: a NF por hotel sai.
+    Sem leitura das pastas neste PC, fica a conta do Mail Analytics. -> True se trocou."""
+    nd = rel.get("nf_dropbox") or {}
+    if not dados or not nd.get("disponivel"):
+        return False
+    for lado, chave in (("por_agente", "total"), ("anterior", "anterior")):
+        for agente, v in (rel.get(lado) or {}).items():
+            v["nfs"] = (nd["por_agente"].get(agente) or {}).get(chave, 0)
+    for alvo, chave in (("total", "total"), ("total_anterior", "total_anterior")):
+        if rel.get(alvo) is not None:
+            rel[alvo]["nfs"] = nd[chave]
+    for linha in (rel.get("serie") or []) + (rel.get("por_dia") or []):
+        linha["nfs"] = sum(por_dia.get(linha["dia"], 0) for por_dia in dados.values())
+    for hotel in (rel.get("hoteis") or []) + (rel.get("hoteis_todos") or []):
+        hotel.pop("nfs", None)
+        hotel.pop("nfs_ant", None)
+    rel["nf_origem"] = "pastas"
+    return True

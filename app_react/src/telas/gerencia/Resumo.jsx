@@ -48,9 +48,9 @@ export default function Resumo({ rel, tipo, ligado }) {
       <section className="bloco vidro entra" style={{ "--i": 2 }}>
         <Pergunta assunto="Hotéis">Quais hotéis mais receberam e-mails de NF?</Pergunta>
         {hoteis.length === 0 && <p className="resposta">Ainda não há números por hotel neste período.</p>}
-        {hoteis.length > 0 && <ComoLer>Cada barra são os e-mails que chegaram ao hotel no período (Mail Analytics). Passe o mouse no número para ver as NF emitidas.</ComoLer>}
+        {hoteis.length > 0 && <ComoLer>Cada barra são os e-mails que chegaram ao hotel no período (Mail Analytics).</ComoLer>}
         {hoteis.map((h, i) => (
-          <div key={h.hotel + i} className="ger-hotel"><span>{h.hotel}</span><Barra parte={h.recebidos || 0} todo={maxHotel} ligado={ligado} /><b title={`${h.nfs || 0} NF emitidas`}>{h.recebidos || 0}</b></div>
+          <div key={h.hotel + i} className="ger-hotel"><span>{h.hotel}</span><Barra parte={h.recebidos || 0} todo={maxHotel} ligado={ligado} /><b title={h.nfs == null ? `${h.recebidos || 0} e-mails` : `${h.nfs} NF emitidas`}>{h.recebidos || 0}</b></div>
         ))}
       </section>
     </div>

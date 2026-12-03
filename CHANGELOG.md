@@ -9,6 +9,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.03.3] — 2026-12-03 (NF emitidas: só a das pastas de cada agente; **ainda não enviada**)
+
+- **Mudou:** na Gerência (tela, texto para copiar e e-mail aos chefes), **NF emitidas** é só a contada nas pastas de cada agente. Saíram a coluna de NF do Mail Analytics e a NF por hotel (a pasta não diz o hotel). E-mails recebidos e enviados, ligações e substituições/cancelamentos continuam do Mail Analytics. Num PC sem as pastas, volta a conta do Mail Analytics.
+
 ## [2026.12.03.2] — 2026-12-03 (relatório aos chefes em formato gráfico, claro ou escuro; **ainda não enviada**)
 
 - **Mudou:** o e-mail do relatório da Gerência deixou de ser texto simples: tabela "Quanto cada agente fez?" com o total da equipe, quatro números com a comparação, barras com a parte de cada um nas NF, taxas em % e os hotéis com mais movimento. A janela de enviar tem **Claro | Escuro** e mostra exatamente o que sai. Testado com 2 e-mails reais ao João (03/12).

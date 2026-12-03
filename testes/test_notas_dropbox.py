@@ -58,3 +58,18 @@ def test_a_contagem_fica_guardada_e_o_dado_fixo_da_demonstracao_vale():
     fixo = nd.Contagem([])
     fixo.fixo = {"Clara": {"2026-12-01": 4}}
     assert fixo.dados() == {"Clara": {"2026-12-01": 4}}
+
+
+def test_a_nf_do_relatorio_passa_a_ser_so_a_das_pastas():
+    dados = {"João": {"2026-12-01": 5, "2026-11-24": 3}, "Clara": {"2026-12-01": 2}}
+    rel = {"ini": "2026-12-01", "ate": "2026-12-01", "ini_anterior": "2026-11-24", "fim_anterior": "2026-11-24",
+           "por_agente": {"João": {"nfs": 99}, "Clara": {"nfs": 0}, "Camila": {"nfs": 7}}, "anterior": {"João": {"nfs": 1}},
+           "total": {"nfs": 106}, "total_anterior": {"nfs": 1}, "serie": [{"dia": "2026-12-01", "nfs": 99}], "por_dia": [],
+           "hoteis": [{"hotel": "X", "nfs": 4, "nfs_ant": 1}], "hoteis_todos": []}
+    rel["nf_dropbox"] = nd.resumo(dados, rel)
+    assert nd.aplicar(rel, dados)
+    assert [rel["por_agente"][a]["nfs"] for a in ("João", "Clara", "Camila")] == [5, 2, 0]
+    assert rel["total"]["nfs"] == 7 and rel["total_anterior"]["nfs"] == 3 and rel["anterior"]["João"]["nfs"] == 3
+    assert rel["serie"][0]["nfs"] == 7 and rel["hoteis"] == [{"hotel": "X"}] and rel["nf_origem"] == "pastas"
+    sem = {"nf_dropbox": {"disponivel": False}, "total": {"nfs": 106}}
+    assert not nd.aplicar(sem, None) and sem["total"]["nfs"] == 106             # sem as pastas neste PC: fica a do Mail Analytics

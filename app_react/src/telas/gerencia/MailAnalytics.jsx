@@ -139,12 +139,11 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar, aoRe
           { chave: "pedidos", titulo: "Pedidos", direita: true },
           { chave: "recebidos", titulo: "Recebidos", direita: true, render: (l) => n(l, "recebidos") },
           { chave: "enviados", titulo: "Enviados", direita: true, render: (l) => n(l, "enviados") },
-          { chave: "nfs", titulo: "NF", direita: true, render: (l) => n(l, "nfs") },
-          ...(nd ? [{ chave: "nfdrop", titulo: "NF no Dropbox", direita: true, render: (l) => nfDe(l.nome) }] : []),
+          { chave: "nfs", titulo: "NF emitidas", direita: true, render: (l) => (nd ? nfDe(l.nome) : n(l, "nfs")) },
           { chave: "parte", titulo: "% das NF", direita: true, render: (l) => ((!nd && semDados(l)) || !totalNF ? "—" : `${pct(nfDe(l.nome), totalNF)}%`) },
           { chave: "subst_canc", titulo: "Subst./canc.", direita: true, render: (l) => n(l, "subst_canc") },
           { chave: "ligacoes", titulo: "Ligações", direita: true, render: (l) => n(l, "ligacoes") },
-          { chave: "var", titulo: "NF contra o anterior", direita: true, render: (l) => (semDados(l) ? "—" : <Variacao agora={l.nfs} antes={l.ant.nfs} />) },
+          { chave: "var", titulo: "NF contra o anterior", direita: true, render: (l) => (!nd && semDados(l) ? "—" : <Variacao agora={l.nfs} antes={l.ant.nfs} />) },
         ]} />
       </section>
 
@@ -153,7 +152,7 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar, aoRe
         <div className="ma-filtros">
           <label className="ma-busca"><Icone nome="busca" tamanho={15} />
             <input type="search" value={busca} onChange={(ev) => setBusca(ev.target.value)} placeholder="Procurar hotel ou agente" aria-label="Procurar hotel ou agente" /></label>
-          <Escolha valor={ordem} opcoes={ORDEM_HOTEIS} aoEscolher={setOrdem} rotulo="Ordem dos hotéis" icone="ordem" />
+          <Escolha valor={ordem} opcoes={nd ? ORDEM_HOTEIS.filter(([v]) => v !== "nfs") : ORDEM_HOTEIS} aoEscolher={setOrdem} rotulo="Ordem dos hotéis" icone="ordem" />
           <span className="ma-conta">{hoteis.length} hotéis</span>
         </div>
         <Tabela rotulo="Números por hotel" linhas={vistos.map((h) => ({ ...h, chave: h.hotel }))} vazio="Nenhum hotel com esse nome." colunas={[
@@ -162,7 +161,7 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar, aoRe
           { chave: "recebidos", titulo: "Recebidos", direita: true, render: (l) => (
             <span className="ma-celula-barra"><Barra parte={l.recebidos || 0} todo={maxHotel} ligado={ligado} /><b>{l.recebidos || 0}</b></span>) },
           { chave: "parte", titulo: "% do total", direita: true, render: (l) => (total.recebidos ? `${pct(l.recebidos || 0, total.recebidos)}%` : "—") },
-          { chave: "nfs", titulo: "NF", direita: true },
+          ...(nd ? [] : [{ chave: "nfs", titulo: "NF", direita: true }]),   // por hotel não há pasta: com as pastas, a coluna sai
           { chave: "subst_canc", titulo: "Subst./canc.", direita: true },
           { chave: "var", titulo: "Recebidos contra o anterior", direita: true, render: (l) => <Variacao agora={l.recebidos} antes={l.recebidos_ant} /> },
         ]} />

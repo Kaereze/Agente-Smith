@@ -243,5 +243,5 @@ def resumo_texto(ini, fim, por_agente, total, total_ant, top, tipo="semana"):
                       f"{d['pedidos']} pedidos · {d['subst_canc']} subst./canc.")
     if top:
         linhas += ["", "Hotéis com mais movimento:"]
-        linhas += [f"• {h['hotel']} ({h['agente']}): {h['recebidos']} e-mails · {h['nfs']} NFs" for h in top[:5]]
+        linhas += [f"• {h['hotel']} ({h['agente']}): {h['recebidos']} e-mails" + (f" · {h['nfs']} NFs" if "nfs" in h else "") for h in top[:5]]
     return "\n".join(linhas)

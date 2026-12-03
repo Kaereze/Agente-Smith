@@ -439,7 +439,12 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
         rel = relatorio_semana.montar(dados_ma, datetime.date.today(), deslocamento, pedidos, tipo if tipo in ("dia", "mes") else "semana",
                                       self._contagem_fim_de_semana(), "semana" if contra == "semana" else "anterior")
         try:
-            rel["nf_dropbox"] = notas_dropbox.resumo(self._nf_dropbox.dados(), rel)
+            pastas = self._nf_dropbox.dados()
+            rel["nf_dropbox"] = notas_dropbox.resumo(pastas, rel)
+            if notas_dropbox.aplicar(rel, pastas):   # o texto para copiar sai com os mesmos números
+                rel["texto"] = relatorio_semana.resumo_texto(datetime.date.fromisoformat(rel["ini"]), datetime.date.fromisoformat(rel["ate"]), rel["por_agente"],
+                                                             rel["total"], rel["total_anterior"], rel["hoteis"],
+                                                             "dia_semana" if rel["tipo"] == "dia" and rel["contra"] == "semana" else rel["tipo"])
         except Exception as e:   # o Dropbox fora do ar não derruba o relatório
             logger.debug(f"notas do Dropbox no relatório: {e}")
             rel["nf_dropbox"] = {"disponivel": False}

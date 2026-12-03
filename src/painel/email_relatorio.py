@@ -83,25 +83,25 @@ def montar(rel, tema="claro"):
     def celula(valor, extra=""):
         return f'<td style="{linha}padding:0 6px{extra}">{valor}</td>'
 
-    colunas = ["PEDIDOS", "RECEBIDOS", "ENVIADOS", "NF"] + (["NF DROPBOX"] if nd else []) + ["% DAS NF", "SUBST./CANC.", "LIGAÇÕES"]
+    colunas = ["PEDIDOS", "RECEBIDOS", "ENVIADOS", "NF EMITIDAS", "% DAS NF", "SUBST./CANC.", "LIGAÇÕES"]   # NF = pasta de cada agente
     linhas = []
     for i, a in enumerate(nomes):
         v = por.get(a, {})
         fundo = f' bgcolor="{c["bloco"]}"' if i % 2 else ""
         tds = [celula(v.get("pedidos", 0))]
         if v.get("dias"):
-            tds += [celula(v.get("recebidos", 0)), celula(v.get("enviados", 0)), celula(v.get("nfs", 0))]
+            tds += [celula(v.get("recebidos", 0)), celula(v.get("enviados", 0))]
         else:
-            tds.append(f'<td colspan="3" style="{linha}padding:0 6px;text-align:center;color:{c["apagado"]};font-style:italic">sem dados no Mail Analytics</td>')
-        if nd:
-            tds.append(celula(nf_de(a)))
+            tds.append(f'<td colspan="2" style="{linha}padding:0 6px;text-align:center;color:{c["apagado"]};font-style:italic">sem dados no Mail Analytics</td>')
+        tds.append(celula(nf_de(a) if nd or v.get("dias") else "—"))
         parte = _pct(nf_de(a), total_nf)
         tds.append(celula("—" if parte is None else f"{parte}%"))
         tds += [celula(v.get("subst_canc", 0) if v.get("dias") else "—"), celula(v.get("ligacoes", 0) if v.get("dias") else "—")]
-        antes = ant.get(a, {}).get("nfs") if v.get("dias") and ant.get(a, {}).get("dias") else None
+        antes = ((nd["por_agente"].get(a) or {}).get("anterior") if nd else
+                 ant.get(a, {}).get("nfs") if v.get("dias") and ant.get(a, {}).get("dias") else None)
         linhas.append(f'<tr{fundo}><td style="{linha}padding:12px 10px;text-align:left;font-weight:600">{e(a)}</td>{"".join(tds)}'
-                      f'<td style="{linha}padding:0 10px">{_variacao(v.get("nfs", 0), antes, c)}</td></tr>')
-    somas = [total.get("pedidos", 0), total.get("recebidos", 0), total.get("enviados", 0), total.get("nfs", 0)] + ([nd["total"]] if nd else []) + \
+                      f'<td style="{linha}padding:0 10px">{_variacao(nf_de(a), antes, c)}</td></tr>')
+    somas = [total.get("pedidos", 0), total.get("recebidos", 0), total.get("enviados", 0), total_nf] + \
             ["100%" if total_nf else "—", total.get("subst_canc", 0), total.get("ligacoes", 0)]
     linhas.append(f'<tr bgcolor="{c["destaque"]}" style="font-weight:700"><td style="padding:12px 10px;text-align:left">Equipe</td>'
                   + "".join(f'<td style="padding:0 6px">{v}</td>' for v in somas) + '<td style="padding:0 10px">&nbsp;</td></tr>')
@@ -120,7 +120,7 @@ def montar(rel, tema="claro"):
         return (f'<td width="25%" bgcolor="{c["bloco"]}" style="padding:16px;vertical-align:top"><div style="font-size:12px;color:{c["apagado"]}">{nome}</div>'
                 f'<div style="font-size:30px;font-weight:600;line-height:1.3">{valor}</div><div style="font-size:12px">{nota}</div></td>')
     cartoes = [cartao("Pedidos pelo formulário", total.get("pedidos", 0), total_ant.get("pedidos"))]
-    cartoes.append(cartao("NF emitidas (Dropbox)", nd["total"], nd.get("total_anterior")) if nd else
+    cartoes.append(cartao("NF emitidas", nd["total"], nd.get("total_anterior")) if nd else
                    cartao("NF emitidas", total.get("nfs", 0), total_ant.get("nfs"), completo))
     cartoes += [cartao("E-mails recebidos", total.get("recebidos", 0), total_ant.get("recebidos"), completo),
                 cartao("E-mails enviados", total.get("enviados", 0), total_ant.get("enviados"), completo)]
@@ -134,8 +134,8 @@ def montar(rel, tema="claro"):
 
     taxas = []
     for nome, parte, todo in (("E-mails enviados para cada 100 recebidos", total.get("enviados", 0), total.get("recebidos", 0)),
-                              ("NF (Mail Analytics) para cada 100 recebidos", total.get("nfs", 0), total.get("recebidos", 0)),
-                              ("NF substituídas ou canceladas", total.get("subst_canc", 0), total.get("nfs", 0))):
+                              ("NF emitidas para cada 100 e-mails recebidos", 0 if faltam else total_nf, 0 if faltam else total.get("recebidos", 0)),
+                              ("NF substituídas ou canceladas", total.get("subst_canc", 0), total_nf)):
         p = _pct(parte, todo)
         taxas.append(f'<tr><td width="300" style="padding:8px 0">{nome}</td><td style="padding:8px 0">{_barra(min(100, p or 0), c["cheio"], c)}</td>'
                      f'<td width="130" style="text-align:right;white-space:nowrap"><b>{"—" if p is None else f"{p}%"}</b> '
@@ -147,16 +147,16 @@ def montar(rel, tema="claro"):
     linhas_h = "".join(
         f'<tr><td style="{linha}padding:11px 10px;text-align:left;font-weight:600">{e(str(h.get("hotel", "")))}</td>'
         f'<td style="{linha}padding:0 10px;text-align:left">{e(str(h.get("agente", "")))}</td><td style="{linha}padding:0 10px">{h.get("recebidos", 0)}</td>'
-        f'<td style="{linha}padding:0 10px">{_pct(h.get("recebidos", 0), total.get("recebidos", 0)) or 0}%</td><td style="{linha}padding:0 10px">{h.get("nfs", 0)}</td></tr>'
+        f'<td style="{linha}padding:0 10px">{_pct(h.get("recebidos", 0), total.get("recebidos", 0)) or 0}%</td>' + ("" if nd else f'<td style="{linha}padding:0 10px">{h.get("nfs", 0)}</td>') + '</tr>'
         for h in hoteis)
     tabela_hoteis = "" if not hoteis else (
         titulo("Hotéis com mais movimento")
         + f'<tr><td style="padding:0 32px"><table cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;font-size:13px;text-align:right;color:{c["texto"]}">'
         f'<tr bgcolor="{c["bloco"]}" style="font-size:11px;font-weight:700;color:{c["apagado"]}"><td style="padding:10px;text-align:left">HOTEL</td>'
-        f'<td style="padding:10px;text-align:left">AGENTE</td><td style="padding:10px">E-MAILS</td><td style="padding:10px">% DO TOTAL</td><td style="padding:10px">NF</td></tr>'
+        f'<td style="padding:10px;text-align:left">AGENTE</td><td style="padding:10px">E-MAILS</td><td style="padding:10px">% DO TOTAL</td>' + ("" if nd else '<td style="padding:10px">NF</td>') + '</tr>'
         f'{linhas_h}</table></td></tr>')
 
-    fonte = ('"NF Dropbox" são as notas salvas na pasta de cada agente. Os demais números são do Mail Analytics.' if nd
+    fonte = ('NF emitidas: notas salvas na pasta de cada agente. E-mails, ligações e substituições: Mail Analytics.' if nd
              else "Números do Mail Analytics e do Painel.")
     cab = "".join(f'<td style="padding:10px 6px">{t}</td>' for t in colunas)
     return (
@@ -171,7 +171,7 @@ def montar(rel, tema="claro"):
         f'<td style="padding:10px">NF X {curto.upper()}</td></tr>{"".join(linhas)}</table></td></tr>'
         + titulo("O período em números", comparado)
         + f'<tr><td style="padding:0 24px"><table role="presentation" cellpadding="0" cellspacing="8" width="100%" style="color:{c["texto"]}"><tr>{"".join(cartoes)}</tr></table></td></tr>'
-        + titulo("Parte de cada um nas NF", "notas salvas na pasta do Dropbox" if nd else "")
+        + titulo("Parte de cada um nas NF", "notas salvas na pasta de cada agente" if nd else "")
         + f'<tr><td style="padding:0 32px"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="font-size:13px;color:{c["texto"]}">{barras}</table></td></tr>'
         + titulo("Em porcentagem")
         + f'<tr><td style="padding:0 32px"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="font-size:13px;color:{c["texto"]}">{"".join(taxas)}</table></td></tr>'
