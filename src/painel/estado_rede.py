@@ -220,7 +220,7 @@ class RedeMixin:
             logger.debug(f"releitura do Mail Analytics antes do envio: {e}")
         rel = self.relatorio_semana(int(corpo.get("deslocamento") or 0), tipo if tipo in ("dia", "mes") else "semana",
                                     "semana" if corpo.get("contra") == "semana" else "anterior")
-        pedido = {"id": "MA-" + uuid.uuid4().hex[:24], "para": validos, "assunto": rel["texto"].split("\n")[0],
+        pedido = {"id": str(corpo.get("_id") or "") or "MA-" + uuid.uuid4().hex[:24], "para": validos, "assunto": rel["texto"].split("\n")[0],
                   "html": (rel.get("html") or {}).get("escuro" if corpo.get("tema") == "escuro" else "claro") or relatorio_semana.html_do_relatorio(rel["texto"]),
                   "conta_de": str((self.cfg.get("gerencia") or {}).get("conta_remetente", ""))}
         permitidos = envio_relatorio.destinatarios_permitidos(self.cfg)
@@ -249,6 +249,14 @@ class RedeMixin:
             return {"ok": False, "motivo": str(r["erro"])[:200]}
         logger.info(f"📤 Relatório da Gerência ({rel['texto'].splitlines()[0]}) enviado por {quem}: {len(validos)} destinatário(s), pela conta {r.get('conta', '?')}")
         return {"ok": True, "pc": r.get("pc", ""), "conta": r.get("conta", ""), "para": len(validos), "ja_estava": bool(r.get("ja_estava"))}
+
+    def relatorio_do_dia_para_envio(self):
+        """O relatório de ontem com a planilha do Mail Analytics lida na hora (para o envio automático decidir)."""
+        try:
+            relatorio_semana.ler(self.backend, self.cfg.get("mail_analytics_planilha", relatorio_semana.PLANILHA_MAIL_ANALYTICS), forcar=True)
+        except Exception as e:
+            logger.debug(f"releitura do Mail Analytics: {e}")
+        return self.relatorio_semana(1, "dia", "semana")
 
     def rede_desligar_consolidado(self, _corpo):
         """O notebook administrador pede (26/11/2026): desliga a tarefa do consolidado do Mail Analytics deste PC."""

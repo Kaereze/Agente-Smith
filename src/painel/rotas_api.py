@@ -13,6 +13,7 @@ Este módulo não importa `app_servidor` (ele roda como `__main__`); o que depen
 import datetime
 
 from central import virada
+from painel import envio_automatico
 from painel import mail_analytics_pc
 from privacidade import acessos
 from rede import rede_pcs
@@ -61,6 +62,12 @@ def _cadastro_json():
     return cadastro_json.relatorio()
 
 
+def _auto_ler(c, _q):
+    if not c.e_admin():
+        return {"ok": False, "erro": "Só o administrador vê o envio automático."}, 403
+    return {"ok": True, **envio_automatico.ler(c.estado)}
+
+
 def _relatorio_semana(c, q):
     try:
         return c.estado.relatorio_semana(int(q.get("deslocamento", q.get("semana", "0")) or 0), q.get("tipo", "semana"), q.get("contra", "anterior"))
@@ -88,6 +95,7 @@ GET = {
     "/api/painel": lambda c, q: c.estado.painel(q.get("ini"), q.get("fim")),
     "/api/hotel": lambda c, q: c.estado.hotel(q.get("nome", ""), q.get("ini"), q.get("fim")),
     "/api/relatorio_semana": _relatorio_semana,
+    "/api/relatorio/auto": _auto_ler,
     "/api/cadastro/faltando": lambda c, q: {"faltando": c.estado.cadastro_faltando(),
                                             "agentes": sorted({p["agente"] for p in c.estado.pcs() if p.get("agente")}),
                                             "json": _cadastro_json()},
@@ -149,6 +157,7 @@ def _atualizar(c, corpo):
 def _relatorio_enviar(c, corpo):
     if not c.e_admin():
         return {"ok": False, "motivo": "Só o administrador envia o relatório da Gerência."}, 403
+    corpo = {k: v for k, v in corpo.items() if k != "_id"}   # o identificador fixo é só do envio automático
     return c.estado.enviar_relatorio_gerencia(corpo, c.agente())
 
 
@@ -168,6 +177,12 @@ def _mail_recuperar(c, corpo):
     if not pcs[0].get("online"):
         return {"ok": False, "motivo": f"O PC de {agente} está desligado."}
     return c.estado.pedir_comando(pcs[0]["pc"], comando, f"{c.agente()} ({c.pc})")
+
+
+def _auto_mudar(c, corpo):
+    if not c.e_admin():
+        return {"ok": False, "motivo": "Só o administrador muda o envio automático."}, 403
+    return envio_automatico.mudar(c.estado, corpo)
 
 
 def _comando(c, corpo):
@@ -202,6 +217,7 @@ POST = {
     "/api/ligacao": lambda c, b: c.estado.marcar_ligacao(str(b.get("id", "")), bool(b.get("marcar")), c.agente()),
     "/api/correio/encaminhar": lambda c, b: c.estado.encaminhar_email(b, c.agente()),
     "/api/comando": _comando,
+    "/api/relatorio/auto": _auto_mudar,
     "/api/mail_analytics/recuperar": _mail_recuperar,
     "/api/atualizar": _atualizar,
     "/api/acesso": lambda c, b: {"ok": acessos.registrar(c.agente(), c.pc, str(b.get("tipo", "")), str(b.get("item", "")))},   # a ficha abriu na tela

@@ -123,3 +123,17 @@
 .ma-periodo .campo-rot { display: grid; gap: 6px; }
 
 .ger-email-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+
+/* Envio automático do relatório: chave de ligar, a última execução em letra pequena, e os botões embaixo */
+.ma-acoes { display: grid; gap: 14px; justify-items: end; min-width: 0; }
+.ma-acoes-bts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+.ma-auto { display: grid; gap: 4px; justify-items: end; text-align: right; max-width: 420px; }
+.ma-auto small { font-size: 12px; color: var(--apagado); }
+.ma-auto small.ruim { color: var(--ambar-texto); font-weight: 600; }
+.ma-auto-linha { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+.ma-chave { position: relative; width: 42px; height: 24px; border-radius: 999px; border: 1px solid var(--linha); background: var(--cinza); cursor: pointer; flex: none; transition: background .2s; }
+.ma-chave i { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); transition: transform .2s; }
+.ma-chave[aria-checked="true"] { background: var(--verde); }
+.ma-chave[aria-checked="true"] i { transform: translateX(18px); }
+.ma-auto-ajustar { border: 0; background: transparent; color: var(--verde-texto); font-size: 12.5px; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 4px; }
+@media (max-width: 900px) { .ma-acoes, .ma-auto { justify-items: start; text-align: left; } .ma-acoes-bts { justify-content: flex-start; } }

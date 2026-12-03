@@ -12,6 +12,7 @@ import Variacao from "../../componentes/Variacao.jsx";
 import GraficoMovimento from "../../componentes/GraficoMovimento.jsx";
 import { Rosca, Barra } from "../../componentes/Graficos.jsx";
 import { Pergunta } from "../../componentes/Bloco.jsx";
+import EnvioAutomatico from "./EnvioAutomatico.jsx";
 import { dataBR } from "../../dados/gerencia.js";
 import { dataCompleta, frases, nomeDoDia, pct, semDados, taxas } from "../../dados/analytics.js";
 
@@ -72,9 +73,14 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar, aoRe
             {frescor.map((f) => <span key={f.nome} className={f.atrasado ? "atrasado" : ""}><i />{f.nome} · {f.texto}{f.atrasado && f.texto !== "sem dados" ? " · atrasado" : ""}</span>)}
           </div>
         </div>
+        <div className="ma-acoes">
+        {admin && <EnvioAutomatico />}
+        <div className="ma-acoes-bts">
         {admin && <Botao icone="atualizar" titulo="Pedir ao PC do agente que conte de novo os dias que faltam no Mail Analytics" onClick={aoRecuperar}>Recuperar dias…</Botao>}
         <Botao tipo="verde" icone="enviar" titulo="Ver como o e-mail vai chegar e enviar aos chefes, pelo e-mail do CECOMTUR" onClick={aoEnviar}>
           Enviar relatório…</Botao>
+        </div>
+        </div>
       </section>
       {aviso && <p className="ma-nota" role="status">O dia {dataBR(rel.ini)} ainda não foi gravado pelo Mail Analytics.</p>}
 

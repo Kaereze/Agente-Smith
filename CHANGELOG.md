@@ -9,6 +9,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.03.4] — 2026-12-03 (envio automático do relatório aos chefes; **ainda não enviada**)
+
+- **Adicionado:** na Gerência > Mail Analytics, acima dos botões, a chave **Envio automático** (só administrador), com "Ajustar" (para quem, a partir de que hora, claro ou escuro) e a **última execução** em letra pequena. O Painel do PC onde foi ligado manda o relatório do **dia anterior**, uma vez por dia, a partir de 09:00; faltando o Mail Analytics de alguém espera até 12:00 e envia avisando que está incompleto; sem ninguém, não envia. Falhou: tenta de novo a cada 10 min e mostra o motivo. Precisa do PC principal ligado (o e-mail sai do Outlook dele).
+
 ## [2026.12.03.3] — 2026-12-03 (NF emitidas: só a das pastas de cada agente; **ainda não enviada**)
 
 - **Mudou:** na Gerência (tela, texto para copiar e e-mail aos chefes), **NF emitidas** é só a contada nas pastas de cada agente. Saíram a coluna de NF do Mail Analytics e a NF por hotel (a pasta não diz o hotel). E-mails recebidos e enviados, ligações e substituições/cancelamentos continuam do Mail Analytics. Num PC sem as pastas, volta a conta do Mail Analytics.

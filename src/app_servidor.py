@@ -45,6 +45,7 @@ from rede import rede_local
 from rede import rede_pcs
 from painel import contagem_painel
 from painel import email_relatorio
+from painel import envio_automatico
 from painel import notas_dropbox
 from painel import relatorio_semana
 from painel import saude
@@ -1088,6 +1089,8 @@ def main():
                                                                   "caixas": estado.rede_caixas,
                                                                   "reiniciar_outlook": estado.rede_reiniciar_outlook,
                                                                   "conferir_envio": estado.rede_conferir_envio}).iniciar()
+    if not modo_demo and not so_ver:
+        envio_automatico.iniciar(estado)   # relatório do dia aos chefes, se estiver ligado neste PC
     token = secrets.token_urlsafe(24)
     ultimo_uso = [-1e9]
     estado.uso_ref = ultimo_uso

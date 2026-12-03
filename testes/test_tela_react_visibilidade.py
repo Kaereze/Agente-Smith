@@ -246,6 +246,17 @@ def test_gerencia_mail_analytics_mostra_dados_e_a_seta_anterior_vai_para_tras(pa
     assert pagina.locator(".ma-fonte").count() == 1 and pagina.locator(".ma-fatias li").count() == 5        # as NF de cada agente, contadas no Dropbox
     cab = pagina.locator(".tabela[aria-label='Números por agente'] thead").inner_text().lower()
     assert "nf emitidas" in cab and "dropbox" not in cab     # uma NF só: a das pastas
+    chave = pagina.locator(".ma-auto button[role=switch]")                          # o envio automático: nasce desligado e pede destinatário
+    assert chave.get_attribute("aria-checked") == "false" and "Ainda não enviou" in pagina.locator(".ma-auto").inner_text()
+    pagina.locator(".ma-auto-ajustar").click()
+    pagina.fill("#auto-para", "financeiro@exemplo.com.br")
+    pagina.locator(".janela button:has-text('Guardar')").click()
+    pagina.wait_for_selector(".janela", state="detached")
+    chave.click()
+    pagina.wait_for_selector(".ma-auto button[role=switch][aria-checked=true]")
+    assert "1 pessoa" in pagina.locator(".ma-auto").inner_text()
+    chave.click()
+    pagina.wait_for_selector(".ma-auto button[role=switch][aria-checked=false]")
     assert not pagina.locator("button:has-text('Enviar relatório')").is_disabled()   # o botão está sempre ativo
     pagina.locator("button:has-text('Enviar relatório')").click()                   # a janela abre e confere os endereços (nada é enviado)
     pagina.wait_for_selector(".janela")
