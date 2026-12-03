@@ -2,6 +2,11 @@
 
 Arquivos JSON que mandam no sistema. Mudou aqui e subiu para o GitHub: o PC principal aplica.
 
+## O agente de cada hotel vem da planilha de divisão (desde 03/12/2026)
+
+Para passar um hotel a outro agente, mude na **planilha de divisão de hotéis** (aba `DIVISÕES DE HOTEIS`): em até 10 minutos o PC principal leva a mudança.
+Se trocar o agente só no `hoteis.json`, a planilha desfaz. Hotel novo, tirado ou e-mail da caixa continuam pelo `hoteis.json`.
+
 ## hoteis.json: cada hotel e o agente dele
 
 Um hotel por linha:

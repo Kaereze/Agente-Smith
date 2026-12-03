@@ -58,6 +58,7 @@ from painel.resposta_http import VOLATEIS_JUNTO, VOLATEIS_TELA, assinatura_do_te
 from painel import desempenho
 from sistema.arquivos import salvar_json
 from central import cadastro_json
+from central import planilha_agentes
 from central.hoteis import CadastroHoteis
 from painel.app_envio import Envio
 from painel.estado_sistema import DROPBOX_OLHAR_SEGUNDOS, REINICIO_PENDENTE_MIN, SistemaMixin   # noqa: F401
@@ -281,6 +282,11 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
                         cad, _ = self.backend.ler_abas(self.central, [aba_cad])
                 except Exception as e:   # o cadastro do arquivo nunca derruba a leitura do Painel
                     logger.warning(f"⚠️ hoteis.json: {e}")
+                try:   # a planilha de divisão de hotéis do analista manda no agente (03/12/2026): só lida; muda a Central
+                    if planilha_agentes.sincronizar(self.backend, self.central, self.cfg, cad.get(aba_cad, []), aba_cad):
+                        cad, _ = self.backend.ler_abas(self.central, [aba_cad])
+                except Exception as e:
+                    logger.warning(f"⚠️ planilha de agentes: {e}")
             self.cadastro =CadastroHoteis(cad.get(aba_cad, []), self.cfg.get("apelidos_hoteis", {}),
                                            self.cfg.get("cadastro_colunas"))
             self.abas_hotel = {a: self.cadastro.canonico(nome_do_hotel_pela_aba(a)) or nome_do_hotel_pela_aba(a)

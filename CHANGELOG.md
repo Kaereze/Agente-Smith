@@ -9,6 +9,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.03.7] — 2026-12-03 (o agente de cada hotel vem da planilha de divisão; **ainda não enviada**)
+
+- **Adicionado:** o PC principal lê a cada 10 min a planilha de divisão de hotéis (aba `DIVISÕES DE HOTEIS`, **só leitura**) e leva para o `Cadastro_Hoteis` a troca de agente, reconhecendo o hotel pelo e-mail da caixa. Não aplica (e avisa no Painel) se reconhecer menos de 60 hotéis, se a mesma caixa estiver com dois agentes ou se mais de 25 mudarem de uma vez. Hotel novo ou tirado não entra sozinho. A troca vai também para a coluna **Operador** do cadastro do **Mail Analytics** (é por ele que o Mail Analytics reconhece cada máquina).
+
 ## [2026.12.03.6] — 2026-12-03 (carregamento leve no lugar da animação do K; **ainda não enviada**)
 
 - **Removido:** a animação do K sendo desenhado (tela de carregamento e ícone do rodapé), que pesava. No lugar, um anel que só gira, sem o desfoque da tela atrás. O que a tela de carregamento faz (travar cliques, cartão com o andamento, stand-by no rodapé) continua igual.

@@ -14,6 +14,7 @@ tags: [cerebro/documentos, lgpd, dados]
 |---|---|---|---|---|
 | `central_api.json` | Se este PC usa o servidor central (API), o endereço e o token dele. Leva segredo: nunca sobe para o GitHub | não | enquanto o Painel precisa | `backend_roteado` |
 | `envio_automatico.json` | Envio automático do relatório aos chefes neste PC: ligado ou não, para quem (e-mails da empresa), a hora e a última execução | não | enquanto o Painel precisa | `envio_automatico` |
+| `planilha_agentes.json` | Última leitura da planilha de divisão de hotéis: o que mudou de agente ou o motivo de não aplicar. Só nomes de hotel e agente | não | só o último | `planilha_agentes` |
 | `app.json` | Preferências deste PC: tema e operador escolhido | não | enquanto o Painel precisa | `app_servidor` |
 | `relatorios_pela_rede.json` | Ids dos relatórios do Mail Analytics já enviados a pedido do notebook administrador (pedido repetido não sai 2 vezes). Só ids e hora | não | 30 dias | `envio_relatorio` |
 | `cadastro_json_aplicado.json` | Última versão do cadastros/hoteis.json que o PC principal aplicou na Central (para aplicar só o que mudou). Só nomes de hotel, agente e e-mail da caixa | não | enquanto o Painel precisa | `cadastro_json` |

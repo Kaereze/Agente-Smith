@@ -8,6 +8,7 @@ import time
 from painel import atividade
 from painel import mail_analytics_pc
 import atualizador
+from central import planilha_agentes
 from central import virada
 from emails import envio_nf
 from emails import indice_emails
@@ -44,6 +45,9 @@ class SistemaMixin:
         lista = saude.problemas(self.pcs())
         lista += saude.pedidos_sem_envio(list(getattr(self, "solicitacoes", []) or []))   # pedido parado (15/10/2026)
         lista += saude.ajustes_com_erro()   # ajustes.json com chave errada ou valor fora do aceito (04/11/2026)
+        erro_planilha = planilha_agentes.relatorio().get("erro") if e_principal(self.cfg) else ""
+        if erro_planilha:
+            lista.append({"nivel": "aviso", "pc": "", "texto": f"Planilha de agentes não aplicada: {erro_planilha}"})
         rel = getattr(self, "_ultimo_relatorio", None)
         if rel:
             lista += saude.mail_analytics_atrasado(rel.get("ultimo_dia"), datetime.date.today())

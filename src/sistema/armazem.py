@@ -34,6 +34,8 @@ DADOS = {d.arquivo: d for d in [
     _d("central_api.json", "json", "Se este PC usa o servidor central (API), o endereço e o token dele. Leva segredo: nunca sobe para o GitHub", "backend_roteado", refaz=False),
     _d("envio_automatico.json", "json", "Envio automático do relatório aos chefes neste PC: ligado ou não, para quem (e-mails da empresa), a hora e a última "
        "execução", "envio_automatico", refaz=False),
+    _d("planilha_agentes.json", "json", "Última leitura da planilha de divisão de hotéis: o que mudou de agente ou o motivo de não aplicar. "
+       "Só nomes de hotel e agente", "planilha_agentes", guarda="só o último"),
     _d("app.json", "json", "Preferências deste PC: tema e operador escolhido", "app_servidor", refaz=False),
     _d("relatorios_pela_rede.json", "json", "Ids dos relatórios do Mail Analytics já enviados a pedido do notebook administrador "
        "(pedido repetido não sai 2 vezes). Só ids e hora", "envio_relatorio", guarda="30 dias", refaz=False),

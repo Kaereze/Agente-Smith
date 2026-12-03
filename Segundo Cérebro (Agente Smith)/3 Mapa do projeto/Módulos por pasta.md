@@ -40,6 +40,7 @@ Mexa aqui quando o problema é a planilha: aba que não atualiza, limite do Goog
 | `fiscal_intelligence` | Leitura (somente) da planilha Fiscal Intelligence, gravada pelo Mail Analytics. |
 | `hoteis` | Cadastro único de hotéis: casa os nomes que cada fonte usa com o nome do Cadastro_Hoteis. |
 | `migrar_para_servidor` | Copia a Planilha Central do Google para o servidor central e confere linha a linha (API central, etapa 2, 24/11/2026). |
+| `planilha_agentes` | A planilha "divisão de hotéis" manda no agente de cada hotel (João, 03/12/2026): o analista muda lá, o Painel segue. |
 | `rede_util` | Retry com backoff exponencial para erros passageiros da API do Google. |
 | `sheets` | Planilha Central: abas de respostas dos hotéis, aba Status (painel/menu) e Log. |
 | `tratamento` | Tratamento dos campos do formulário: datas, CPF/CNPJ, CEP. |
