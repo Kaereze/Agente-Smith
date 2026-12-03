@@ -1,5 +1,5 @@
 // Conversa com o servidor do Painel. A senha da sessão vem no <meta name="painel-token">.
-// Toda ação (POST) que passa de 3 s abre a tela de carregamento (o K sendo desenhado, componentes/Carregando.jsx):
+// Toda ação (POST) que passa de 3 s abre a tela de carregamento (um anel girando, componentes/Carregando.jsx):
 // a ação avisa por "painel:acao-longa" e, ao terminar, por "painel:acao-longa-fim". As rápidas ou com tela própria ficam de fora.
 import { aj } from "./ajustes.js";
 

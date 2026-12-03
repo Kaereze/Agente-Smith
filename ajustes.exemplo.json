@@ -2,9 +2,9 @@
   "_LEIA_ME": "Ajustes do Painel Fiscal. Para mudar algo, altere só o NÚMERO ou o TEXTO depois dos dois pontos e salve. As linhas que começam com _ajuda são só explicação: o Painel as ignora. Depois de salvar, feche e abra o Painel de novo (menu do operador, 'Fechar o Painel'). Número vai sem aspas; texto vai entre aspas. Valor fora do aceito ou chave com erro de digitação não derruba o Painel: ele usa o valor de fábrica e mostra um aviso na faixa de saúde. Este arquivo fica só no PC do administrador e nunca vai ao GitHub.",
   "tela": {
     "_ajuda": "Tempos da tela do Painel (animações, avisos, atualização automática). Valem depois de reiniciar o Painel.",
-    "_ajuda_k_volta_segundos": "Quanto dura cada volta da animação do K (desenha, segura e apaga). (aceita de 3 a 30, pode ter casa decimal com PONTO, como 4.5; de fábrica 5)",
+    "_ajuda_k_volta_segundos": "Sem uso desde 03/12/2026 (a animação do K saiu). (aceita de 3 a 30, pode ter casa decimal com PONTO, como 4.5; de fábrica 5)",
     "k_volta_segundos": 5,
-    "_ajuda_k_standby_segundos": "Quanto tempo a tela grande do K fica aberta antes de ir para o ícone do canto. (aceita de 2 a 30, pode ter casa decimal com PONTO, como 4.5; de fábrica 5)",
+    "_ajuda_k_standby_segundos": "Quanto tempo a tela de carregamento fica aberta antes de ir para o ícone do canto. (aceita de 2 a 30, pode ter casa decimal com PONTO, como 4.5; de fábrica 5)",
     "k_standby_segundos": 5,
     "_ajuda_k_trava_maxima_segundos": "Se uma ação não responder em tanto tempo, a tela deixa de ficar travada. (aceita de 20 a 600; de fábrica 90)",
     "k_trava_maxima_segundos": 90,

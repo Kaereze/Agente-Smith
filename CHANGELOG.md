@@ -9,6 +9,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.03.6] — 2026-12-03 (carregamento leve no lugar da animação do K; **ainda não enviada**)
+
+- **Removido:** a animação do K sendo desenhado (tela de carregamento e ícone do rodapé), que pesava. No lugar, um anel que só gira, sem o desfoque da tela atrás. O que a tela de carregamento faz (travar cliques, cartão com o andamento, stand-by no rodapé) continua igual.
+
 ## [2026.12.03.5] — 2026-12-03 (corrige o envio automático no Painel de verdade; **ainda não enviada**)
 
 - **Corrigido:** o arquivo do envio automático não estava no catálogo de dados (`sistema/armazem.py`) e a chave não aparecia nem enviava fora da demonstração.

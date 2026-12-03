@@ -147,7 +147,7 @@ def test_o_valor_de_reserva_da_tela_e_igual_ao_de_fabrica():
         for chave, reserva in re.findall(r'\baj\("([a-z0-9_.]+)", ([0-9.]+)\)', texto):
             achou += 1
             assert float(reserva) == float(POR_CHAVE[chave][1]), (caminho.name, chave, reserva, POR_CHAVE[chave][1])
-    assert achou >= 15
+    assert achou >= 14   # 03/12/2026: saiu a volta da animação do K
 
 
 def test_exemplo_acompanha_a_tabela():

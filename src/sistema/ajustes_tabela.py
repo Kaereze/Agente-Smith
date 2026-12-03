@@ -21,8 +21,8 @@ GRUPOS = {'tela': 'Tempos da tela do Painel (animações, avisos, atualização 
 
 # (chave, valor de fábrica, mínimo, máximo, explicação, tipo)   tipo: None | decimal | cor | textos | selos_nomes | selos_textos | numeros
 ENTRADAS = [
-    ('tela.k_volta_segundos', 5, 3, 30, 'Quanto dura cada volta da animação do K (desenha, segura e apaga).', 'decimal'),
-    ('tela.k_standby_segundos', 5, 2, 30, 'Quanto tempo a tela grande do K fica aberta antes de ir para o ícone do canto.', 'decimal'),
+    ('tela.k_volta_segundos', 5, 3, 30, 'Sem uso desde 03/12/2026 (a animação do K saiu).', 'decimal'),
+    ('tela.k_standby_segundos', 5, 2, 30, 'Quanto tempo a tela de carregamento fica aberta antes de ir para o ícone do canto.', 'decimal'),
     ('tela.k_trava_maxima_segundos', 90, 20, 600, 'Se uma ação não responder em tanto tempo, a tela deixa de ficar travada.', None),
     ('tela.acao_longa_segundos', 3, 1, 30, 'Uma ação que passa deste tempo passa a mostrar a tela de carregando.', 'decimal'),
     ('tela.atualizar_pc_limite_segundos',

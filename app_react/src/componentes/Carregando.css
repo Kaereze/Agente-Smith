@@ -1,29 +1,13 @@
-/* Tela de carregamento: o K sendo desenhado (aquarela) no meio; o cartão do canto só quando a ação tem o que contar. */
+/* Tela de carregamento: um anel girando no meio (leve: só transform); o cartão do canto só quando a ação tem o que contar. */
 .cg-veu { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; pointer-events: none; opacity: 0; visibility: hidden;
-  background: rgba(10, 24, 18, .34); backdrop-filter: blur(7px) saturate(1.1); -webkit-backdrop-filter: blur(7px) saturate(1.1);
-  transition: opacity .28s ease, visibility 0s linear .28s; }
-.cg-veu.on { opacity: 1; visibility: visible; transition: opacity .28s ease; }
+  background: rgba(10, 24, 18, .34); transition: opacity .2s ease, visibility 0s linear .2s; }
+.cg-veu.on { opacity: 1; visibility: visible; transition: opacity .2s ease; }
 .cg-veu.trava { pointer-events: auto; cursor: progress; }
-.cg-k { width: min(240px, 50vmin); height: auto; aspect-ratio: 1; display: block; overflow: visible; }
-.cg-k { --tinta: var(--verde-esc); }
-:root[data-tema="escuro"] .cg-k { --tinta: var(--creme); }
-.cg-k .pr { fill: var(--tinta); }
-.cg-k .mk path { fill: none; stroke: #fff; stroke-width: 9; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
-.cg-k .mk-cheio { fill: #fff; opacity: 0; }
-.cg-k.desenha .mk path { animation: cg-traco var(--dur) cubic-bezier(.55, .1, .25, 1) var(--ini) forwards; }
-.cg-k.desenha .mk-cheio { animation: cg-enche .7s ease-out calc(var(--fim) - .6s) forwards; }
-.cg-k.desenha { animation: cg-aquarela calc(var(--fim) + .3s) ease-out forwards; }
-.cg-k.ok .mk path, .cg-k.erro .mk path { stroke-dashoffset: 0; opacity: 1; }
-.cg-k.ok .mk-cheio, .cg-k.erro .mk-cheio { opacity: 1; }
-.cg-k.ok .pr { fill: var(--verde); transition: fill .3s; }
-.cg-k.erro .pr { fill: var(--vermelho); transition: fill .3s; }
-.cg-k.ok { animation: cg-pulo .5s ease; }
-.cg-k.erro { animation: cg-treme .55s cubic-bezier(.36, .07, .19, .97); }
-@keyframes cg-traco { 0% { stroke-dashoffset: 1; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
-@keyframes cg-enche { to { opacity: 1; } }
-@keyframes cg-aquarela { 0% { filter: blur(1.6px); opacity: .78; } 65% { filter: blur(.7px); opacity: .94; } 100% { filter: blur(0); opacity: 1; } }
-@keyframes cg-pulo { 40% { transform: scale(1.06); } }
-@keyframes cg-treme { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+.cg-anel { width: 56px; height: 56px; border-radius: 50%; border: 5px solid rgba(255, 255, 255, .35); border-top-color: var(--verde); animation: cg-gira .8s linear infinite; }
+.cg-veu:not(.on) .cg-anel { animation: none; }
+.cg-anel.ok { border-color: var(--verde); animation: none; }
+.cg-anel.erro { border-color: var(--vermelho); animation: none; }
+@keyframes cg-gira { to { transform: rotate(360deg); } }
 
 .cg-info { position: fixed; right: 18px; bottom: 76px; z-index: 101; width: min(320px, calc(100vw - 36px)); padding: 14px 16px 12px; border-radius: 20px;
   font-size: 13px; line-height: 1.45; opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .25s, transform .3s, visibility 0s linear .3s; }
@@ -50,16 +34,10 @@
 .cg-rod { display: flex; justify-content: flex-end; margin-top: 10px; }
 .cg-rod button { height: 30px; padding: 0 12px; border-radius: 999px; background: var(--cinza); color: var(--texto); font-weight: 600; font-size: 12.5px; }
 
-/* K pequeno do rodapé (stand-by) */
-.cg-mini { width: 16px; height: 16px; overflow: visible; display: block; }
-.cg-mini .base { fill: currentColor; opacity: .3; }
-.cg-mini .tinta { fill: currentColor; }
-.cg-mini .faixa { animation: cg-varre 1.5s ease-in-out infinite; }
-@keyframes cg-varre { 0% { transform: translateX(-110%); } 70%, 100% { transform: translateX(0); } }
+/* anel pequeno do rodapé (stand-by) */
+.cg-mini { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--linha); border-top-color: currentColor; display: block; animation: cg-gira .9s linear infinite; }
 @media (max-width: 760px) { .cg-info { bottom: 140px; right: 12px; } }
 @media (prefers-reduced-motion: reduce) {
-  .cg-k .mk path { stroke-dashoffset: 0 !important; opacity: 1 !important; animation: none !important; }
-  .cg-k .mk-cheio { opacity: 1 !important; animation: none !important; }
-  .cg-k, .cg-pcs .pt, .cg-mini .faixa { animation: none !important; }
+  .cg-anel, .cg-pcs .pt, .cg-mini { animation: none !important; }
   .cg-veu, .cg-info { transition: none; }
 }
