@@ -44,6 +44,7 @@ from emails import espelho_emails
 from rede import rede_local
 from rede import rede_pcs
 from painel import contagem_painel
+from painel import email_relatorio
 from painel import notas_dropbox
 from painel import relatorio_semana
 from painel import saude
@@ -442,7 +443,13 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
         except Exception as e:   # o Dropbox fora do ar não derruba o relatório
             logger.debug(f"notas do Dropbox no relatório: {e}")
             rel["nf_dropbox"] = {"disponivel": False}
-        rel["html"] = relatorio_semana.html_do_relatorio(rel.get("texto", ""))   # exatamente o que vai no e-mail: a tela mostra antes de enviar
+        try:   # o e-mail gráfico, claro e escuro: exatamente o que sai; a tela mostra antes de enviar
+            rel["html"] = {tema: email_relatorio.montar(rel, tema) for tema in ("claro", "escuro")}
+            rel["sem_dados"] = email_relatorio.sem_dados(rel)
+        except Exception:
+            logger.exception("e-mail gráfico da Gerência: vai o texto simples")
+            texto_html = relatorio_semana.html_do_relatorio(rel.get("texto", ""))
+            rel["html"], rel["sem_dados"] = {"claro": texto_html, "escuro": texto_html}, []
         rel["remetente"] = str((self.cfg.get("gerencia") or {}).get("conta_remetente", "") or "")
         rel["destinatarios_sugeridos"] = [str(e) for e in (self.cfg.get("gerencia") or {}).get("destinatarios", []) if "@" in str(e)]
         self._ultimo_relatorio = rel

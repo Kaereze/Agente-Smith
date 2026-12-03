@@ -9,6 +9,11 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.03.2] — 2026-12-03 (relatório aos chefes em formato gráfico, claro ou escuro; **ainda não enviada**)
+
+- **Mudou:** o e-mail do relatório da Gerência deixou de ser texto simples: tabela "Quanto cada agente fez?" com o total da equipe, quatro números com a comparação, barras com a parte de cada um nas NF, taxas em % e os hotéis com mais movimento. A janela de enviar tem **Claro | Escuro** e mostra exatamente o que sai. Testado com 2 e-mails reais ao João (03/12).
+- **Mudou:** no envio, a planilha do Mail Analytics é lida na hora. Agente sem o período gravado aparece como "sem dados" (não como zero), o e-mail avisa que está incompleto e não compara os totais de e-mails; a janela também avisa.
+
 ## [2026.12.03.1] — 2026-12-03 (recuperar dias do Mail Analytics e hotéis da Camila no cadastro; **ainda não enviada**)
 
 - **Adicionado:** na Gerência > Mail Analytics, o botão **Recuperar dias…** (só administrador): escolhe o agente e o período e o Painel do PC dele roda o Mail Analytics (`C:\MailAnalytics`, `robo.py --data=`) um dia de cada vez. Só as duas datas vêm do pedido (no passado, até 45 dias atrás, no máximo 10 por vez), sem shell, um pedido por PC. Precisa do Outlook aberto lá; repetir um dia atualiza a linha, não duplica. O PC do agente precisa estar nesta versão.

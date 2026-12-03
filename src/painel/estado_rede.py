@@ -214,10 +214,14 @@ class RedeMixin:
         if len(validos) > envio_relatorio.MAX_DESTINATARIOS:
             return {"ok": False, "motivo": f"No máximo {envio_relatorio.MAX_DESTINATARIOS} destinatários."}
         tipo = str(corpo.get("tipo") or "semana")
+        try:   # no envio, lê a planilha do Mail Analytics na hora (a tela guarda a leitura por 30 min)
+            relatorio_semana.ler(self.backend, self.cfg.get("mail_analytics_planilha", relatorio_semana.PLANILHA_MAIL_ANALYTICS), forcar=True)
+        except Exception as e:
+            logger.debug(f"releitura do Mail Analytics antes do envio: {e}")
         rel = self.relatorio_semana(int(corpo.get("deslocamento") or 0), tipo if tipo in ("dia", "mes") else "semana",
                                     "semana" if corpo.get("contra") == "semana" else "anterior")
         pedido = {"id": "MA-" + uuid.uuid4().hex[:24], "para": validos, "assunto": rel["texto"].split("\n")[0],
-                  "html": relatorio_semana.html_do_relatorio(rel["texto"]),
+                  "html": (rel.get("html") or {}).get("escuro" if corpo.get("tema") == "escuro" else "claro") or relatorio_semana.html_do_relatorio(rel["texto"]),
                   "conta_de": str((self.cfg.get("gerencia") or {}).get("conta_remetente", ""))}
         permitidos = envio_relatorio.destinatarios_permitidos(self.cfg)
         try:
