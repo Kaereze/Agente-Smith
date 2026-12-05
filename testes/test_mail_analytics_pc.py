@@ -64,3 +64,56 @@ def test_o_comando_executado_e_so_o_robo_do_mail_analytics_sem_shell(tmp_path, m
     monkeypatch.setattr(ma.subprocess, "run", falso_run)
     assert ma._executar(instalado(tmp_path), datetime.date(2026, 11, 26)) == 0
     assert visto["args"][1:] == ["robo.py", "--data=2026-11-26"] and visto["args"][0].endswith("python.exe") and not visto.get("shell")
+
+
+def _linha(quando, id_c, para, resposta="", comando="mail_dias 2026-12-04 2026-12-04"):
+    return [quando, id_c, para, comando, "João (PC)", resposta]
+
+
+def test_controle_mostra_a_situacao_de_cada_pedido_e_deixa_o_so_painel_de_fora():
+    agora = datetime.datetime(2026, 12, 5, 10, 0)
+    cab = ["Quando", "ID", "Para", "Comando", "Por", "Resposta"]
+    linhas = [cab,
+              _linha("2026-12-05T09:50:00", "A", "PC-A"), _linha("2026-12-05T09:51:00", "A", "PC-A", "comecei a recuperar 1 dia(s)"),
+              _linha("2026-12-05T09:58:00", "A", "PC-A", "Mail Analytics: 1 de 1 dia(s) rodado(s)"),
+              _linha("2026-12-05T09:59:00", "B", "PC-B"),
+              _linha("2026-12-05T07:00:00", "C", "PC-C"),
+              _linha("2026-12-05T09:00:00", "D", "PC-D"), _linha("2026-12-05T09:01:00", "D", "PC-D", "comando desconhecido"),
+              _linha("2026-12-05T09:00:00", "E", "PC-A", comando="atualizar")]
+    pcs = [{"pc": f"PC-{x}", "agente": f"Agente {x}", "papel": "conferente", "online": x != "C"} for x in "ABCD"]
+    pcs.append({"pc": "NOTE", "agente": "Servidor", "papel": "so_painel", "online": True})
+    r = ma.controle(linhas, pcs, 30, agora)
+    assert list(r["agentes"]) == ["Agente A", "Agente B", "Agente C", "Agente D"]
+    assert [r["agentes"][f"Agente {x}"]["pedido"]["situacao"] for x in "ABCD"] == ["feito", "esperando", "sem_resposta", "falhou"]
+    assert "atualizado" in r["agentes"]["Agente D"]["pedido"]["texto"] and len(r["pedidos"]) == 4
+
+
+def test_pedido_que_comecou_e_nao_avisou_o_fim_nao_trava_o_botao():
+    linhas = [[], _linha("2026-12-05T08:00:00", "A", "PC-A"), _linha("2026-12-05T08:01:00", "A", "PC-A", "comecei a recuperar 1 dia(s)")]
+    assert ma.pedidos(linhas, 30, datetime.datetime(2026, 12, 5, 8, 20))[0]["situacao"] == "rodando"
+    assert ma.pedidos(linhas, 30, datetime.datetime(2026, 12, 5, 9, 0))[0]["situacao"] == "sem_resposta"
+
+
+def test_pedido_a_varios_agentes_so_vai_para_pc_ligado():
+    from painel import rotas_api
+    pedidos = []
+
+    class Estado:
+        def pcs(self):
+            return [{"pc": "PC-A", "agente": "A", "papel": "conferente", "online": True},
+                    {"pc": "PC-B", "agente": "B", "papel": "conferente", "online": False},
+                    {"pc": "NOTE", "agente": "S", "papel": "so_painel", "online": True}]
+
+        def pedir_comando(self, para, comando, por):
+            pedidos.append(para)
+
+    class Contexto:
+        estado, pc = Estado(), "PC-A"
+
+        def e_admin(self):
+            return True
+
+        def agente(self):
+            return "João"
+    r = rotas_api._mail_recuperar(Contexto(), {"agentes": ["A", "B", "S"], "de": ontem(), "ate": ontem()})
+    assert pedidos == ["PC-A"] and r["enviados"] == ["A"] and [f["agente"] for f in r["falhas"]] == ["B", "S"]

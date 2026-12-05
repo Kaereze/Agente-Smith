@@ -27,6 +27,15 @@ DROPBOX_OLHAR_SEGUNDOS = ajustes.valor("atualizacao.dropbox_olhar_segundos")   #
 REINICIO_PENDENTE_MIN = ajustes.valor("atualizacao.reinicio_pendente_minutos")   # código novo na pasta e o Painel ainda no velho por mais que isso: pede o reinício de novo
 
 
+def _responder_comando(estado, id_c, comando, texto):
+    """Escreve na Comandos_PC a resposta deste PC a um pedido."""
+    try:
+        estado.backend.anexar_linhas(estado.central, rede_pcs.ABA_COMANDOS,
+                                     [rede_pcs.resposta(id_c, socket.gethostname(), comando, texto or "ok")])
+    except Exception as e:
+        logger.warning(f"⚠️ Não consegui responder o comando {id_c} ({e})")
+
+
 class SistemaMixin:
     """Métodos de Estado (app_servidor.py) movidos para cá em 29/10/2026; mesma lógica, mesmo `self`."""
 
@@ -222,16 +231,12 @@ class SistemaMixin:
             elif base in virada.COMANDOS_DA_VIRADA:
                 texto = self._virada(comando, por)
             elif base == mail_analytics_pc.COMANDO:
-                texto = mail_analytics_pc.recuperar(comando)
+                texto = mail_analytics_pc.recuperar(comando, ao_terminar=lambda fim: _responder_comando(self, id_c, comando, fim))
             else:
                 texto = "comando desconhecido"
         except Exception as e:
             texto = f"falhou: {e}"
-        try:
-            self.backend.anexar_linhas(self.central, rede_pcs.ABA_COMANDOS,
-                                       [rede_pcs.resposta(id_c, socket.gethostname(), comando, texto or "ok")])
-        except Exception as e:
-            logger.warning(f"⚠️ Não consegui responder o comando {id_c} ({e})")
+        _responder_comando(self, id_c, comando, texto)
 
     def _virada(self, comando, por):
         """ligar_servidor URL / desligar_servidor (central/virada.py): grava a escolha deste PC e reinicia os serviços, para o
@@ -254,7 +259,9 @@ class SistemaMixin:
         pcs = {p["pc"].lower() for p in rede_pcs.ler_pcs(self.envio_nf.pcs_linhas)}
         if para != "TODOS" and para.lower() not in pcs:
             raise ValueError("PC desconhecido")
-        self.backend.anexar_linhas(self.central, rede_pcs.ABA_COMANDOS, [rede_pcs.pedido(para, comando, por)])
+        linha = rede_pcs.pedido(para, comando, por)
+        self.backend.anexar_linhas(self.central, rede_pcs.ABA_COMANDOS, [linha])
+        self.comandos_linhas = (getattr(self, "comandos_linhas", None) or [list(rede_pcs.CAB_COMANDOS)]) + [linha]   # a tela já mostra o pedido
         return {"ok": True}
 
     def marca_tela(self):

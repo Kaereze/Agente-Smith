@@ -9,6 +9,11 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.05.1] — 2026-12-05 (controle do Mail Analytics; **ainda não enviada**)
+
+- **Adicionado:** na Gerência > Mail Analytics (só administrador), o bloco **Controle do Mail Analytics**: puxar ontem de quem não puxou, puxar de todos, escolher dias, e a situação do pedido em cada PC. O PC agora responde também quando termina de rodar.
+- **Removido:** o botão e a janela "Recuperar dias…", que pediam um agente por vez.
+
 ## [2026.12.05] — 2026-12-05 (a planilha de divisão é a única fonte de hotéis e agentes)
 
 - **Removido:** `cadastros/hoteis.json` e o código que o lia. Os 13 apelidos de hotel foram para `config.json` (`apelidos_hoteis`).

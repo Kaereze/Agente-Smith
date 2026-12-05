@@ -96,6 +96,8 @@ class RedeMixin:
             if len(novas) > 30:
                 linhas.append(atividade.linha(atividade.NOVA_SOLICITACAO, detalhe=f"+{len(novas) - 30} pedidos novos", agente="Robô"))
         self.chaves_vistas = set(chaves)
+        if rede_pcs.ABA_COMANDOS in lidas:
+            self.comandos_linhas = lidas[rede_pcs.ABA_COMANDOS]   # para o painel de controle do Mail Analytics
         for id_c, comando, por in rede_pcs.pendentes(lidas.get(rede_pcs.ABA_COMANDOS, []), pc):
             if id_c not in self.comandos_em_execucao:
                 self.comandos_em_execucao.add(id_c)

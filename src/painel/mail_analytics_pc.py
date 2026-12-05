@@ -48,6 +48,82 @@ def datas_do_pedido(comando, hoje=None):
     return dias
 
 
+FIM = "Mail Analytics:"     # começo da 2ª resposta, quando os dias terminam de rodar
+COMECOU = "comecei"
+PEDIDOS_NA_TELA = 12
+
+
+def situacao(resposta, idade_min, validade_min):
+    """Respostas de um pedido -> (código, frase curta para a tela). `resposta` = textos que o PC mandou, na ordem."""
+    final = next((r for r in resposta if r.startswith(FIM)), "")
+    if final:
+        return ("falhou" if "falhou" in final else "feito"), final[len(FIM):].strip()
+    if not resposta:
+        if idade_min > validade_min:
+            return "sem_resposta", "o PC não respondeu a tempo"
+        return "esperando", "esperando o PC pegar o pedido"
+    ultima = resposta[-1]
+    if ultima.startswith(COMECOU):
+        return "rodando", "rodando no PC dele"
+    if ultima == "comando desconhecido":
+        return "falhou", "o Painel desse PC precisa ser atualizado"
+    return "falhou", ultima
+
+
+def _limite_min(de, ate):
+    """Tempo máximo que um pedido pode ficar rodando (o limite de cada dia vezes os dias pedidos)."""
+    try:
+        dias = (datetime.date.fromisoformat(ate) - datetime.date.fromisoformat(de)).days + 1
+    except ValueError:
+        dias = 1
+    return max(1, dias) * LIMITE_POR_DIA_S / 60
+
+
+def pedidos(linhas, validade_min, agora=None):
+    """Linhas da aba Comandos_PC -> os pedidos de dias do Mail Analytics, do mais novo para o mais antigo."""
+    agora = agora or datetime.datetime.now()
+    feitos, respostas = {}, {}
+    for linha in (linhas or [])[1:]:
+        quando, id_c, para, comando, por, resposta = (str(v).strip() for v in (list(linha) + [""] * 6)[:6])
+        partes = comando.split()
+        if len(partes) != 3 or partes[0] != COMANDO:
+            continue
+        if resposta:
+            respostas.setdefault((id_c, para.lower()), []).append(resposta)
+        else:
+            feitos[(id_c, para.lower())] = {"quando": quando, "pc": para, "por": por, "de": partes[1], "ate": partes[2]}
+    lista = []
+    for chave, p in feitos.items():
+        try:
+            idade = (agora - datetime.datetime.fromisoformat(p["quando"].replace(" ", "T"))).total_seconds() / 60
+        except ValueError:
+            idade = validade_min + 1
+        codigo, texto = situacao(respostas.get(chave, []), idade, validade_min)
+        if codigo == "rodando" and idade > _limite_min(p["de"], p["ate"]):   # PC antigo ou reiniciado não avisa o fim
+            codigo, texto = "sem_resposta", "começou, mas o PC não avisou o fim"
+        lista.append({**p, "situacao": codigo, "texto": texto})
+    return sorted(lista, key=lambda p: p["quando"], reverse=True)
+
+
+def pc_do_agente(pcs, agente):
+    """O PC que roda o Mail Analytics deste agente (ligado primeiro). PC só de painel (o notebook servidor) nunca."""
+    seus = [p for p in pcs if p.get("agente") == agente and p.get("papel") != "so_painel"]
+    return min(seus, key=lambda p: not p.get("online")) if seus else None
+
+
+def controle(linhas, pcs, validade_min, agora=None):
+    """O que o painel de controle mostra: o PC de cada agente e os últimos pedidos."""
+    nomes = {p["pc"].lower(): p.get("agente", "") for p in pcs}
+    todos = [{**p, "agente": nomes.get(p["pc"].lower(), "")} for p in pedidos(linhas, validade_min, agora)]
+    agentes = {}
+    for agente in sorted({p.get("agente", "") for p in pcs} - {""}):
+        pc = pc_do_agente(pcs, agente)
+        if pc:
+            agentes[agente] = {"pc": pc["pc"], "online": bool(pc.get("online")),
+                               "pedido": next((p for p in todos if p["pc"].lower() == pc["pc"].lower()), None)}
+    return {"agentes": agentes, "pedidos": todos[:PEDIDOS_NA_TELA]}
+
+
 def _executar(pasta, dia):
     ambiente = {**os.environ, "PYTHONIOENCODING": "utf-8"}
     with open(pasta / "log_execucao.txt", "a", encoding="utf-8") as saida:

@@ -76,6 +76,12 @@ def _relatorio_semana(c, q):
         return {"erro": f"não consegui ler a planilha do Mail Analytics ({str(e)[:120]})"}
 
 
+def _mail_controle(c, _q):
+    if not c.e_admin():
+        return {"agentes": {}, "pedidos": []}
+    return mail_analytics_pc.controle(getattr(c.estado, "comandos_linhas", []), c.estado.pcs(), rede_pcs.VALIDADE_COMANDO_MIN)
+
+
 def _vendo(c, tipo, item, resposta):
     """Anota quem abriu o dado do hóspede (acessos.py: sem nome, CPF nem texto) e devolve a resposta como veio."""
     if not (isinstance(resposta, dict) and resposta.get("erro")):
@@ -96,6 +102,7 @@ GET = {
     "/api/hotel": lambda c, q: c.estado.hotel(q.get("nome", ""), q.get("ini"), q.get("fim")),
     "/api/relatorio_semana": _relatorio_semana,
     "/api/relatorio/auto": _auto_ler,
+    "/api/mail_analytics/controle": _mail_controle,
     "/api/cadastro/faltando": lambda c, q: {"faltando": c.estado.cadastro_faltando(),
                                             "agentes": sorted({p["agente"] for p in c.estado.pcs() if p.get("agente")}),
                                             "planilha": _planilha_hoteis()},
@@ -162,7 +169,7 @@ def _relatorio_enviar(c, corpo):
 
 
 def _mail_recuperar(c, corpo):
-    """Pede ao PC do agente que rode o Mail Analytics dos dias que faltam. Só o administrador; as datas são conferidas aqui e lá."""
+    """Pede aos PCs dos agentes que rodem o Mail Analytics dos dias pedidos. Só o administrador; as datas são conferidas aqui e lá."""
     if not c.e_admin():
         return {"ok": False, "motivo": "Só o administrador recupera dias do Mail Analytics."}, 403
     comando = f"{mail_analytics_pc.COMANDO} {str(corpo.get('de', ''))[:10]} {str(corpo.get('ate', ''))[:10]}"
@@ -170,13 +177,20 @@ def _mail_recuperar(c, corpo):
         mail_analytics_pc.datas_do_pedido(comando)
     except ValueError as e:
         return {"ok": False, "motivo": str(e)}
-    agente = str(corpo.get("agente", ""))
-    pcs = sorted((p for p in c.estado.pcs() if p.get("agente") == agente and p.get("papel") != "so_painel"), key=lambda p: not p.get("online"))
-    if not pcs:
-        return {"ok": False, "motivo": f"Não achei o PC de {agente}."}
-    if not pcs[0].get("online"):
-        return {"ok": False, "motivo": f"O PC de {agente} está desligado."}
-    return c.estado.pedir_comando(pcs[0]["pc"], comando, f"{c.agente()} ({c.pc})")
+    agentes = [str(a) for a in corpo.get("agentes") or []][:20]
+    if not agentes:
+        return {"ok": False, "motivo": "Diga de qual agente."}
+    pcs, enviados, falhas = c.estado.pcs(), [], []
+    for agente in dict.fromkeys(agentes):
+        pc = mail_analytics_pc.pc_do_agente(pcs, agente)
+        if not pc:
+            falhas.append({"agente": agente, "motivo": "não achei o PC"})
+        elif not pc.get("online"):
+            falhas.append({"agente": agente, "motivo": "PC desligado"})
+        else:
+            c.estado.pedir_comando(pc["pc"], comando, f"{c.agente()} ({c.pc})")
+            enviados.append(agente)
+    return {"ok": bool(enviados), "enviados": enviados, "falhas": falhas}
 
 
 def _auto_mudar(c, corpo):
@@ -189,7 +203,7 @@ def _comando(c, corpo):
     """Manda um comando para um PC (ou TODOS). Ligar/desligar o servidor central muda de onde TODOS leem os dados: só o admin (João)."""
     comando = str(corpo.get("comando", ""))
     if rede_pcs.comando_base(comando) == mail_analytics_pc.COMANDO:
-        return {"ok": False, "motivo": "Use \"Recuperar dias\" na Gerência."}, 403
+        return {"ok": False, "motivo": "Use o Controle do Mail Analytics, na Gerência."}, 403
     if rede_pcs.comando_base(comando) in virada.COMANDOS_DA_VIRADA and not c.e_admin():
         return {"ok": False, "motivo": "Só o João liga ou desliga o servidor central, no PC dele."}, 403
     return c.estado.pedir_comando(str(corpo.get("para", "")), comando, f"{c.agente()} ({c.pc})")
