@@ -15,11 +15,11 @@ export default function EnviarRelatorio({ rel, tipo, deslocamento, contra = "ant
   const [para, setPara] = useState((rel.destinatarios_sugeridos || []).join(", "));
   const [enviando, setEnviando] = useState(false), [motivo, setMotivo] = useState("");
   const { validos, invalidos } = lerEnderecos(para);
-  const pode = admin && validos.length > 0 && !invalidos.length && !enviando;
+  const faltam = rel.faltam || [];
+  const pode = admin && !faltam.length && validos.length > 0 && !invalidos.length && !enviando;
   const moldura = useRef(null);
   const [tema, setTemaEmail] = useState(() => { try { return localStorage.getItem("painel.temaEmail") === "escuro" ? "escuro" : "claro"; } catch { return "claro"; } });
   const setTema = (t) => { setTemaEmail(t); try { localStorage.setItem("painel.temaEmail", t); } catch { /* só nesta janela */ } };
-  const faltam = rel.sem_dados || [];
   const ajustar = () => {   // o quadro do e-mail cresce até o tamanho do texto (no máximo 420px, depois rola)
     try { moldura.current.style.height = `${Math.min(420, moldura.current.contentDocument.body.scrollHeight + 24)}px`; } catch { /* sem leitura: fica na altura padrão */ }
   };
@@ -47,7 +47,7 @@ export default function EnviarRelatorio({ rel, tipo, deslocamento, contra = "ant
       {invalidos.length > 0 && <p className="esc-erro" role="alert">Confira o endereço: “{invalidos[0]}” não é um e-mail.</p>}
       <div className="ger-email-topo"><label className="campo-rot">Como o e-mail vai chegar</label>
         <AbasPilula rotulo="Versão do e-mail" valor={tema} aoEscolher={setTema} opcoes={[["claro", "Claro"], ["escuro", "Escuro"]]} /></div>
-      {faltam.length > 0 && <p className="ger-aviso"><Icone nome="alerta" tamanho={14} />O Mail Analytics de {faltam.join(", ")} não gravou este período: o e-mail avisa que está incompleto.</p>}
+      {faltam.length > 0 && <p className="ger-aviso"><Icone nome="alerta" tamanho={14} />Relatório preso: falta o Mail Analytics de {faltam.join(", ")}. Só dá para enviar com os 5 agentes.</p>}
       <div className="ger-email">
         <dl className="ger-email-cab">
           <div><dt>De</dt><dd>{rel.remetente || "conta do CECOMTUR"}</dd></div>

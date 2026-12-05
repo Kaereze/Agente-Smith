@@ -4,6 +4,7 @@ import re
 
 from emails import envio_relatorio
 from painel import envio_automatico as ea
+from painel import relatorio_semana
 
 PARA = ["financeiro@exemplo.com.br", "financeiro1@exemplo.com.br"]
 
@@ -15,7 +16,7 @@ class Estado:
         self.faltam, self.resposta, self.enviados = list(faltam), resposta or {"ok": True, "para": 2}, []
 
     def relatorio_do_dia_para_envio(self):
-        return {"sem_dados": self.faltam, "por_agente": {a: {} for a in ("João", "Clara", "Camila")}}
+        return {"tipo": "dia", "por_agente": {a: {"dias": 0 if a in self.faltam else 1} for a in relatorio_semana.ABAS}}
 
     def enviar_relatorio_gerencia(self, corpo, quem):
         self.enviados.append(corpo)
@@ -42,12 +43,14 @@ def test_envia_uma_vez_o_dia_anterior_depois_da_hora():
     assert ea.tick(e, as_(9, 1, dia=5)) == "enviado" and e.enviados[1]["_id"] != p["_id"]
 
 
-def test_faltando_agente_espera_ate_o_limite_e_sem_ninguem_nao_envia():
+def test_faltando_um_agente_nao_envia_nunca_e_avisa_na_tela():
     e = ligado(Estado(faltam=["Camila"]))
-    assert ea.tick(e, as_(9, 30)) == "esperar" and "Camila" in ea.ler(e)["ultimo"]["texto"] and not e.enviados
-    assert ea.tick(e, as_(12, 5)) == "enviado" and "sem Camila" in ea.ler(e)["ultimo"]["texto"]
-    ninguem = ligado(Estado(faltam=["João", "Clara", "Camila"]))
-    assert ea.tick(ninguem, as_(18)) == "esperar" and not ninguem.enviados
+    assert ea.preso(e, as_(8)) == ""
+    assert ea.tick(e, as_(9, 30)) == "esperar" and ea.tick(e, as_(18)) == "esperar" and not e.enviados
+    aviso = ea.preso(e, as_(18))
+    assert "03/12 preso" in aviso and "Camila" in aviso
+    e.faltam = []
+    assert ea.tick(e, as_(18, 10)) == "enviado" and ea.preso(e, as_(18, 11)) == ""
 
 
 def test_falha_aparece_na_tela_e_tenta_de_novo():

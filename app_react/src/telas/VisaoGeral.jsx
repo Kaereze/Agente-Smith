@@ -39,11 +39,12 @@ function saudacao(agora) {
   return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
 }
 
-export default function VisaoGeral({ r, agente, irPara, soVer, carga }) {
+export default function VisaoGeral({ r, agente, irPara, soVer, carga, saude }) {
   const ligado = useLigado();
   const { recado } = useAvisos();
   const [fatia, setFatia] = useState(null);   // fatia da rosca em destaque (mouse na rosca ou na lista)
   if (!r) return <CarregandoTela titulo="Lendo os dados dos PCs" carga={carga} />;
+  const preso = (saude || []).find((a) => a.tipo === "relatorio");
   const agora = new Date();
   const hora = agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   const tudoBem = r.robo.ligado !== false && r.pcsLigados === r.pcs.length && !r.atrasados;
@@ -60,6 +61,12 @@ export default function VisaoGeral({ r, agente, irPara, soVer, carga }) {
         <h2>{saudacao(agora)}, {agente || "equipe"}</h2>
         <p>Este é o resumo do setor fiscal hoje, até as {hora}. Cada bloco responde a uma pergunta. Os números juntam os e-mails dos 4 PCs.</p>
       </div>
+      {preso && (
+        <div className="vg-preso" role="alert">
+          <Icone nome="alerta" tamanho={18} /><b>{preso.texto}</b>
+          <Botao onClick={() => irPara("gerencia")}>Ver na Gerência</Botao>
+        </div>
+      )}
       <div className="painel-grade">
         <section className="bloco vidro entra" style={{ "--i": 0 }}>
           <Pergunta assunto="Agora">O que precisa de atenção agora?</Pergunta>

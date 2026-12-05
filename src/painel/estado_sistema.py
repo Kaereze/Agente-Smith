@@ -6,6 +6,7 @@ import threading
 import time
 
 from painel import atividade
+from painel import envio_automatico
 from painel import mail_analytics_pc
 import atualizador
 from central import planilha_agentes
@@ -52,6 +53,9 @@ class SistemaMixin:
     def problemas_de_saude(self):
         """Faixa de saúde: o que os PCs publicam + o atraso do Mail Analytics (do relatório guardado)."""
         lista = saude.problemas(self.pcs())
+        preso = envio_automatico.preso(self)
+        if preso:
+            lista.insert(0, {"nivel": "aviso", "pc": "", "tipo": "relatorio", "texto": preso})
         lista += saude.pedidos_sem_envio(list(getattr(self, "solicitacoes", []) or []))   # pedido parado (15/10/2026)
         lista += saude.ajustes_com_erro()   # ajustes.json com chave errada ou valor fora do aceito (04/11/2026)
         erro_planilha = planilha_agentes.relatorio().get("erro") if e_principal(self.cfg) else ""

@@ -9,6 +9,11 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.05.3] — 2026-12-05 (o relatório só vai aos gerentes com os 5 agentes)
+
+- **Mudou:** faltando o Mail Analytics de qualquer um dos 5 agentes, o relatório não sai, nem pelo botão nem pelo automático (antes o automático enviava incompleto depois do limite).
+- **Adicionado:** com o envio automático ligado e o relatório de ontem sem sair, aviso na Visão geral, no rodapé e no sino com o motivo.
+
 ## [2026.12.05.2] — 2026-12-05 (controle do Mail Analytics em um botão só)
 
 - **Mudou:** saiu o bloco do controle. Ficou o botão **Puxar atrasados** no quadro da data: cada agente atrasado recebe o pedido dos dias que faltam até ontem (até 10). A etiqueta do agente mostra "puxando…" ou "não puxou".

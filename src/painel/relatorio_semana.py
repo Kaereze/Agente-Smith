@@ -65,6 +65,13 @@ def semana(referencia, deslocamento=0):
     return ini, ini + datetime.timedelta(days=6)
 
 
+def agentes_faltando(rel):
+    """Quem dos 5 agentes ainda não tem os dados do período. Com alguém aqui, o relatório NÃO vai aos gerentes (João, 05/12/2026).
+    No dia: precisa ter o dia gravado. Na semana e no mês: precisa estar gravado até o dia mais novo do período."""
+    por, ultimo, ref = rel.get("por_agente") or {}, rel.get("ultimo_dia") or {}, rel.get("ref_dia") or ""
+    return [a for a in ABAS if not (por.get(a) or {}).get("dias") or (rel.get("tipo") != "dia" and (ultimo.get(a) or "") < ref)]
+
+
 def _somar(regs, ini, fim):
     total = {k: 0 for k, _ in CAMPOS}
     dias = set()

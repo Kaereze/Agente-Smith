@@ -66,6 +66,8 @@ class _Estado(RedeMixin):
     segredo = b"segredo-de-teste"
     cfg = {"papel": "conferente", "gerencia": {"conta_remetente": "cecomtur"}}
 
+    extra = {}
+
     def __init__(self, pcs):
         self._pcs = pcs
 
@@ -73,7 +75,8 @@ class _Estado(RedeMixin):
         return self._pcs
 
     def relatorio_semana(self, deslocamento=0, tipo="semana", contra="anterior"):
-        return {"texto": "Relatório do mês — 01/12 a 02/12\n\n• NFs emitidas: 4"}
+        return {"texto": "Relatório do mês — 01/12 a 02/12\n\n• NFs emitidas: 4", "tipo": "mes", "ref_dia": "2026-12-02",
+                "por_agente": {a: {"dias": 2} for a in rs.ABAS}, "ultimo_dia": {a: "2026-12-02" for a in rs.ABAS}, **self.extra}
 
 
 PRINCIPAL = {"pc": "PC-DO-JOAO", "papel": "principal", "online": True, "rede": "10.0.0.5:8766"}
@@ -112,6 +115,13 @@ def test_endereco_errado_ou_sem_principal_ou_recusa_voltam_com_motivo_e_nada_sai
     assert not r["ok"] and "não está na lista" in r["motivo"]
     r, _ = _enviar(monkeypatch, erro=TimeoutError("sem resposta"))
     assert not r["ok"] and "Não consegui enviar" in r["motivo"]
+
+
+def test_sem_os_5_agentes_o_relatorio_nao_sai(monkeypatch):
+    monkeypatch.setattr(_Estado, "extra", {"ultimo_dia": {**{a: "2026-12-02" for a in rs.ABAS}, "Clara": "2026-12-01"}})
+    r, visto = _enviar(monkeypatch)
+    assert not r["ok"] and "preso" in r["motivo"] and "Clara" in r["motivo"] and not visto
+    assert rs.agentes_faltando({}) == list(rs.ABAS)                    # sem saber, também não sai
 
 
 def test_demonstracao_e_modo_casa_nao_enviam(monkeypatch):

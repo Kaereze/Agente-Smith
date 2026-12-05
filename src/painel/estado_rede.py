@@ -222,6 +222,9 @@ class RedeMixin:
             logger.debug(f"releitura do Mail Analytics antes do envio: {e}")
         rel = self.relatorio_semana(int(corpo.get("deslocamento") or 0), tipo if tipo in ("dia", "mes") else "semana",
                                     "semana" if corpo.get("contra") == "semana" else "anterior")
+        faltam = relatorio_semana.agentes_faltando(rel)
+        if faltam:   # trava (05/12/2026): sem os 5 agentes não sai, nem pelo botão nem pelo automático
+            return {"ok": False, "motivo": f"Relatório preso: falta o Mail Analytics de {', '.join(faltam)}."}
         pedido = {"id": str(corpo.get("_id") or "") or "MA-" + uuid.uuid4().hex[:24], "para": validos, "assunto": rel["texto"].split("\n")[0],
                   "html": (rel.get("html") or {}).get("escuro" if corpo.get("tema") == "escuro" else "claro") or relatorio_semana.html_do_relatorio(rel["texto"]),
                   "conta_de": str((self.cfg.get("gerencia") or {}).get("conta_remetente", ""))}

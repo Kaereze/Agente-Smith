@@ -132,7 +132,7 @@ function Painel({ tela, irPara }) {
           busca={busca} setBusca={pesquisar} aba={aba} setAba={setAba} />
         {DE_EMAIL.includes(tela) && <CaixaEntrada key={tela} carga={carga} classeInicial={tela === "correio" ? "todas" : tela} correio={correio} estado={estado}
           busca={busca} setBusca={setBusca} aba={aba} reler={reler} trocarTema={trocarTema} er={er} />}
-        {tela === "visao" && <VisaoGeral carga={carga} r={r} agente={estado?.agente} irPara={irPara} soVer={!!estado?.so_ver} />}
+        {tela === "visao" && <VisaoGeral carga={carga} r={r} agente={estado?.agente} irPara={irPara} soVer={!!estado?.so_ver} saude={estado?.saude} />}
         {tela === "robo" && <Robo carga={carga} estado={estado} r={r} reler={reler} admin={admin} irPara={irPara} />}
         {tela === "maquinas" && admin && <Monitoramento estado={estado} />}
         {tela === "fila" && <Notas irPara={irPara} />}

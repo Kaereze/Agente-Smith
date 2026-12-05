@@ -3,8 +3,8 @@
 Roda no Painel do PC onde foi ligado (o Servidor RA, que fica sempre ligado) e manda o relatório do DIA ANTERIOR pelo mesmo
 caminho do botão "Enviar relatório" (Outlook do PC principal, conta do CECOMTUR). Regras:
 
-- a partir da `hora`, se todos os agentes já têm o dia no Mail Analytics, envia; faltando alguém, espera até o `limite` e
-  então envia avisando que está incompleto; se NINGUÉM tem o dia, não envia (continua olhando até o fim do dia);
+- a partir da `hora`, só envia se os 5 agentes têm o dia no Mail Analytics (João, 05/12/2026: incompleto não vai aos gerentes).
+  Faltando alguém, fica preso, continua olhando até o fim do dia e o Painel avisa na tela principal o motivo;
 - uma vez por dia: o dia já enviado fica guardado, e o pedido leva um identificador fixo (o PC principal não manda de novo);
 - falhou (PC principal desligado, por exemplo): tenta de novo a cada 10 min, e o motivo aparece na tela.
 
@@ -17,6 +17,7 @@ import threading
 import time
 
 from emails import enderecos
+from painel import relatorio_semana
 from sistema import armazem
 from sistema.arquivos import salvar_json
 from sistema.log_util import configurar_logging
@@ -85,16 +86,12 @@ def id_do_dia(dia, para):
     return "MA-" + hashlib.sha256(f"{dia}|{','.join(sorted(para))}".encode()).hexdigest()[:32]
 
 
-def decidir(dados, agora, faltam, total):
-    """-> "enviar" | "esperar" | "" (nada a fazer agora). faltam/total: agentes sem o dia no Mail Analytics."""
+def decidir(dados, agora, faltam):
+    """-> "enviar" | "esperar" | "" (nada a fazer agora). faltam: agentes sem o dia no Mail Analytics."""
     ontem = (agora.date() - datetime.timedelta(days=1)).isoformat()
     if not dados["ligado"] or not dados["para"] or dados["dia_enviado"] >= ontem or agora.time() < _hora(dados["hora"]):
         return ""
-    if total and not faltam:
-        return "enviar"
-    if total and len(faltam) < total and agora.time() >= _hora(dados["limite"]):
-        return "enviar"
-    return "esperar"
+    return "esperar" if faltam else "enviar"
 
 
 def tick(estado, agora=None):
@@ -105,11 +102,11 @@ def tick(estado, agora=None):
     if not dados["ligado"] or dados["dia_enviado"] >= ontem or agora.time() < _hora(dados["hora"]):
         return ""
     rel = estado.relatorio_do_dia_para_envio()
-    faltam, total = rel.get("sem_dados") or [], len(rel.get("por_agente") or {})
-    acao = decidir(dados, agora, faltam, total)
+    faltam = relatorio_semana.agentes_faltando(rel)
+    acao = decidir(dados, agora, faltam)
     ultimo = {"quando": agora.isoformat(timespec="seconds"), "dia": ontem}
     if acao == "esperar":
-        ultimo.update(ok=False, texto=f"esperando o Mail Analytics de {', '.join(faltam) or 'todos'}")
+        ultimo.update(ok=False, texto=f"falta o Mail Analytics de {', '.join(faltam)}")
         gravar(estado, {**ler(estado), "ultimo": ultimo})
         return "esperar"
     if acao != "enviar":
@@ -120,13 +117,24 @@ def tick(estado, agora=None):
         atual = ler(estado)
         if r.get("ok"):
             atual["dia_enviado"] = ontem
-            ultimo.update(ok=True, texto=f"enviado a {r.get('para')} pessoa(s)" + (f", sem {', '.join(faltam)}" if faltam else ""))
+            ultimo.update(ok=True, texto=f"enviado a {r.get('para')} pessoa(s)")
         else:
             ultimo.update(ok=False, texto=f"não saiu: {r.get('motivo', 'sem motivo')}"[:200])
         atual["ultimo"] = ultimo
         gravar(estado, atual)
     logger.info(f"📤 Envio automático do relatório de {ontem}: {ultimo['texto']}")
     return "enviado" if r.get("ok") else "falhou"
+
+
+def preso(estado, agora=None):
+    """Frase para a tela principal quando o relatório de ontem devia ter saído e não saiu; "" se não há o que avisar."""
+    agora = agora or datetime.datetime.now()
+    dados = ler(estado)
+    ontem = agora.date() - datetime.timedelta(days=1)
+    ultimo = dados.get("ultimo") or {}
+    if not dados["ligado"] or ultimo.get("ok") or ultimo.get("dia") != ontem.isoformat() or dados["dia_enviado"] >= ontem.isoformat():
+        return ""
+    return f"Relatório de {ontem:%d/%m} preso, não foi enviado: {ultimo.get('texto', 'sem motivo')}"
 
 
 def iniciar(estado, dormir=time.sleep):

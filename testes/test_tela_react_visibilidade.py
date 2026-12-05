@@ -274,8 +274,8 @@ def test_gerencia_mail_analytics_mostra_dados_e_a_seta_anterior_vai_para_tras(pa
     assert pagina.locator(".janela button:has-text('Enviar')").is_disabled()
     pagina.fill("#rel-para", "chefe@exemplo.com.br diretor@exemplo.com.br")
     pagina.wait_for_selector(".ger-chip >> nth=1")
-    pagina.locator(".janela button:has-text('Enviar')").click()                     # a demonstração recusa: não há envio
-    pagina.wait_for_selector(".janela .esc-erro:has-text('demonstração')")
+    assert pagina.locator(".janela button:has-text('Enviar')").is_disabled()          # sem os 5 agentes não sai (falta um na demonstração)
+    assert "Relatório preso" in pagina.locator(".janela").inner_text()
 
 
 def test_filtros_de_atraso_e_de_agente_na_caixa_de_entrada(pagina):

@@ -466,6 +466,7 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
             logger.exception("e-mail gráfico da Gerência: vai o texto simples")
             texto_html = relatorio_semana.html_do_relatorio(rel.get("texto", ""))
             rel["html"], rel["sem_dados"] = {"claro": texto_html, "escuro": texto_html}, []
+        rel["faltam"] = relatorio_semana.agentes_faltando(rel)   # com alguém aqui, não vai aos gerentes
         rel["remetente"] = str((self.cfg.get("gerencia") or {}).get("conta_remetente", "") or "")
         rel["destinatarios_sugeridos"] = [str(e) for e in (self.cfg.get("gerencia") or {}).get("destinatarios", []) if "@" in str(e)]
         self._ultimo_relatorio = rel
