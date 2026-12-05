@@ -39,17 +39,18 @@ function situacaoAtz(a, atividade, agora) {
   return { estado: "andando", botao: "Pedido enviado…", linha: todos ? `${feitos} de ${total} atualizados · aguardando` : "Aguardando o PC reiniciar (até 1 min)" };
 }
 
-// cadastros/hoteis.json (30/11/2026): o arquivo manda no cadastro; o PC principal aplica o que mudou e conta aqui.
-function ArquivoHoteis({ j }) {
-  if (!j || !j.quando) return <p className="cad-json"><Icone nome="formulario" tamanho={15} /><span>Hotéis e agentes se trocam no arquivo <b>cadastros/hoteis.json</b>: o PC principal aplica na Central quando ele muda.</span></p>;
-  const dif = j.diferencas || [];
+// A planilha de divisão de hotéis é a única fonte do agente de cada hotel (05/12/2026); o PC principal lê e conta aqui.
+function PlanilhaHoteis({ j }) {
+  if (!j || !j.quando) return <p className="cad-json"><Icone nome="formulario" tamanho={15} /><span>Hotéis e agentes se trocam na <b>planilha de divisão de hotéis</b>: o PC principal leva a mudança em poucos minutos.</span></p>;
+  const feito = [...(j.mudou || []), ...(j.novos || [])];
+  const avisos = j.avisos || [];
   return (
-    <div className={`cad-json${j.erro ? " erro" : dif.length ? " aviso" : ""}`}>
+    <div className={`cad-json${j.erro ? " erro" : avisos.length ? " aviso" : ""}`}>
       <Icone nome={j.erro ? "alerta" : "formulario"} tamanho={15} />
       <div>
-        <b>{j.erro ? j.erro : j.mudancas?.length ? `hoteis.json aplicado às ${String(j.aplicado).slice(11)}` : j.primeira ? `hoteis.json lido (${j.hoteis} hotéis): a partir de agora, o que mudar nele vai para a Central` : `hoteis.json em dia (${j.hoteis} hotéis)`}</b>
-        {(j.problemas || j.mudancas || []).length > 0 && <ul>{(j.problemas || j.mudancas).map((t) => <li key={t}>{t}</li>)}</ul>}
-        {dif.length > 0 && <><small>O arquivo e a Central não concordam em {dif.length} ponto{dif.length > 1 ? "s" : ""} (acerte no arquivo):</small><ul>{dif.slice(0, 8).map((t) => <li key={t}>{t}</li>)}</ul>{dif.length > 8 && <small>e mais {dif.length - 8}.</small>}</>}
+        <b>{j.erro ? `Planilha não aplicada: ${j.erro}` : feito.length ? `Planilha de divisão aplicada às ${String(j.quando).slice(11)}` : `Planilha de divisão em dia (${j.hoteis} hotéis)`}</b>
+        {feito.length > 0 && <ul>{feito.map((t) => <li key={t}>{t}</li>)}</ul>}
+        {avisos.length > 0 && <ul>{avisos.map((t) => <li key={t}>{t}</li>)}</ul>}
       </div>
     </div>
   );
@@ -87,7 +88,7 @@ function Cadastro({ soVer }) {
           </div>
         ))}
       </>}
-      <ArquivoHoteis j={dados.json} />
+      <PlanilhaHoteis j={dados.planilha} />
     </section>
   );
 }

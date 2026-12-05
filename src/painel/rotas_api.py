@@ -56,10 +56,10 @@ def _envio(c, q):
     return c.envio.situacao(ler_status)
 
 
-def _cadastro_json():
-    """O que aconteceu com cadastros/hoteis.json no PC principal (só ele aplica); nos outros PCs, vazio."""
-    from central import cadastro_json
-    return cadastro_json.relatorio()
+def _planilha_hoteis():
+    """O que a última leitura da planilha de divisão fez (só o PC principal lê); nos outros PCs, vazio."""
+    from central import planilha_agentes
+    return planilha_agentes.relatorio()
 
 
 def _auto_ler(c, _q):
@@ -98,7 +98,7 @@ GET = {
     "/api/relatorio/auto": _auto_ler,
     "/api/cadastro/faltando": lambda c, q: {"faltando": c.estado.cadastro_faltando(),
                                             "agentes": sorted({p["agente"] for p in c.estado.pcs() if p.get("agente")}),
-                                            "json": _cadastro_json()},
+                                            "planilha": _planilha_hoteis()},
     "/api/atividade": lambda c, q: c.estado.atividade_resumo(),
     "/api/emails": lambda c, q: {"emails": c.estado.lista_emails(), "este_pc": c.pc},
     "/api/correio": lambda c, q: c.estado.lista_correio(),

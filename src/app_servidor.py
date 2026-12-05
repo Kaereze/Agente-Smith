@@ -57,7 +57,6 @@ from painel.cache_disco import ler_cache_seguro   # noqa: F401  (usado por teste
 from painel.resposta_http import VOLATEIS_JUNTO, VOLATEIS_TELA, assinatura_do_texto, assinatura_tela, comprimir_se_vale   # noqa: F401
 from painel import desempenho
 from sistema.arquivos import salvar_json
-from central import cadastro_json
 from central import planilha_agentes
 from central.hoteis import CadastroHoteis
 from painel.app_envio import Envio
@@ -258,11 +257,29 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
         self.abas_textos, self.textos_cache = [], {}           # {pc: (versão, {id: (texto, citado)})}
         self.rede_ligada, self.segredo = False, b""
         self.urgencias_avisadas = None
+        self.planilha_olhada_em = -1e9
 
     @property
     def desde(self):
         """Primeiro dia que o Painel mostra: o do config, mas no máximo 120 dias pra trás (a faxina guarda 150)."""
         return max(self._desde_cfg, datetime.date.today() - datetime.timedelta(days=JANELA_PAINEL_DIAS))
+
+    def _planilha_de_divisao(self):
+        """A planilha "divisão de hotéis" é a única fonte do agente de cada hotel (05/12/2026): o PC principal olha a cada
+        poucos minutos e, quando ela muda, leva para o Cadastro_Hoteis (troca o agente e cadastra hotel novo)."""
+        if (not e_principal(self.cfg) or self.central == "DEMO" or getattr(self, "demo", False) or getattr(self, "so_ver", False)
+                or "PYTEST_CURRENT_TEST" in os.environ):
+            return
+        if self.relogio() - self.planilha_olhada_em < ajustes.valor("google.planilha_hoteis_segundos"):
+            return
+        self.planilha_olhada_em = self.relogio()
+        aba = self.cfg["aba_cadastro_hoteis"]
+        try:
+            ler_cadastro = lambda: self.backend.ler_abas(self.central, [aba])[0].get(aba, [])   # noqa: E731  (só lê se a planilha mudou)
+            if planilha_agentes.sincronizar(self.backend, self.central, self.cfg, ler_cadastro, aba, so_se_mudou=True):
+                self.abas_lidas_em = -1e9   # relê o cadastro já nesta volta
+        except Exception as e:   # a planilha nunca derruba a leitura do Painel
+            logger.warning(f"⚠️ planilha de divisão de hotéis: {e}")
 
     def _abas(self):
         # PC sem a aba CaixaPedidos_ (ainda não atualizou): procura abas novas a cada 2 min em vez de 10
@@ -273,20 +290,6 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
             todas = self.backend.listar_abas(self.central)
             aba_cad = self.cfg["aba_cadastro_hoteis"]
             cad, _ = self.backend.ler_abas(self.central, [aba_cad])
-            # cadastros/hoteis.json manda (30/11/2026): só o principal aplica o que mudou nele; aí relê a aba
-            # (fora da demonstração e dos testes, que usam Centrais de mentira)
-            if (e_principal(self.cfg) and self.central != "DEMO" and not getattr(self, "demo", False) and not getattr(self, "so_ver", False)
-                    and "PYTEST_CURRENT_TEST" not in os.environ):
-                try:
-                    if cadastro_json.sincronizar(self.backend, self.central, self.cfg, cad.get(aba_cad, []), aba_cad):
-                        cad, _ = self.backend.ler_abas(self.central, [aba_cad])
-                except Exception as e:   # o cadastro do arquivo nunca derruba a leitura do Painel
-                    logger.warning(f"⚠️ hoteis.json: {e}")
-                try:   # a planilha de divisão de hotéis do analista manda no agente (03/12/2026): só lida; muda a Central
-                    if planilha_agentes.sincronizar(self.backend, self.central, self.cfg, cad.get(aba_cad, []), aba_cad):
-                        cad, _ = self.backend.ler_abas(self.central, [aba_cad])
-                except Exception as e:
-                    logger.warning(f"⚠️ planilha de agentes: {e}")
             self.cadastro =CadastroHoteis(cad.get(aba_cad, []), self.cfg.get("apelidos_hoteis", {}),
                                            self.cfg.get("cadastro_colunas"))
             self.abas_hotel = {a: self.cadastro.canonico(nome_do_hotel_pela_aba(a)) or nome_do_hotel_pela_aba(a)
@@ -313,6 +316,7 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
         """1 leitura (lote) por volta. As abas dos hotéis entram a cada 2 min; a Tratamento vem só do fim (linhas
         novas): o que se baixa a cada 15 s caiu de ~11 MB pra poucos KB."""
         try:
+            self._planilha_de_divisao()
             abas = self._abas()
             agora = self.relogio()
             status_aba = self.cfg["aba_status"]

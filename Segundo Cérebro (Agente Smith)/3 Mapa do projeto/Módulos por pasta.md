@@ -33,14 +33,13 @@ Mexa aqui quando o problema é a planilha: aba que não atualiza, limite do Goog
 |---|---|
 | `backend_api` | Cliente do servidor central (24/11/2026, início da API): os mesmos métodos do `BackendGoogle`, mas pedindo ao servidor. |
 | `backend_roteado` | Escolhe de onde o Painel lê e grava a Central: do Google (como sempre) ou do servidor central (API central, etapa 3, 24/11/2026). |
-| `cadastro_json` | cadastros/hoteis.json manda no cadastro dos hotéis (João, 30/11/2026: "trocou no JSON, muda na planilha, no código, em tudo"). |
 | `cota_google` | Orçamento da cota do Google Sheets, dividido entre os programas dos 4 PCs. |
 | `descoberta` | Como os PCs acham o servidor central quando o endereço (IP) dele muda (API central, 25/11/2026). |
 | `faxina` | Faxina diária da Central (só no PC principal) — pra nada virar bola de neve (usuário, 08/10/2026). |
 | `fiscal_intelligence` | Leitura (somente) da planilha Fiscal Intelligence, gravada pelo Mail Analytics. |
 | `hoteis` | Cadastro único de hotéis: casa os nomes que cada fonte usa com o nome do Cadastro_Hoteis. |
 | `migrar_para_servidor` | Copia a Planilha Central do Google para o servidor central e confere linha a linha (API central, etapa 2, 24/11/2026). |
-| `planilha_agentes` | A planilha "divisão de hotéis" manda no agente de cada hotel (João, 03/12/2026): o analista muda lá, o Painel segue. |
+| `planilha_agentes` | A planilha "divisão de hotéis" é a única fonte do cadastro de agentes (João, 03 e 05/12/2026): mudou lá, o Painel segue. |
 | `rede_util` | Retry com backoff exponencial para erros passageiros da API do Google. |
 | `sheets` | Planilha Central: abas de respostas dos hotéis, aba Status (painel/menu) e Log. |
 | `tratamento` | Tratamento dos campos do formulário: datas, CPF/CNPJ, CEP. |

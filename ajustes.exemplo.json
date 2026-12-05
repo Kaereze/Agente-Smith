@@ -73,6 +73,8 @@
     "ler_tudo_segundos": 120,
     "_ajuda_reler_comandos_segundos": "De quanto em quanto tempo o Painel olha a aba de comandos (atualizar, ligar o servidor), que fica no Google. Só vale com o servidor central. (aceita de 5 a 300; de fábrica 30)",
     "reler_comandos_segundos": 30,
+    "_ajuda_planilha_hoteis_segundos": "De quanto em quanto tempo o PC principal olha a planilha de divisão de hotéis. (aceita de 30 a 1800; de fábrica 120)",
+    "planilha_hoteis_segundos": 120,
     "_ajuda_hoteis_cache_segundos": "Por quanto tempo a lista de hotéis fica guardada na conferência de NFs. (aceita de 30 a 3600; de fábrica 300)",
     "hoteis_cache_segundos": 300,
     "_ajuda_tratamento_inteira_conferencia_segundos": "Leitura inteira da aba Tratamento pela conferência de NFs. (aceita de 120 a 14400; de fábrica 1800)",

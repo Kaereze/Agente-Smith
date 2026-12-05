@@ -9,6 +9,12 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.05] — 2026-12-05 (a planilha de divisão é a única fonte de hotéis e agentes)
+
+- **Removido:** `cadastros/hoteis.json` e o código que o lia. Os 13 apelidos de hotel foram para `config.json` (`apelidos_hoteis`).
+- **Mudou:** o PC principal olha a planilha de divisão a cada 2 minutos (antes, 10) e só lê o resto quando ela muda.
+- **Adicionado:** hotel novo na planilha (com e-mail da caixa) entra sozinho no cadastro do Painel; e-mail novo para hotel que já existe só avisa; mais de 5 novos de uma vez não aplica nada.
+
 ## [2026.12.03.7] — 2026-12-03 (o agente de cada hotel vem da planilha de divisão; **ainda não enviada**)
 
 - **Adicionado:** o PC principal lê a cada 10 min a planilha de divisão de hotéis (aba `DIVISÕES DE HOTEIS`, **só leitura**) e leva para o `Cadastro_Hoteis` a troca de agente, reconhecendo o hotel pelo e-mail da caixa. Não aplica (e avisa no Painel) se reconhecer menos de 60 hotéis, se a mesma caixa estiver com dois agentes ou se mais de 25 mudarem de uma vez. Hotel novo ou tirado não entra sozinho. A troca vai também para a coluna **Operador** do cadastro do **Mail Analytics** (é por ele que o Mail Analytics reconhece cada máquina).

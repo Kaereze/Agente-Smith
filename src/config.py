@@ -10,7 +10,6 @@ PASTA_ESTADO = PASTA_PROJETO / "estado"
 PASTA_SIMULACAO = PASTA_PROJETO / "saida_simulacao"
 PASTA_LOGS = PASTA_PROJETO / "logs"
 CAMINHO_MAQUINA = PASTA_ESTADO / "maquina.json"
-CAMINHO_HOTEIS = PASTA_PROJETO / "cadastros" / "hoteis.json"   # o cadastro dos hotéis num arquivo só (30/11/2026)
 
 MODOS_VALIDOS = ("SIMULACAO", "TESTE", "PRODUCAO")
 
@@ -30,7 +29,6 @@ def carregar_config(caminho=CAMINHO_CONFIG, exigir_chave=True):
                            f"Confira vírgulas e aspas perto dessa linha.")
     if Path(caminho) == CAMINHO_CONFIG:
         _mesclar(cfg, _ler_local())
-        _apelidos_do_cadastro(cfg)
     dropbox = cfg.get("dropbox_notas") or {}
     if dropbox.get("pastas"):   # %USERPROFILE% vira a pasta do usuário de cada PC
         dropbox["pastas"] = [os.path.expandvars(p) for p in dropbox["pastas"]]
@@ -68,33 +66,6 @@ def _ler_local():
         return {}
     except json.JSONDecodeError as e:
         raise ErroDeConfig(f"config.local.json com erro (linha {e.lineno}): {e.msg}")
-
-
-def ler_hoteis_json(caminho=None):
-    """cadastros/hoteis.json (30/11/2026): {"hoteis": [{"hotel", "agente", "email", "apelidos"}, ...]}. Erro de digitação
-    vira uma frase com a linha e a coluna, para quem edita à mão achar."""
-    caminho = Path(caminho or CAMINHO_HOTEIS)
-    try:
-        with open(caminho, "r", encoding="utf-8") as f:
-            dados = json.load(f)
-    except FileNotFoundError:
-        return {"hoteis": []}
-    except json.JSONDecodeError as e:
-        raise ErroDeConfig(f"cadastros/hoteis.json com erro de digitação (linha {e.lineno}, coluna {e.colno}): {e.msg}. "
-                           f"Confira vírgulas e aspas perto dessa linha.")
-    if not isinstance(dados, dict) or not isinstance(dados.get("hoteis"), list):
-        raise ErroDeConfig('cadastros/hoteis.json precisa ter a lista "hoteis": [ ... ]')
-    return dados
-
-
-def _apelidos_do_cadastro(cfg):
-    """Os apelidos dos hotéis moram no hoteis.json; o resto do sistema continua lendo cfg["apelidos_hoteis"]."""
-    apelidos = dict(cfg.get("apelidos_hoteis") or {})
-    for h in ler_hoteis_json().get("hoteis", []):
-        if isinstance(h, dict) and h.get("hotel"):
-            for a in h.get("apelidos") or []:
-                apelidos[str(a)] = str(h["hotel"])
-    cfg["apelidos_hoteis"] = apelidos
 
 
 def _mesclar(base, extra):

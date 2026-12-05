@@ -17,8 +17,6 @@ tags: [cerebro/documentos, lgpd, dados]
 | `planilha_agentes.json` | Última leitura da planilha de divisão de hotéis: o que mudou de agente ou o motivo de não aplicar. Só nomes de hotel e agente | não | só o último | `planilha_agentes` |
 | `app.json` | Preferências deste PC: tema e operador escolhido | não | enquanto o Painel precisa | `app_servidor` |
 | `relatorios_pela_rede.json` | Ids dos relatórios do Mail Analytics já enviados a pedido do notebook administrador (pedido repetido não sai 2 vezes). Só ids e hora | não | 30 dias | `envio_relatorio` |
-| `cadastro_json_aplicado.json` | Última versão do cadastros/hoteis.json que o PC principal aplicou na Central (para aplicar só o que mudou). Só nomes de hotel, agente e e-mail da caixa | não | enquanto o Painel precisa | `cadastro_json` |
-| `cadastro_json.json` | O que aconteceu com o hoteis.json na última vez (aplicado, diferenças, erros), para o Monitoramento | não | só o último | `cadastro_json` |
 | `maquina.json` | Identidade deste PC (nome e papel: principal ou comum) | não | enquanto o Painel precisa | `config` |
 | `versao_rodando.txt` | Versão do Painel que está rodando (para pedir reinício quando chega código novo) | não | enquanto o Painel precisa | `estado_sistema` |
 | `painel_cache.pkl` | Último estado do Painel, para abrir já carregado depois de reiniciar | **sim** | só o último | `app_servidor` |

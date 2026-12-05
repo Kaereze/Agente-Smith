@@ -74,3 +74,57 @@ def test_a_troca_vai_tambem_para_o_operador_do_mail_analytics():
     b = ComMA(PLANILHA)
     assert not pa.sincronizar(b, "CENTRAL", cfg, CENTRAL, "Cadastro_Hoteis", guardado.append) and not b.escritas
     assert "formato" in guardado[-1]["erro"]
+
+
+class ComNovos(Backend):
+    def __init__(self, linhas):
+        super().__init__(linhas)
+        self.novas, self.leituras = [], 0
+
+    def anexar_linhas(self, planilha, aba, linhas):
+        assert planilha == "CENTRAL"
+        self.novas += linhas
+
+
+def test_hotel_novo_na_planilha_entra_no_cadastro_sem_o_numero_entre_parenteses():
+    linhas = PLANILHA + [["2", "MINA (15)", "A", "mina@x.com"]]
+    b, guardado = ComNovos(linhas), []
+    assert pa.sincronizar(b, "CENTRAL", CFG, CENTRAL, "Cadastro_Hoteis", guardado.append)
+    assert b.novas == [["MINA", "mina@x.com", "Camila"]] and guardado[-1]["novos"] == ["MINA entrou no cadastro (Camila)"]
+
+
+def test_email_novo_para_hotel_que_ja_existe_so_avisa_e_nao_duplica():
+    linhas = PLANILHA + [["2", "bahia", "A", "outro-bahia@x.com"]]
+    b, guardado = ComNovos(linhas), []
+    pa.sincronizar(b, "CENTRAL", CFG, CENTRAL, "Cadastro_Hoteis", guardado.append)
+    assert b.novas == [] and "BAHIA" in guardado[-1]["avisos"][0]
+
+
+def test_muitos_hoteis_novos_de_uma_vez_nao_aplica_nada():
+    linhas = PLANILHA + [[str(i), f"NOVO {i}", "A", f"n{i}@x.com"] for i in range(6)]
+    b, guardado = ComNovos(linhas), []
+    assert not pa.sincronizar(b, "CENTRAL", CFG, CENTRAL, "Cadastro_Hoteis", guardado.append)
+    assert not b.novas and not b.escritas and "novos de uma vez" in guardado[-1]["erro"]
+
+
+def test_planilha_igual_nao_le_o_cadastro_de_novo_por_10_minutos():
+    pa._VISTO.update(marca=None, em=-1e9)
+    central, agora, leituras = [*CENTRAL[:3], ["DOCAS", "docas@x.com", "Camila"]], [1000.0], []
+
+    def ler():
+        leituras.append(1)
+        return central
+    b = ComNovos(PLANILHA)
+    for passo in (0, 120, 120, 600):
+        agora[0] += passo
+        pa.sincronizar(b, "CENTRAL", CFG, ler, "Cadastro_Hoteis", lambda r: None, so_se_mudou=True, relogio=lambda: agora[0])
+    assert len(leituras) == 2   # a primeira e a conferência depois de 10 minutos
+    b.linhas = PLANILHA[:3] + [["2", "BAHIA", "A", "bahia@x.com", "", "", "", ""]] + PLANILHA[4:] + [["2", "NOVINHO", "A", "novinho@x.com"]]
+    agora[0] += 120
+    assert pa.sincronizar(b, "CENTRAL", CFG, ler, "Cadastro_Hoteis", lambda r: None, so_se_mudou=True, relogio=lambda: agora[0])
+    assert len(leituras) == 3 and b.novas == [["NOVINHO", "novinho@x.com", "Camila"]]
+
+
+def test_apelidos_que_eram_do_hoteis_json_continuam_no_config():
+    from config import carregar_config
+    assert carregar_config(exigir_chave=False)["apelidos_hoteis"]["CWB"] == "NOVO CWB"

@@ -127,6 +127,7 @@ ENTRADAS = [
      300,
      'De quanto em quanto tempo o Painel olha a aba de comandos (atualizar, ligar o servidor), que fica no Google. Só vale com o servidor central.',
      None),
+    ('google.planilha_hoteis_segundos', 120, 30, 1800, 'De quanto em quanto tempo o PC principal olha a planilha de divisão de hotéis.', None),
     ('google.hoteis_cache_segundos', 300, 30, 3600, 'Por quanto tempo a lista de hotéis fica guardada na conferência de NFs.', None),
     ('google.tratamento_inteira_conferencia_segundos',
      1800,
