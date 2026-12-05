@@ -69,7 +69,7 @@
 .ma-celula-barra { display: inline-grid; grid-template-columns: 90px 34px; gap: 8px; align-items: center; justify-content: end; }
 .ma-celula-barra .barra { height: 8px; }
 .ma-celula-barra b { text-align: right; font-weight: 600; }
-@media (min-width: 1100px) { .ma-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ma-grade > .ma-topo, .ma-grade > .ma-cartoes, .ma-grade > .ma-largo, .ma-grade > .ma-nota, .ma-grade > .ma-ctl { grid-column: 1 / -1; } }
+@media (min-width: 1100px) { .ma-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ma-grade > .ma-topo, .ma-grade > .ma-cartoes, .ma-grade > .ma-largo, .ma-grade > .ma-nota { grid-column: 1 / -1; } }
 @media (max-width: 1279px) { .ma-cartoes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .ma-cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ma-data { font-size: 22px; } }
 .ma-largo .grafico-linhas { max-height: 300px; }
@@ -121,14 +121,6 @@
 
 .ma-periodo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
 .ma-periodo .campo-rot { display: grid; gap: 6px; }
-
-/* Controle do Mail Analytics: pedir aos PCs dos agentes e acompanhar */
-.ma-ctl { display: grid; gap: 12px; min-width: 0; }
-.ma-ctl .ma-periodo { margin-top: 0; max-width: 420px; }
-.ma-ctl .ger-aviso { margin: 0; }
-.ma-ctl-sit { font-weight: 600; }
-.ma-ctl-sit.feito { color: var(--verde-texto); } .ma-ctl-sit.falhou, .ma-ctl-sit.sem_resposta { color: var(--ambar-texto); } .ma-ctl-sit.esperando, .ma-ctl-sit.rodando { color: var(--azul-texto); }
-.ma-ctl summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--texto2); margin-bottom: 8px; }
 
 .ger-email-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
 

@@ -13,7 +13,7 @@ import GraficoMovimento from "../../componentes/GraficoMovimento.jsx";
 import { Rosca, Barra } from "../../componentes/Graficos.jsx";
 import { Pergunta } from "../../componentes/Bloco.jsx";
 import EnvioAutomatico from "./EnvioAutomatico.jsx";
-import Controle from "./Controle.jsx";
+import { usePuxar } from "./Controle.jsx";
 import { dataBR } from "../../dados/gerencia.js";
 import { dataCompleta, frases, nomeDoDia, pct, semDados, taxas } from "../../dados/analytics.js";
 
@@ -35,6 +35,7 @@ function quando(iso) {
 export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
   const [busca, setBusca] = useState(""), [ordem, setOrdem] = useState("recebidos"), [todos, setTodos] = useState(false), [foco, setFoco] = useState(null);
   const total = rel.total || {}, antes = rel.total_anterior || {};
+  const puxar = usePuxar(rel, admin);
   const serie = rel.serie || [];
   const nd = rel.nf_dropbox && rel.nf_dropbox.disponivel ? rel.nf_dropbox : null;   // NF salvas na pasta de cada agente (Dropbox): vale mais que a conta do Mail Analytics
   const dias = serie.slice(-14);
@@ -71,20 +72,25 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
           <h2 className="ma-data">{titulo}</h2>
           <span className="ma-contra">Comparado com {ehDia ? dataCompleta(rel.ini_anterior) : `${dataBR(rel.ini_anterior)} a ${dataBR(rel.fim_anterior)}`}</span>
           <div className="ma-frescor" aria-label="Até que dia cada agente tem dados" title="O Mail Analytics grava um dia depois; em amarelo, quem ainda não gravou o dia mostrado">
-            {frescor.map((f) => <span key={f.nome} className={f.atrasado ? "atrasado" : ""}><i />{f.nome} · {f.texto}{f.atrasado && f.texto !== "sem dados" ? " · atrasado" : ""}</span>)}
+            {frescor.map((f) => {
+              const nota = admin ? puxar.nota(f.nome) : null;
+              return <span key={f.nome} className={f.atrasado ? "atrasado" : ""} title={nota?.dica}><i />{f.nome} · {f.texto}{nota ? ` · ${nota.texto}` : f.atrasado && f.texto !== "sem dados" ? " · atrasado" : ""}</span>;
+            })}
           </div>
+          {puxar.aviso && <span className="ma-contra" role="status">{puxar.aviso}</span>}
         </div>
         <div className="ma-acoes">
         {admin && <EnvioAutomatico />}
         <div className="ma-acoes-bts">
+        {admin && <Botao icone="atualizar" titulo="Pede ao PC de cada agente atrasado que puxe os dias que faltam (PC ligado e Outlook aberto)"
+          desligado={puxar.pedindo || !puxar.atrasados.length} onClick={() => puxar.puxar(puxar.atrasados)}>
+          {puxar.pedindo ? "Pedindo…" : puxar.atrasados.length ? `Puxar atrasados (${puxar.atrasados.length})` : "Ninguém atrasado"}</Botao>}
         <Botao tipo="verde" icone="enviar" titulo="Ver como o e-mail vai chegar e enviar aos chefes, pelo e-mail do CECOMTUR" onClick={aoEnviar}>
           Enviar relatório…</Botao>
         </div>
         </div>
       </section>
       {aviso && <p className="ma-nota" role="status">O dia {dataBR(rel.ini)} ainda não foi gravado pelo Mail Analytics.</p>}
-
-      {admin && <Controle rel={rel} />}
 
       <section className="ma-cartoes" aria-label="Números do período">
         {CARTOES.map(([k, nome, cor], i) => (
