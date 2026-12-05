@@ -141,3 +141,14 @@ def test_so_o_administrador_envia():
     corpo, codigo = rotas_api._relatorio_enviar(C(), {"para": "chefe@exemplo.com.br"})
     assert codigo == 403 and not corpo["ok"]
     assert "/api/relatorio/enviar" in rotas_api.POST
+
+
+def test_no_fim_de_semana_so_exige_quem_trabalhou():
+    def rel(com_dados, nf, ini="2026-12-05", disponivel=True):
+        return {"tipo": "dia", "ini": ini, "por_agente": {a: {"dias": int(a in com_dados)} for a in rs.ABAS},
+                "nf_dropbox": {"disponivel": disponivel, "por_agente": {a: {"total": 3} for a in nf}}}
+    assert rs.agentes_faltando(rel(["João"], ["João"])) == []                              # sábado: os outros não trabalharam
+    assert rs.agentes_faltando(rel(["João"], ["João", "Cristian"])) == ["Cristian"]        # trabalhou e não gravou
+    assert rs.agentes_faltando(rel([], [])) == ["João", "Cristian"]                        # nada gravado: não sai
+    assert rs.agentes_faltando(rel(["João"], [], disponivel=False)) == ["Cristian"]        # sem as pastas, a dupla
+    assert len(rs.agentes_faltando(rel(["João"], ["João"], ini="2026-12-04"))) == 4        # sexta: os 5

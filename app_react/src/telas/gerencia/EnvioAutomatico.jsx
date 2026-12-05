@@ -51,7 +51,7 @@ export default function EnvioAutomatico() {
             <label className="campo-rot">A partir das<input type="time" className="campo" value={ajustando.hora} onChange={(ev) => setAjustando({ ...ajustando, hora: ev.target.value })} /></label>
             <div className="campo-rot">Versão<Escolha valor={ajustando.tema} opcoes={[["claro", "Clara"], ["escuro", "Escura"]]} aoEscolher={(tema) => setAjustando({ ...ajustando, tema })} rotulo="Versão do e-mail" /></div>
           </div>
-          <p className="resposta">Só envia com o Mail Analytics dos 5 agentes. Faltando algum, o relatório fica preso e o Painel avisa na Visão geral.</p>
+          <p className="resposta">Só envia com o Mail Analytics dos 5 agentes (no fim de semana, de quem trabalhou). Faltando algum, o relatório fica preso e o Painel avisa na Visão geral.</p>
           {ajustando.motivo && <p className="esc-erro" role="alert">{ajustando.motivo}</p>}
         </Janela>
       )}

@@ -47,7 +47,7 @@ export default function EnviarRelatorio({ rel, tipo, deslocamento, contra = "ant
       {invalidos.length > 0 && <p className="esc-erro" role="alert">Confira o endereço: “{invalidos[0]}” não é um e-mail.</p>}
       <div className="ger-email-topo"><label className="campo-rot">Como o e-mail vai chegar</label>
         <AbasPilula rotulo="Versão do e-mail" valor={tema} aoEscolher={setTema} opcoes={[["claro", "Claro"], ["escuro", "Escuro"]]} /></div>
-      {faltam.length > 0 && <p className="ger-aviso"><Icone nome="alerta" tamanho={14} />Relatório preso: falta o Mail Analytics de {faltam.join(", ")}. Só dá para enviar com os 5 agentes.</p>}
+      {faltam.length > 0 && <p className="ger-aviso"><Icone nome="alerta" tamanho={14} />Relatório preso: falta o Mail Analytics de {faltam.join(", ")}. Só dá para enviar depois que gravarem.</p>}
       <div className="ger-email">
         <dl className="ger-email-cab">
           <div><dt>De</dt><dd>{rel.remetente || "conta do CECOMTUR"}</dd></div>

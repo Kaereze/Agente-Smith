@@ -66,10 +66,30 @@ def semana(referencia, deslocamento=0):
 
 
 def agentes_faltando(rel):
-    """Quem dos 5 agentes ainda não tem os dados do período. Com alguém aqui, o relatório NÃO vai aos gerentes (João, 05/12/2026).
-    No dia: precisa ter o dia gravado. Na semana e no mês: precisa estar gravado até o dia mais novo do período."""
+    """Quem ainda precisa gravar o Mail Analytics. Com alguém aqui, o relatório NÃO vai aos gerentes (João, 05/12/2026).
+    Dia de semana: os 5 agentes. Sábado e domingo: só quem trabalhou (tem NF na própria pasta do Dropbox naquele dia).
+    Na semana e no mês: os 5, gravados até o último dia útil do período."""
     por, ultimo, ref = rel.get("por_agente") or {}, rel.get("ultimo_dia") or {}, rel.get("ref_dia") or ""
-    return [a for a in ABAS if not (por.get(a) or {}).get("dias") or (rel.get("tipo") != "dia" and (ultimo.get(a) or "") < ref)]
+
+    def sem(a):
+        return not (por.get(a) or {}).get("dias")
+    if rel.get("tipo") == "dia" and rel.get("ini") and datetime.date.fromisoformat(rel["ini"]).weekday() >= 5:
+        pastas = rel.get("nf_dropbox") or {}
+        if not pastas.get("disponivel"):   # sem as pastas não dá para saber: exige a dupla do fim de semana
+            return [a for a in AGENTES_FIM_DE_SEMANA if sem(a)]
+        trabalhou = [a for a in ABAS if (pastas.get("por_agente", {}).get(a) or {}).get("total")]
+        if not trabalhou and all(sem(a) for a in ABAS):   # ninguém gravou nada: não há o que enviar
+            return list(AGENTES_FIM_DE_SEMANA)
+        return [a for a in trabalhou if sem(a)]
+    if rel.get("tipo") != "dia" and ref:
+        util = datetime.date.fromisoformat(ref)
+        while util.weekday() >= 5:
+            util -= datetime.timedelta(days=1)
+        ref = util.isoformat()
+    return [a for a in ABAS if sem(a) or (rel.get("tipo") != "dia" and (ultimo.get(a) or "") < ref)]
+
+
+AGENTES_FIM_DE_SEMANA = ("João", "Cristian")
 
 
 def _somar(regs, ini, fim):
@@ -82,9 +102,6 @@ def _somar(regs, ini, fim):
                 total[k] += r.get(k, 0)
     total["dias"] = len(dias)
     return total
-
-
-AGENTES_FIM_DE_SEMANA = ("João", "Cristian")
 
 
 def juntar_fontes(ma, painel, tipo):
