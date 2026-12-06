@@ -141,11 +141,31 @@ def _git():
     return "git"
 
 
+def _pastas_das_tarefas(rodar=subprocess.run):
+    """Pastas que as tarefas agendadas MailAnalytics_* chamam (06/12/2026: no PC da Camila ele não está em nenhum lugar
+    padrão). Lê "...\\<pasta>\\.Bat\\..." dos argumentos das tarefas; comando fixo, só leitura."""
+    script = ("Get-ScheduledTask -TaskName 'MailAnalytics_*' -ErrorAction SilentlyContinue | "
+              "ForEach-Object { $_.Actions | ForEach-Object { $_.Execute + ' ' + $_.Arguments + ' ' + $_.WorkingDirectory } }")
+    try:
+        r = rodar(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, text=True,
+                  timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.SubprocessError):
+        return []
+    achadas = []
+    for trecho in re.findall(r'([A-Za-z]:\\[^"\r\n]*?)\\\.Bat\\', r.stdout or ""):
+        p = Path(trecho)
+        if p not in achadas:
+            achadas.append(p)
+    return achadas
+
+
 def _pastas_possiveis():
-    """Onde o Mail Analytics costuma estar: C:\\MailAnalytics (padrão) ou na Área de Trabalho (como no notebook)."""
+    """Onde o Mail Analytics pode estar: C:\\MailAnalytics (padrão), na Área de Trabalho (como no notebook) ou onde as
+    tarefas agendadas dele apontam."""
     casa = Path(os.environ.get("USERPROFILE", str(Path.home())))
     mesas = [casa / "Desktop", casa / "OneDrive" / "Desktop", casa / "OneDrive" / "Área de Trabalho"]
-    return [PASTA] + [m / nome for m in mesas for nome in ("Mail Analitycs", "Mail Analytics", "Mail-Analytics", "MailAnalytics")]
+    fixas = [PASTA] + [m / nome for m in mesas for nome in ("Mail Analitycs", "Mail Analytics", "Mail-Analytics", "MailAnalytics")]
+    return fixas + [p for p in _pastas_das_tarefas() if p not in fixas]
 
 
 def atualizar_aqui(pasta=None, rodar=subprocess.run):

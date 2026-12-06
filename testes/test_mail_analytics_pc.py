@@ -8,6 +8,12 @@ from painel import mail_analytics_pc as ma
 HOJE = datetime.date(2026, 12, 3)
 
 
+@pytest.fixture(autouse=True)
+def _sem_tarefas_de_verdade(monkeypatch):
+    """A busca de pasta lê as tarefas agendadas do PC; nos testes, nenhuma (o teste da leitura usa a função guardada)."""
+    monkeypatch.setattr(ma, "_pastas_das_tarefas", lambda *a, **k: [])
+
+
 def instalado(tmp_path):
     (tmp_path / ".venv" / "Scripts").mkdir(parents=True)
     (tmp_path / ".venv" / "Scripts" / "python.exe").write_text("")
@@ -242,3 +248,16 @@ def test_converter_sem_copia_de_seguranca_nao_mexe_em_nada(tmp_path):
 def test_converter_e_comando_aceito():
     from rede import rede_pcs
     assert ma.COMANDO_CONVERTER in rede_pcs.COMANDOS
+
+
+_PASTAS_DAS_TAREFAS = ma._pastas_das_tarefas
+
+
+def test_pastas_das_tarefas_le_o_caminho_dos_argumentos():
+    import types
+    saida = (r'wscript.exe //B "D:\Robos\Mail Analytics\.Bat\_rodar_oculto.vbs" "D:\Robos\Mail Analytics\.Bat\executar_robo_agendado.bat" '
+             "\n"
+             r'wscript.exe //B "D:\Robos\Mail Analytics\.Bat\_rodar_oculto.vbs" "D:\Robos\Mail Analytics\.Bat\escutar_comando.bat" '
+             "\n")
+    achadas = _PASTAS_DAS_TAREFAS(lambda *a, **k: types.SimpleNamespace(stdout=saida, returncode=0))
+    assert [str(p) for p in achadas] == [r"D:\Robos\Mail Analytics"]
