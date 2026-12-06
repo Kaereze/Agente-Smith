@@ -157,11 +157,13 @@ def _pastas_das_tarefas(rodar=subprocess.run):
 
 def _texto_das_tarefas(rodar=subprocess.run):
     """'executável argumentos|pasta de início' de cada ação das tarefas MailAnalytics_*, uma por linha ('' se não der)."""
-    script = ("Get-ScheduledTask -TaskName 'MailAnalytics_*' -ErrorAction SilentlyContinue | "
+    # UTF-8 dos dois lados (06/12/2026: "C:\Users\Usuário" chegava como "Usu rio" e a pasta não era achada)
+    script = ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
+              "Get-ScheduledTask -TaskName 'MailAnalytics_*' -ErrorAction SilentlyContinue | "
               "ForEach-Object { $_.Actions | ForEach-Object { $_.Execute + ' ' + $_.Arguments + '|' + $_.WorkingDirectory } }")
     try:
         r = rodar(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, text=True,
-                  timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                  encoding="utf-8", errors="replace", timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.SubprocessError):
         return ""
     return r.stdout or ""
@@ -179,7 +181,7 @@ def _pastas_possiveis():
     tarefas agendadas dele apontam."""
     casa = Path(os.environ.get("USERPROFILE", str(Path.home())))
     mesas = [casa / "Desktop", casa / "OneDrive" / "Desktop", casa / "OneDrive" / "Área de Trabalho"]
-    fixas = [PASTA] + [m / nome for m in mesas for nome in ("Mail Analitycs", "Mail Analytics", "Mail-Analytics", "MailAnalytics")]
+    fixas = [PASTA] + [m / nome for m in mesas for nome in ("Mail Analitycs", "Mail Analytics", "Mail-Analytics", "MailAnalytics", "Mails Analytcs", "Mails Analytics")]
     return fixas + [p for p in _pastas_das_tarefas() if p not in fixas]
 
 

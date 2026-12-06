@@ -277,3 +277,10 @@ def test_pastas_das_tarefas_le_a_pasta_de_inicio_quando_chama_o_python_direto(mo
 def test_nao_achei_mostra_o_que_as_tarefas_dizem(monkeypatch):
     monkeypatch.setattr(ma, "_texto_das_tarefas", lambda *a, **k: r"wscript.exe x.vbs|E:\Coisa" + "\n")
     assert r"tarefas: wscript.exe x.vbs|E:\Coisa" in ma._nao_achei()
+
+
+def test_acha_a_pasta_mails_analytcs_do_pc_da_camila(tmp_path, monkeypatch):
+    pasta = instalado(tmp_path / "Desktop" / "Mails Analytcs")
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setattr(ma, "PASTA", tmp_path / "nao_existe")
+    assert pasta in ma._pastas_possiveis()
