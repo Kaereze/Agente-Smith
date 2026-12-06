@@ -144,19 +144,34 @@ def _git():
 def _pastas_das_tarefas(rodar=subprocess.run):
     """Pastas que as tarefas agendadas MailAnalytics_* chamam (06/12/2026: no PC da Camila ele não está em nenhum lugar
     padrão). Lê "...\\<pasta>\\.Bat\\..." dos argumentos das tarefas; comando fixo, só leitura."""
+    texto = _texto_das_tarefas(rodar)
+    achadas = []
+    padroes = (r'([A-Za-z]:\\[^"\r\n|]*?)\\(?:\.Bat|src)\\', r'([A-Za-z]:\\[^"\r\n|]*?)\\robo\.py', r'\|([A-Za-z]:\\[^"\r\n|]+?)\s*$')
+    for padrao in padroes:
+        for trecho in re.findall(padrao, texto, flags=re.MULTILINE):
+            p = Path(trecho.strip().rstrip("\\"))
+            if p not in achadas:
+                achadas.append(p)
+    return achadas
+
+
+def _texto_das_tarefas(rodar=subprocess.run):
+    """'executável argumentos|pasta de início' de cada ação das tarefas MailAnalytics_*, uma por linha ('' se não der)."""
     script = ("Get-ScheduledTask -TaskName 'MailAnalytics_*' -ErrorAction SilentlyContinue | "
-              "ForEach-Object { $_.Actions | ForEach-Object { $_.Execute + ' ' + $_.Arguments + ' ' + $_.WorkingDirectory } }")
+              "ForEach-Object { $_.Actions | ForEach-Object { $_.Execute + ' ' + $_.Arguments + '|' + $_.WorkingDirectory } }")
     try:
         r = rodar(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, text=True,
                   timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.SubprocessError):
-        return []
-    achadas = []
-    for trecho in re.findall(r'([A-Za-z]:\\[^"\r\n]*?)\\\.Bat\\', r.stdout or ""):
-        p = Path(trecho)
-        if p not in achadas:
-            achadas.append(p)
-    return achadas
+        return ""
+    return r.stdout or ""
+
+
+def _nao_achei():
+    """Frase de 'não está instalado' com o que as tarefas deste PC mostram (para achar o caminho sem adivinhar)."""
+    tarefas = " / ".join(l.strip() for l in _texto_das_tarefas().splitlines() if l.strip())
+    return ("o Mail Analytics não está instalado neste PC (procurei em C:\\MailAnalytics, na Área de Trabalho e nas tarefas"
+            + (f"; tarefas: {tarefas[:110]}" if tarefas else "; nenhuma tarefa MailAnalytics_*") + ")")
 
 
 def _pastas_possiveis():
@@ -217,7 +232,7 @@ def converter_para_git(pasta=None, rodar=subprocess.run, hoje=None):
     import datetime as _dt
     pasta = Path(pasta) if pasta else next((p for p in _pastas_possiveis() if (p / "robo.py").exists()), PASTA)
     if not (pasta / "robo.py").exists():
-        return False, "o Mail Analytics não está instalado neste PC"
+        return False, _nao_achei()
     if (pasta / ".git").exists():
         return False, f"{pasta} já é cópia do GitHub (use mail_atualizar)"
     git, sem_janela = _git(), getattr(subprocess, "CREATE_NO_WINDOW", 0)

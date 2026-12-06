@@ -12,6 +12,7 @@ HOJE = datetime.date(2026, 12, 3)
 def _sem_tarefas_de_verdade(monkeypatch):
     """A busca de pasta lê as tarefas agendadas do PC; nos testes, nenhuma (o teste da leitura usa a função guardada)."""
     monkeypatch.setattr(ma, "_pastas_das_tarefas", lambda *a, **k: [])
+    monkeypatch.setattr(ma, "_texto_das_tarefas", lambda *a, **k: "")
 
 
 def instalado(tmp_path):
@@ -251,9 +252,11 @@ def test_converter_e_comando_aceito():
 
 
 _PASTAS_DAS_TAREFAS = ma._pastas_das_tarefas
+_TEXTO_DAS_TAREFAS = ma._texto_das_tarefas
 
 
-def test_pastas_das_tarefas_le_o_caminho_dos_argumentos():
+def test_pastas_das_tarefas_le_o_caminho_dos_argumentos(monkeypatch):
+    monkeypatch.setattr(ma, "_texto_das_tarefas", _TEXTO_DAS_TAREFAS)
     import types
     saida = (r'wscript.exe //B "D:\Robos\Mail Analytics\.Bat\_rodar_oculto.vbs" "D:\Robos\Mail Analytics\.Bat\executar_robo_agendado.bat" '
              "\n"
@@ -261,3 +264,16 @@ def test_pastas_das_tarefas_le_o_caminho_dos_argumentos():
              "\n")
     achadas = _PASTAS_DAS_TAREFAS(lambda *a, **k: types.SimpleNamespace(stdout=saida, returncode=0))
     assert [str(p) for p in achadas] == [r"D:\Robos\Mail Analytics"]
+
+
+def test_pastas_das_tarefas_le_a_pasta_de_inicio_quando_chama_o_python_direto(monkeypatch):
+    monkeypatch.setattr(ma, "_texto_das_tarefas", _TEXTO_DAS_TAREFAS)
+    import types
+    saida = r"C:\Python314\python.exe robo.py|C:\Users\camila\Documents\MA" + "\n"
+    achadas = _PASTAS_DAS_TAREFAS(lambda *a, **k: types.SimpleNamespace(stdout=saida, returncode=0))
+    assert [str(p) for p in achadas] == [r"C:\Users\camila\Documents\MA"]
+
+
+def test_nao_achei_mostra_o_que_as_tarefas_dizem(monkeypatch):
+    monkeypatch.setattr(ma, "_texto_das_tarefas", lambda *a, **k: r"wscript.exe x.vbs|E:\Coisa" + "\n")
+    assert r"tarefas: wscript.exe x.vbs|E:\Coisa" in ma._nao_achei()
