@@ -12,6 +12,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 ## [Não publicado] — 2026-12-06 (atualizar o Mail Analytics dos PCs pela rede)
 
 - **Adicionado:** comando de rede `atualizar_mail_analytics` (`mail_analytics_pc.atualizar_aqui`). Pedido assinado do notebook administrador; o PC roda só `git pull --ff-only` na pasta do próprio Mail Analytics (C:\MailAnalytics ou na Área de Trabalho). O pedido não escolhe pasta, comando nem versão, e alteração local não é atropelada. A escuta do Mail Analytics reinicia sozinha com o código novo.
+- **Adicionado:** o mesmo pela aba Comandos_PC: comando `mail_atualizar` (não depende do segredo da rede; a resposta diz a versão antes e depois).
 
 ## [2026.12.05.3] — 2026-12-05 (o relatório só vai aos gerentes com os 5 agentes)
 

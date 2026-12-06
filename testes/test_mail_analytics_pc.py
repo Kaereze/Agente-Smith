@@ -163,3 +163,14 @@ def test_atualizar_acha_o_mail_analytics_na_area_de_trabalho(tmp_path, monkeypat
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
     monkeypatch.setattr(ma, "PASTA", tmp_path / "nao_existe")
     assert ma.atualizar_aqui(rodar=_Git())["pasta"] == str(pasta)
+
+
+def test_frase_da_atualizacao():
+    assert "8ba7129" in ma.frase_da_atualizacao({"antes": "938fc12", "depois": "8ba7129"})
+    assert "já estava" in ma.frase_da_atualizacao({"antes": "8ba7129", "depois": "8ba7129"})
+    assert "não atualizou" in ma.frase_da_atualizacao({"erro": "sem .git"})
+
+
+def test_mail_atualizar_e_um_comando_aceito_pela_comandos_pc():
+    from rede import rede_pcs
+    assert ma.COMANDO_ATUALIZAR in rede_pcs.COMANDOS

@@ -234,6 +234,8 @@ class SistemaMixin:
                 texto = self._verificar_atualizacao(False, por)
             elif base in virada.COMANDOS_DA_VIRADA:
                 texto = self._virada(comando, por)
+            elif base == mail_analytics_pc.COMANDO_ATUALIZAR:   # 06/12/2026: código novo do Mail Analytics deste PC
+                texto = mail_analytics_pc.frase_da_atualizacao(mail_analytics_pc.atualizar_aqui())
             elif base == mail_analytics_pc.COMANDO:
                 texto = mail_analytics_pc.recuperar(comando, ao_terminar=lambda fim: _responder_comando(self, id_c, comando, fim))
             else:

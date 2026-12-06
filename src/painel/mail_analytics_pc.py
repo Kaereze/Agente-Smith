@@ -21,6 +21,7 @@ from sistema.log_util import configurar_logging
 logger = configurar_logging("mail_analytics_pc")
 
 COMANDO = "mail_dias"                 # "mail_dias 2026-11-26 2026-12-01"
+COMANDO_ATUALIZAR = "mail_atualizar"   # sem nada depois: git pull fixo na pasta do Mail Analytics (atualizar_aqui)
 PASTA = Path(r"C:\MailAnalytics")
 MAX_DIAS, MAX_ATRAS = 10, 45
 LIMITE_POR_DIA_S = 40 * 60
@@ -176,6 +177,15 @@ def atualizar_aqui(pasta=None, rodar=subprocess.run):
     logger.info(f"🔄 Mail Analytics deste PC a pedido do notebook administrador: {resposta['antes']} → {resposta['depois']}"
                 f"{' · ' + resposta['erro'] if 'erro' in resposta else ''}")
     return resposta
+
+
+def frase_da_atualizacao(r):
+    """Resposta de atualizar_aqui -> frase curta para a coluna de resposta da Comandos_PC."""
+    if r.get("erro"):
+        return f"Mail Analytics não atualizou: {r['erro']}"[:200]
+    if r.get("antes") == r.get("depois"):
+        return f"Mail Analytics já estava na versão mais nova ({r.get('depois')})"
+    return f"Mail Analytics atualizado: {r.get('antes')} → {r.get('depois')} (a escuta reinicia sozinha)"
 
 
 def _executar(pasta, dia):
