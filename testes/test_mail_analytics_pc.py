@@ -174,3 +174,13 @@ def test_frase_da_atualizacao():
 def test_mail_atualizar_e_um_comando_aceito_pela_comandos_pc():
     from rede import rede_pcs
     assert ma.COMANDO_ATUALIZAR in rede_pcs.COMANDOS
+
+
+def test_recuperar_acha_o_mail_analytics_na_area_de_trabalho(tmp_path, monkeypatch):
+    # 06/12/2026: no PC da Clara ele não está em C:\MailAnalytics
+    pasta = instalado(tmp_path / "Desktop" / "Mail Analitycs")
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setattr(ma, "PASTA", tmp_path / "nao_existe")
+    rodados = []
+    texto = ma.recuperar(f"mail_dias {ontem()} {ontem()}", executar=lambda p, d: rodados.append(p) or 0, em_segundo_plano=False)
+    assert texto.startswith("comecei") and rodados == [pasta]

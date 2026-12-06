@@ -199,13 +199,15 @@ def _executar(pasta, dia):
 
 def recuperar(comando, pasta=None, executar=_executar, ao_terminar=None, em_segundo_plano=True):
     """Começa a recuperar os dias do pedido -> frase para quem pediu (a execução segue sozinha, um dia por vez)."""
-    pasta = Path(pasta or PASTA)
+    # 06/12/2026: no PC da Clara o Mail Analytics está na Área de Trabalho, não em C:\MailAnalytics
+    pasta = Path(pasta) if pasta else next((p for p in _pastas_possiveis()
+                                            if (p / "robo.py").exists() and (p / ".venv" / "Scripts" / "python.exe").exists()), PASTA)
     try:
         dias = datas_do_pedido(comando)
     except ValueError as e:
         return f"não fiz: {e}"
     if not (pasta / "robo.py").exists() or not (pasta / ".venv" / "Scripts" / "python.exe").exists():
-        return "não fiz: o Mail Analytics não está instalado em C:\\MailAnalytics neste PC"
+        return "não fiz: o Mail Analytics não está instalado neste PC (procurei em C:\\MailAnalytics e na Área de Trabalho)"
     if not _rodando.acquire(blocking=False):
         return "não fiz: já há uma recuperação rodando neste PC"
 
