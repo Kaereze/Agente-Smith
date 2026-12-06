@@ -1094,6 +1094,7 @@ def main():
                                                                   "enviar": estado.rede_enviar,
                                                                   "enviar_relatorio": estado.rede_enviar_relatorio,
                                                                   "desligar_consolidado": estado.rede_desligar_consolidado,
+                                                                  "atualizar_mail_analytics": estado.rede_atualizar_mail_analytics,
                                                                   "envio_nf": estado.rede_envio_nf,
                                                                   "novidade": estado.rede_novidade,
                                                                   "enviar_receber": estado.rede_enviar_receber,

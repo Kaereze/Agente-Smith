@@ -267,6 +267,11 @@ class RedeMixin:
         """O notebook administrador pede (26/11/2026): desliga a tarefa do consolidado do Mail Analytics deste PC."""
         return envio_relatorio.desligar_consolidado_aqui()
 
+    def rede_atualizar_mail_analytics(self, _corpo):
+        """O notebook administrador pede (06/12/2026): traz o código novo do Mail Analytics deste PC (git pull fixo)."""
+        from painel import mail_analytics_pc
+        return mail_analytics_pc.atualizar_aqui()
+
     def rede_conferir_envio(self, corpo):
         import pythoncom
         pythoncom.CoInitialize()

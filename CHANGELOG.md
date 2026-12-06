@@ -9,6 +9,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicado] — 2026-12-06 (atualizar o Mail Analytics dos PCs pela rede)
+
+- **Adicionado:** comando de rede `atualizar_mail_analytics` (`mail_analytics_pc.atualizar_aqui`). Pedido assinado do notebook administrador; o PC roda só `git pull --ff-only` na pasta do próprio Mail Analytics (C:\MailAnalytics ou na Área de Trabalho). O pedido não escolhe pasta, comando nem versão, e alteração local não é atropelada. A escuta do Mail Analytics reinicia sozinha com o código novo.
+
 ## [2026.12.05.3] — 2026-12-05 (o relatório só vai aos gerentes com os 5 agentes)
 
 - **Mudou:** faltando o Mail Analytics de qualquer um dos 5 agentes, o relatório não sai, nem pelo botão nem pelo automático (antes o automático enviava incompleto depois do limite). No sábado e no domingo só é exigido quem trabalhou (tem NF na pasta do Dropbox naquele dia).

@@ -117,3 +117,49 @@ def test_pedido_a_varios_agentes_so_vai_para_pc_ligado():
             return "João"
     r = rotas_api._mail_recuperar(Contexto(), {"agentes": ["A", "B", "S"], "de": ontem(), "ate": ontem()})
     assert pedidos == ["PC-A"] and r["enviados"] == ["A"] and [f["agente"] for f in r["falhas"]] == ["B", "S"]
+
+
+# ---- atualizar o código do Mail Analytics pela rede (06/12/2026) ----
+
+class _Git:
+    """Finge o git: guarda os comandos e devolve a versão antes/depois do pull."""
+    def __init__(self, pull_ok=True):
+        self.comandos, self.pull_ok, self.versoes = [], pull_ok, ["938fc12", "8ba7129"]
+
+    def __call__(self, cmd, **kw):
+        import types
+        self.comandos.append(cmd[1:])
+        if cmd[-1] == "HEAD":
+            return types.SimpleNamespace(returncode=0, stdout=self.versoes.pop(0) + "\n", stderr="")
+        if self.pull_ok:
+            return types.SimpleNamespace(returncode=0, stdout="Fast-forward\n 9 files changed\n", stderr="")
+        return types.SimpleNamespace(returncode=1, stdout="", stderr="fatal: Not possible to fast-forward, aborting.")
+
+
+def test_atualizar_roda_so_o_pull_fixo_na_pasta_do_mail_analytics(tmp_path):
+    (tmp_path / ".git").mkdir()
+    git = _Git()
+    r = ma.atualizar_aqui(tmp_path, rodar=git)
+    assert r["antes"] == "938fc12" and r["depois"] == "8ba7129" and "erro" not in r
+    assert git.comandos == [["-C", str(tmp_path), "rev-parse", "--short", "HEAD"], ["-C", str(tmp_path), "pull", "--ff-only"],
+                            ["-C", str(tmp_path), "rev-parse", "--short", "HEAD"]]
+
+
+def test_atualizar_com_alteracao_local_nao_atropela_e_avisa(tmp_path):
+    (tmp_path / ".git").mkdir()
+    r = ma.atualizar_aqui(tmp_path, rodar=_Git(pull_ok=False))
+    assert "fast-forward" in r["erro"]
+
+
+def test_atualizar_sem_copia_do_github_nao_roda_nada(tmp_path):
+    git = _Git()
+    r = ma.atualizar_aqui(tmp_path, rodar=git)
+    assert "sem .git" in r["erro"] and git.comandos == []
+
+
+def test_atualizar_acha_o_mail_analytics_na_area_de_trabalho(tmp_path, monkeypatch):
+    pasta = tmp_path / "Desktop" / "Mail Analitycs"
+    (pasta / ".git").mkdir(parents=True)
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setattr(ma, "PASTA", tmp_path / "nao_existe")
+    assert ma.atualizar_aqui(rodar=_Git())["pasta"] == str(pasta)

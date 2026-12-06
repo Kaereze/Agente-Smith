@@ -11,6 +11,7 @@ atualiza a linha do mesmo dia e hotel (rodar de novo não duplica). O Painel do 
 import datetime
 import os
 import re
+import socket
 import subprocess
 import threading
 from pathlib import Path
@@ -122,6 +123,59 @@ def controle(linhas, pcs, validade_min, agora=None):
             agentes[agente] = {"pc": pc["pc"], "online": bool(pc.get("online")),
                                "pedido": next((p for p in todos if p["pc"].lower() == pc["pc"].lower()), None)}
     return {"agentes": agentes, "pedidos": todos[:PEDIDOS_NA_TELA]}
+
+
+LIMITE_GIT_S = 180
+
+
+def _git():
+    """O git do PC: o do PATH ou o do instalador padrão do Git for Windows (o Painel pode subir sem o PATH do usuário)."""
+    import shutil
+    achado = shutil.which("git")
+    if achado:
+        return achado
+    for candidato in (r"C:\Program Files\Git\cmd\git.exe", r"C:\Program Files (x86)\Git\cmd\git.exe"):
+        if Path(candidato).exists():
+            return candidato
+    return "git"
+
+
+def _pastas_possiveis():
+    """Onde o Mail Analytics costuma estar: C:\\MailAnalytics (padrão) ou na Área de Trabalho (como no notebook)."""
+    casa = Path(os.environ.get("USERPROFILE", str(Path.home())))
+    mesas = [casa / "Desktop", casa / "OneDrive" / "Desktop", casa / "OneDrive" / "Área de Trabalho"]
+    return [PASTA] + [m / nome for m in mesas for nome in ("Mail Analitycs", "Mail Analytics", "Mail-Analytics", "MailAnalytics")]
+
+
+def atualizar_aqui(pasta=None, rodar=subprocess.run):
+    """O notebook administrador pede pela rede (João, 06/12/2026: "manda atualizar os outros PCs pela rede"): traz o
+    código novo do Mail Analytics DESTE PC do GitHub. Comando fixo (`git pull --ff-only` na pasta do Mail Analytics):
+    o pedido não escolhe pasta, comando nem versão; alteração local no PC não é atropelada (o --ff-only recusa).
+    A escuta do Mail Analytics percebe o código novo e reinicia sozinha; o robô agendado já roda o novo.
+    -> {"pc", "pasta", "antes", "depois", "saida"} (+ "erro")."""
+    pasta = Path(pasta) if pasta else next((p for p in _pastas_possiveis() if (p / ".git").exists()), PASTA)
+    resposta = {"pc": socket.gethostname(), "pasta": str(pasta)}
+    if not (pasta / ".git").exists():
+        resposta["erro"] = f"o Mail Analytics deste PC ({pasta}) não é uma cópia do GitHub (sem .git)"
+        logger.warning(f"⚠️ Atualizar Mail Analytics: {resposta['erro']}")
+        return resposta
+    git, sem_janela = _git(), getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+    def versao():
+        r = rodar([git, "-C", str(pasta), "rev-parse", "--short", "HEAD"], capture_output=True, text=True, timeout=30,
+                  creationflags=sem_janela)
+        return (r.stdout or "").strip()
+
+    resposta["antes"] = versao()
+    r = rodar([git, "-C", str(pasta), "pull", "--ff-only"], capture_output=True, text=True, timeout=LIMITE_GIT_S,
+              creationflags=sem_janela)
+    resposta["depois"] = versao()
+    resposta["saida"] = ((r.stdout or "").strip().splitlines() or [""])[-1][:200]
+    if r.returncode != 0:
+        resposta["erro"] = ((r.stderr or "").strip() or f"saída {r.returncode}")[-300:]
+    logger.info(f"🔄 Mail Analytics deste PC a pedido do notebook administrador: {resposta['antes']} → {resposta['depois']}"
+                f"{' · ' + resposta['erro'] if 'erro' in resposta else ''}")
+    return resposta
 
 
 def _executar(pasta, dia):
