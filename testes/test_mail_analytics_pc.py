@@ -184,3 +184,61 @@ def test_recuperar_acha_o_mail_analytics_na_area_de_trabalho(tmp_path, monkeypat
     rodados = []
     texto = ma.recuperar(f"mail_dias {ontem()} {ontem()}", executar=lambda p, d: rodados.append(p) or 0, em_segundo_plano=False)
     assert texto.startswith("comecei") and rodados == [pasta]
+
+
+# ---- converter um Mail Analytics solto (sem .git) em cópia do GitHub (06/12/2026, PC da Camila) ----
+
+def _git_real(*args, cwd=None):
+    import subprocess
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def test_converter_com_git_de_verdade_mantem_config_local_e_faz_copia(tmp_path, monkeypatch):
+    import shutil
+    if not shutil.which("git"):
+        pytest.skip("sem git neste PC")
+    origem = tmp_path / "origem"
+    origem.mkdir()
+    _git_real("init", "-q", "-b", "master", cwd=origem)
+    (origem / "robo.py").write_text("versao nova\n")
+    (origem / "requirements.txt").write_text("")
+    _git_real("add", ".", cwd=origem)
+    _git_real("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "v2", cwd=origem)
+    monkeypatch.setattr(ma, "REPOSITORIO", str(origem))
+
+    solto = tmp_path / "MailAnalytics"
+    (solto / "config").mkdir(parents=True)
+    (solto / "robo.py").write_text("versao velha\n")
+    (solto / "config" / "maquina.json").write_text('{"operador": "Camila"}')   # do PC, o git não guarda
+
+    ok, texto = ma.converter_para_git(solto, hoje=datetime.date(2026, 12, 6))
+
+    assert ok, texto
+    assert (solto / "robo.py").read_text() == "versao nova\n"
+    assert (solto / "config" / "maquina.json").read_text() == '{"operador": "Camila"}'
+    assert (tmp_path / "MailAnalytics_antes_do_git_20261206" / "robo.py").read_text() == "versao velha\n"
+    assert _git_real("status", "-sb", cwd=solto).startswith("## master...origin/master")
+
+
+def test_converter_recusa_pasta_que_ja_e_do_github(tmp_path):
+    (tmp_path / "robo.py").write_text("")
+    (tmp_path / ".git").mkdir()
+    ok, texto = ma.converter_para_git(tmp_path, rodar=lambda *a, **k: (_ for _ in ()).throw(AssertionError("rodou")))
+    assert not ok and "já é cópia" in texto
+
+
+def test_converter_sem_copia_de_seguranca_nao_mexe_em_nada(tmp_path):
+    import types
+    (tmp_path / "robo.py").write_text("")
+    chamados = []
+
+    def rodar(cmd, **k):
+        chamados.append(cmd[0])
+        return types.SimpleNamespace(returncode=16, stdout="", stderr="acesso negado")
+    ok, texto = ma.converter_para_git(tmp_path, rodar=rodar)
+    assert not ok and "cópia de segurança falhou" in texto and chamados == ["robocopy"]
+
+
+def test_converter_e_comando_aceito():
+    from rede import rede_pcs
+    assert ma.COMANDO_CONVERTER in rede_pcs.COMANDOS

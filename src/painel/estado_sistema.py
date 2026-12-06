@@ -236,6 +236,8 @@ class SistemaMixin:
                 texto = self._virada(comando, por)
             elif base == mail_analytics_pc.COMANDO_ATUALIZAR:   # 06/12/2026: código novo do Mail Analytics deste PC
                 texto = mail_analytics_pc.frase_da_atualizacao(mail_analytics_pc.atualizar_aqui())
+            elif base == mail_analytics_pc.COMANDO_CONVERTER:   # 06/12/2026: Mail Analytics solto vira cópia do GitHub
+                texto = mail_analytics_pc.converter(ao_terminar=lambda fim: _responder_comando(self, id_c, comando, fim))
             elif base == mail_analytics_pc.COMANDO:
                 texto = mail_analytics_pc.recuperar(comando, ao_terminar=lambda fim: _responder_comando(self, id_c, comando, fim))
             else:

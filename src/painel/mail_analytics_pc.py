@@ -179,6 +179,74 @@ def atualizar_aqui(pasta=None, rodar=subprocess.run):
     return resposta
 
 
+COMANDO_CONVERTER = "mail_converter_git"
+REPOSITORIO = "https://github.com/Kaereze/Mail-Analytics.git"
+RAMO = "master"
+LIMITE_PIP_S = 15 * 60
+_convertendo = threading.Lock()
+
+
+def converter_para_git(pasta=None, rodar=subprocess.run, hoje=None):
+    """João, 06/12/2026: o Mail Analytics do PC da Camila (C:\\MailAnalytics) foi instalado como cópia solta, sem .git, e não
+    se atualiza pela rede. Comandos e endereço fixos; só age numa pasta com robo.py e SEM .git:
+    1. cópia de segurança de tudo menos .venv (robocopy para <pasta>_antes_do_git_AAAAMMDD);
+    2. git init + origin fixo + fetch + reset --hard origin/master: o código passa a ser o do GitHub; o que o git não guarda
+       (config/*.json deste PC, credenciais, .venv, logs, caches) fica como está;
+    3. pip install -r requirements.txt na .venv do próprio Mail Analytics.
+    -> (ok, frase)."""
+    import datetime as _dt
+    pasta = Path(pasta) if pasta else next((p for p in _pastas_possiveis() if (p / "robo.py").exists()), PASTA)
+    if not (pasta / "robo.py").exists():
+        return False, "o Mail Analytics não está instalado neste PC"
+    if (pasta / ".git").exists():
+        return False, f"{pasta} já é cópia do GitHub (use mail_atualizar)"
+    git, sem_janela = _git(), getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    copia = pasta.parent / f"{pasta.name}_antes_do_git_{(hoje or _dt.date.today()):%Y%m%d}"
+
+    def passo(cmd, limite=LIMITE_GIT_S):
+        r = rodar(cmd, capture_output=True, text=True, timeout=limite, creationflags=sem_janela)
+        return r.returncode, ((r.stderr or "") + (r.stdout or "")).strip()
+
+    codigo, saida = passo(["robocopy", str(pasta), str(copia), "/E", "/XD", ".venv", "/R:1", "/W:1", "/NFL", "/NDL", "/NP"], 600)
+    if codigo >= 8:   # robocopy: 0-7 = copiou; 8+ = falhou
+        return False, f"não fiz nada: a cópia de segurança falhou ({saida[-150:]})"
+    for cmd in (["init"], ["remote", "add", "origin", REPOSITORIO], ["fetch", "origin", RAMO],
+                ["reset", "--hard", f"origin/{RAMO}"], ["branch", "-M", RAMO], ["branch", f"--set-upstream-to=origin/{RAMO}", RAMO]):
+        codigo, saida = passo([git, "-C", str(pasta), *cmd])
+        if codigo != 0:
+            return False, f"git {cmd[0]} falhou: {saida[-200:]} (cópia de segurança em {copia})"
+    _codigo, versao = passo([git, "-C", str(pasta), "rev-parse", "--short", "HEAD"])
+    python = pasta / ".venv" / "Scripts" / "python.exe"
+    texto = f"convertido: {pasta} agora é cópia do GitHub na versão {versao} (cópia de segurança em {copia.name})"
+    if python.exists():
+        codigo, saida = passo([str(python), "-m", "pip", "install", "-q", "-r", str(pasta / "requirements.txt")], LIMITE_PIP_S)
+        texto += "; bibliotecas instaladas" if codigo == 0 else f"; pip falhou: {saida[-120:]}"
+    logger.info(f"🔄 Mail Analytics: {texto}")
+    return True, texto
+
+
+def converter(ao_terminar=None, em_segundo_plano=True, **kw):
+    """Roda converter_para_git (pode levar minutos por causa do pip) -> frase imediata; o fim vai para ao_terminar."""
+    if not _convertendo.acquire(blocking=False):
+        return "não fiz: a conversão já está rodando neste PC"
+
+    def rodar():
+        try:
+            ok, texto = converter_para_git(**kw)
+        except Exception as e:
+            ok, texto = False, f"{type(e).__name__}: {e}"
+        finally:
+            _convertendo.release()
+        if ao_terminar:
+            ao_terminar(f"{FIM} {'' if ok else 'falhou: '}{texto}"[:200])
+
+    if em_segundo_plano:
+        threading.Thread(target=rodar, daemon=True).start()
+        return "comecei a converter o Mail Analytics deste PC para cópia do GitHub"
+    rodar()
+    return "pronto"
+
+
 def frase_da_atualizacao(r):
     """Resposta de atualizar_aqui -> frase curta para a coluna de resposta da Comandos_PC."""
     if r.get("erro"):
