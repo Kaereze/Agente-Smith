@@ -284,6 +284,70 @@ def converter(ao_terminar=None, em_segundo_plano=True, **kw):
     return "pronto"
 
 
+COMANDO_SIMULAR = "mail_simular"     # "mail_simular" (ontem) ou "mail_simular 2026-12-05"
+LIMITE_SIMULACAO_S = 20 * 60
+_simulando = threading.Lock()
+
+
+def data_da_simulacao(comando, hoje=None):
+    """'mail_simular' -> ontem; 'mail_simular AAAA-MM-DD' -> esse dia (passado, até MAX_ATRAS dias). ValueError se não vale."""
+    hoje = hoje or datetime.date.today()
+    partes = str(comando or "").split()
+    if len(partes) == 1:
+        return hoje - datetime.timedelta(days=1)
+    if len(partes) != 2 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", partes[1]):
+        raise ValueError("use mail_simular ou mail_simular AAAA-MM-DD")
+    try:
+        dia = datetime.date.fromisoformat(partes[1])
+    except ValueError:
+        raise ValueError("data que não existe")
+    if dia >= hoje or (hoje - dia).days > MAX_ATRAS:
+        raise ValueError(f"só dias que já passaram, até {MAX_ATRAS} dias atrás")
+    return dia
+
+
+def _rodar_simulacao(pasta, dia):
+    ambiente = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+    r = subprocess.run([str(pasta / ".venv" / "Scripts" / "python.exe"), str(pasta / "src" / "simular_coleta.py"),
+                        f"--data={dia.isoformat()}"], cwd=str(pasta), capture_output=True, text=True, encoding="utf-8",
+                       errors="replace", env=ambiente, timeout=LIMITE_SIMULACAO_S, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    linhas = [l.strip() for l in (r.stdout or "").splitlines() if l.strip()]
+    final = next((l for l in reversed(linhas) if l.startswith("SIMULAÇÃO")), "")
+    return final or f"a simulação não terminou (saída {r.returncode}): {((r.stderr or '').strip().splitlines() or [''])[-1][:120]}"
+
+
+def simular(comando, ao_terminar=None, rodar=_rodar_simulacao, em_segundo_plano=True):
+    """João, 06/12/2026: testar a coleta em todos os PCs sem gravar nada. Roda src/simular_coleta.py do Mail Analytics deste
+    PC (só lê o Outlook e o cadastro) -> frase imediata; o resumo vai para ao_terminar."""
+    try:
+        dia = data_da_simulacao(comando)
+    except ValueError as e:
+        return f"não fiz: {e}"
+    pasta = next((p for p in _pastas_possiveis() if (p / "src" / "simular_coleta.py").exists()
+                  and (p / ".venv" / "Scripts" / "python.exe").exists()), None)
+    if pasta is None:
+        return "não fiz: o Mail Analytics deste PC não tem a simulação (rode mail_atualizar antes)"
+    if not _simulando.acquire(blocking=False):
+        return "não fiz: já há uma simulação rodando neste PC"
+
+    def tocar():
+        try:
+            texto = rodar(pasta, dia)
+        except Exception as e:
+            texto = f"falhou: {type(e).__name__}: {str(e)[:120]}"
+        finally:
+            _simulando.release()
+        logger.info(f"🧪 {texto}")
+        if ao_terminar:
+            ao_terminar(f"{FIM} {texto}"[:200])
+
+    if em_segundo_plano:
+        threading.Thread(target=tocar, daemon=True).start()
+    else:
+        tocar()
+    return f"comecei a simular a coleta de {dia:%d/%m} (nada é gravado)"
+
+
 def frase_da_atualizacao(r):
     """Resposta de atualizar_aqui -> frase curta para a coluna de resposta da Comandos_PC."""
     if r.get("erro"):

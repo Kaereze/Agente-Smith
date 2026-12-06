@@ -238,6 +238,8 @@ class SistemaMixin:
                 texto = mail_analytics_pc.frase_da_atualizacao(mail_analytics_pc.atualizar_aqui())
             elif base == mail_analytics_pc.COMANDO_CONVERTER:   # 06/12/2026: Mail Analytics solto vira cópia do GitHub
                 texto = mail_analytics_pc.converter(ao_terminar=lambda fim: _responder_comando(self, id_c, comando, fim))
+            elif base == mail_analytics_pc.COMANDO_SIMULAR:   # 06/12/2026: testa a coleta sem gravar nada
+                texto = mail_analytics_pc.simular(comando, ao_terminar=lambda fim: _responder_comando(self, id_c, comando, fim))
             elif base == mail_analytics_pc.COMANDO:
                 texto = mail_analytics_pc.recuperar(comando, ao_terminar=lambda fim: _responder_comando(self, id_c, comando, fim))
             else:

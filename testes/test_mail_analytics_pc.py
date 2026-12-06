@@ -284,3 +284,36 @@ def test_acha_a_pasta_mails_analytcs_do_pc_da_camila(tmp_path, monkeypatch):
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
     monkeypatch.setattr(ma, "PASTA", tmp_path / "nao_existe")
     assert pasta in ma._pastas_possiveis()
+
+
+# ---- simular a coleta (06/12/2026) ----
+
+def test_data_da_simulacao():
+    hoje = datetime.date(2026, 12, 6)
+    assert ma.data_da_simulacao("mail_simular", hoje) == datetime.date(2026, 12, 5)
+    assert ma.data_da_simulacao("mail_simular 2026-12-04", hoje) == datetime.date(2026, 12, 4)
+    for ruim in ("mail_simular 2026-12-06", "mail_simular 2026-10-01", "mail_simular amanha", "mail_simular 2026-02-30"):
+        with pytest.raises(ValueError):
+            ma.data_da_simulacao(ruim, hoje)
+
+
+def test_simular_roda_o_simulador_do_mail_analytics_e_devolve_o_resumo(tmp_path, monkeypatch):
+    pasta = instalado(tmp_path / "Desktop" / "Mail Analitycs")
+    (pasta / "src").mkdir()
+    (pasta / "src" / "simular_coleta.py").write_text("")
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setattr(ma, "PASTA", tmp_path / "nao_existe")
+    fim = []
+    texto = ma.simular("mail_simular", ao_terminar=fim.append, rodar=lambda p, d: f"SIMULAÇÃO OK em {p.name}", em_segundo_plano=False)
+    assert texto.startswith("comecei a simular") and fim == ["Mail Analytics: SIMULAÇÃO OK em Mail Analitycs"]
+
+
+def test_simular_sem_o_simulador_pede_para_atualizar(tmp_path, monkeypatch):
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setattr(ma, "PASTA", tmp_path / "nao_existe")
+    assert "mail_atualizar" in ma.simular("mail_simular", em_segundo_plano=False)
+
+
+def test_simular_e_comando_aceito():
+    from rede import rede_pcs
+    assert ma.COMANDO_SIMULAR in rede_pcs.COMANDOS

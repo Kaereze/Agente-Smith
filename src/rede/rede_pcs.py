@@ -16,7 +16,7 @@ import ajustes
 
 ABA_COMANDOS = "Comandos_PC"
 CAB_COMANDOS = ["Quando", "ID", "Para", "Comando", "Por", "Resposta"]
-COMANDOS = {"atualizar", "ligar_servidor", "desligar_servidor", "mail_dias", "mail_atualizar", "mail_converter_git"}   # a 1ª palavra do comando; ligar_servidor leva o endereço depois
+COMANDOS = {"atualizar", "ligar_servidor", "desligar_servidor", "mail_dias", "mail_atualizar", "mail_converter_git", "mail_simular"}   # a 1ª palavra do comando; ligar_servidor leva o endereço depois
 VALIDADE_COMANDO_MIN = ajustes.valor("atualizacao.validade_comando_minutos")   # pedido mais velho que isso não é executado (PC estava desligado)
 PC_ONLINE_SEGUNDOS = ajustes.valor("rede.pc_online_segundos")
 CONFERENCIA_ATRASADA_MIN = ajustes.valor("rede.conferencia_atrasada_minutos")   # conferente parado: sem volta do Outlook há mais que isso
