@@ -152,3 +152,50 @@ def test_no_fim_de_semana_so_exige_quem_trabalhou():
     assert rs.agentes_faltando(rel([], [])) == ["João", "Cristian"]                        # nada gravado: não sai
     assert rs.agentes_faltando(rel(["João"], [], disponivel=False)) == ["Cristian"]        # sem as pastas, a dupla
     assert len(rs.agentes_faltando(rel(["João"], ["João"], ini="2026-12-04"))) == 4        # sexta: os 5
+
+
+class _BackendMA:
+    """Planilha do Mail Analytics de mentira: conta quantas vezes foi lida."""
+    def __init__(self, abas):
+        self.abas, self.leituras = abas, 0
+
+    def ler_abas(self, _planilha, nomes):
+        self.leituras += 1
+        return {n: self.abas[n] for n in nomes if n in self.abas}, {}
+
+
+_CAB = ["Data", "Hotel", "Emails Recebidos", "Emails Enviados", "LIgações", "Substituições/Cancelamentos", "NFs Emitidas"]
+
+
+def test_cabecalho_com_letra_trocada_ainda_le_as_ligacoes():
+    # 07/12/2026: a aba do Cristian tem "LIgações" (I maiúsculo) e as ligações dele vinham 0 no Painel
+    backend = _BackendMA({"Agente_Cristian": [_CAB, ["06/12/2026", "PORTO MAR", "3", "13", "2", "0", "4"]]})
+    reg = rs.ler(backend, forcar=True)["Cristian"][0]
+    assert (reg["recebidos"], reg["enviados"], reg["ligacoes"], reg["nfs"]) == (3, 13, 2, 4)
+
+
+def test_faltando_agente_a_tela_rele_a_planilha_sem_esperar_os_30_min(monkeypatch):
+    # 07/12/2026: o Cristian grava às 08:01; a tela do João tinha lido antes e ficava "sem dados" dele por até 30 min
+    import threading
+    import time
+    import app_servidor
+    linha = lambda op: ["06/12/2026", "H " + op, "1", "1", "0", "0", "1"]   # noqa: E731
+    abas = {aba: [_CAB, linha(op)] for op, aba in rs.ABAS.items() if op != "Cristian"}
+    abas["Agente_Cristian"] = [_CAB]
+    backend = _BackendMA(abas)
+    estado = app_servidor.Estado.__new__(app_servidor.Estado)
+    estado.backend, estado.cfg, estado.lock, estado.solicitacoes = backend, {}, threading.Lock(), []
+    estado._contagem_fim_de_semana = lambda: {}
+    estado._nf_dropbox = type("N", (), {"dados": lambda self: {}})()
+    monkeypatch.setattr(app_servidor.datetime, "date", type("D", (datetime.date,), {"today": staticmethod(lambda: datetime.date(2026, 12, 7))}))
+    monkeypatch.setattr(app_servidor.notas_dropbox, "resumo", lambda *a: {"disponivel": False})
+    monkeypatch.setattr(app_servidor.notas_dropbox, "aplicar", lambda *a: False)
+    rs.ler(backend, forcar=True)
+    assert "Cristian" in estado.relatorio_semana(1, "dia", "semana")["faltam"]
+    abas["Agente_Cristian"].append(linha("Cristian"))                      # o robô do Cristian grava
+    lidas = backend.leituras
+    assert "Cristian" in estado.relatorio_semana(1, "dia", "semana")["faltam"]   # leitura de agora há pouco: não relê ainda
+    assert backend.leituras == lidas
+    rs._CACHE["em"] = time.monotonic() - app_servidor.RELER_SE_FALTA_S - 1
+    rel = estado.relatorio_semana(1, "dia", "semana")
+    assert rel["faltam"] == [] and rel["por_agente"]["Cristian"]["recebidos"] == 1 and backend.leituras == lidas + 1

@@ -41,8 +41,8 @@ def ler(backend, planilha=PLANILHA_MAIL_ANALYTICS, forcar=False):
         linhas = lidas.get(aba) or []
         if not linhas:
             continue
-        cab = [str(c).strip() for c in linhas[0]]
-        idx = {k: cab.index(nome) for k, nome in CAMPOS if nome in cab}
+        cab = [str(c).strip().lower() for c in linhas[0]]   # 07/12/2026: a aba do Cristian tem "LIgações" (I maiúsculo)
+        idx = {k: cab.index(nome.lower()) for k, nome in CAMPOS if nome.lower() in cab}
         regs = []
         for l in linhas[1:]:
             if not l or len(l) < 2:

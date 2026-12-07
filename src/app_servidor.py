@@ -73,6 +73,7 @@ from central.tratamento import normalizar
 import ajustes
 
 logger = configurar_logging("app")
+RELER_SE_FALTA_S = 120   # relatório da Gerência faltando um agente: relê o Mail Analytics no máximo a cada 2 min (07/12/2026)
 
 PORTA = 8765
 PASTA_UI = PASTA_PROJETO / "app_ui"
@@ -442,9 +443,10 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
         except (OSError, ValueError):
             return []
 
-    def relatorio_semana(self, deslocamento=0, tipo="semana", contra="anterior"):
+    def relatorio_semana(self, deslocamento=0, tipo="semana", contra="anterior", _relido=False):
         """Relatório do dia ou da semana: Mail Analytics (só leitura) + pedidos de formulário do Painel."""
         dados_ma = relatorio_semana.ler(self.backend, self.cfg.get("mail_analytics_planilha", relatorio_semana.PLANILHA_MAIL_ANALYTICS))
+        lido_ha = time.monotonic() - relatorio_semana._CACHE["em"]
         with self.lock:
             pedidos = [(s["data"], self.cadastro.dados(s["hotel"]).get("agente", "")) for s in self.solicitacoes if s.get("data")]
         rel = relatorio_semana.montar(dados_ma, datetime.date.today(), deslocamento, pedidos, tipo if tipo in ("dia", "mes") else "semana",
@@ -467,6 +469,14 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
             texto_html = relatorio_semana.html_do_relatorio(rel.get("texto", ""))
             rel["html"], rel["sem_dados"] = {"claro": texto_html, "escuro": texto_html}, []
         rel["faltam"] = relatorio_semana.agentes_faltando(rel)   # com alguém aqui, não vai aos gerentes
+        if rel["faltam"] and not _relido and lido_ha > RELER_SE_FALTA_S:
+            # 07/12/2026: o Cristian grava às 08:01 (uma hora depois dos outros); com a leitura guardada por 30 min, a tela do João
+            # seguia "sem dados" dele. Faltando alguém, relê a planilha (no máximo a cada RELER_SE_FALTA_S).
+            try:
+                relatorio_semana.ler(self.backend, self.cfg.get("mail_analytics_planilha", relatorio_semana.PLANILHA_MAIL_ANALYTICS), forcar=True)
+                return self.relatorio_semana(deslocamento, tipo, contra, _relido=True)
+            except Exception as e:
+                logger.debug(f"releitura do Mail Analytics (faltava {rel['faltam']}): {e}")
         rel["remetente"] = str((self.cfg.get("gerencia") or {}).get("conta_remetente", "") or "")
         rel["destinatarios_sugeridos"] = [str(e) for e in (self.cfg.get("gerencia") or {}).get("destinatarios", []) if "@" in str(e)]
         self._ultimo_relatorio = rel
