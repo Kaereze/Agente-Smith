@@ -1,0 +1,6 @@
+/* Hora a hora (GraficoHoraAHora.jsx): usa também as classes .mov-* do gráfico de movimento. Só altura e opacidade se mexem. */
+.hora-coluna { transform-origin: center bottom; transform-box: fill-box; transform: scaleY(0); transition: transform .7s cubic-bezier(.3, .7, .2, 1); }
+.grafico-hora.ligado .hora-coluna { transform: scaleY(1); }
+.hora-pico { fill: var(--vidro-forte); opacity: .7; }
+.hora-pico-texto { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .hora-coluna { transition: none; transform: scaleY(1); } }

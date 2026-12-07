@@ -10,6 +10,7 @@ import Sparkline from "../../componentes/Sparkline.jsx";
 import Tabela from "../../componentes/Tabela.jsx";
 import Variacao from "../../componentes/Variacao.jsx";
 import GraficoMovimento from "../../componentes/GraficoMovimento.jsx";
+import GraficoHoraAHora from "../../componentes/GraficoHoraAHora.jsx";
 import { Rosca, Barra } from "../../componentes/Graficos.jsx";
 import { Pergunta } from "../../componentes/Bloco.jsx";
 import EnvioAutomatico from "./EnvioAutomatico.jsx";
@@ -115,6 +116,14 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
         <Pergunta assunto={`Últimos ${dias.length} dias · até ${dataBR(rel.ref_dia || rel.ini)}`}>Como foi o movimento até aqui?</Pergunta>
         {dias.length < MAIS_DE_UM_DIA ? <p className="resposta">Ainda só há um dia gravado.</p> : <GraficoMovimento dias={dias} ligado={ligado} />}
       </section>
+
+      {ehDia && (
+        <section className="bloco vidro entra ma-largo" style={{ "--i": 7.5 }}>
+          <Pergunta assunto={`Hora a hora · ${curto}`}>Em que horas o dia pesou mais?</Pergunta>
+          <GraficoHoraAHora porHora={rel.por_hora || {}} ligado={ligado} />
+          {!!(rel.por_hora_sem || []).length && <p className="ma-nota" role="status">Faltou a contagem de e-mails por hora de {rel.por_hora_sem.join(", ")}.</p>}
+        </section>
+      )}
 
       <section className="bloco vidro entra ma-metade" style={{ "--i": 8 }}>
         <Pergunta assunto={`Equipe · ${curto}`}>Quem emitiu as NF?</Pergunta>
