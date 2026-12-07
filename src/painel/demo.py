@@ -362,7 +362,7 @@ class BackendDemo:
             linhas = [cab]
             for i in range(70, 0, -1):
                 dia = hoje - datetime.timedelta(days=i)
-                if dia.weekday() >= 5:
+                if dia.weekday() >= 5 and agente not in rs.AGENTES_FIM_DE_SEMANA:   # quem trabalha sábado e domingo tem esses dias
                     continue
                 for hotel in hoteis:
                     rec = r.randint(0, 9)
@@ -421,7 +421,7 @@ def preparar(estado, backend):
     from painel import relatorio_semana as _rs
     sorteio, hoje_ = random.Random(20261202), datetime.date.today()   # notas salvas nas pastas do Dropbox (fictícias)
     estado._nf_dropbox.fixo = {ag: {(hoje_ - datetime.timedelta(days=i)).isoformat(): sorteio.randint(8, 30) for i in range(0, 75)
-                                    if (hoje_ - datetime.timedelta(days=i)).weekday() < 5} for ag in _rs.ABAS}
+                                    if (hoje_ - datetime.timedelta(days=i)).weekday() < 5 or ag in _rs.AGENTES_FIM_DE_SEMANA} for ag in _rs.ABAS}
     for l in backend.abas[envio_nf.ABA_PCS][1:]:   # todos na mesma versão deste Painel
         l[5] = str(getattr(estado, "versao", ""))
     contador = {"n": 0}

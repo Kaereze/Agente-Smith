@@ -1,6 +1,6 @@
 """Contagem do fim de semana pelo Painel (usuário, 11/10/2026).
 
-No fim de semana só João e Cristian trabalham, e o Mail Analytics deles guarda sexta e sábado e só grava na planilha,
+No fim de semana só João, Cristian e Camila trabalham, e o Mail Analytics deles guarda sexta e sábado e só grava na planilha,
 na manhã de segunda, UMA linha com sexta + sábado + domingo somados (com a data do domingo). Até lá a planilha fica
 sem esses dias. O Painel conta esses dias "por trás dos panos" — com as mesmas regras do Mail Analytics, simplificadas
 — e o relatório da Gerência usa essa contagem ENQUANTO o Mail Analytics não grava o domingo. Quando a linha do
@@ -25,7 +25,7 @@ import ajustes
 
 logger = configurar_logging("contagem_painel")
 
-AGENTES_FIM_DE_SEMANA = ("João", "Cristian")
+AGENTES_FIM_DE_SEMANA = ("João", "Cristian", "Camila")   # quem trabalha sábado e domingo (Camila entrou em 07/12/2026)
 DIAS_DO_BLOCO = (4, 5, 6)          # sexta, sábado, domingo (o Mail Analytics soma os 3 na linha do domingo)
 PREFIXO_ABA = "ContagemPainel_"
 CAB = ["Data", "Agente", "Hotel", "Caixa", "Recebidos", "Enviados", "NFs", "Ligações", "Contado em"]

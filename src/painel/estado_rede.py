@@ -198,6 +198,8 @@ class RedeMixin:
         do Outlook do PC principal (envio_relatorio). Só o principal atende."""
         if not e_principal(self.cfg) or sem_outlook(self.cfg):
             raise PermissionError("só o PC principal envia o relatório do Mail Analytics")
+        if not envio_relatorio.conferido(corpo):   # segunda trava (07/12/2026): quem pede sem ter conferido os agentes não envia
+            raise PermissionError("Relatório preso: o pedido não traz a conferência dos agentes do Mail Analytics.")
         import pythoncom
         pythoncom.CoInitialize()
         return envio_relatorio.enviar_aqui(outlook_vivo.aplicativo(), corpo, envio_relatorio.destinatarios_permitidos(self.cfg))
@@ -226,6 +228,8 @@ class RedeMixin:
         if faltam:   # trava (05/12/2026): sem os 5 agentes não sai, nem pelo botão nem pelo automático
             return {"ok": False, "motivo": f"Relatório preso: falta o Mail Analytics de {', '.join(faltam)}."}
         pedido = {"id": str(corpo.get("_id") or "") or "MA-" + uuid.uuid4().hex[:24], "para": validos, "assunto": rel["texto"].split("\n")[0],
+                  "conferido": {"faltam": [], "periodo": rel.get("ini", ""),   # o PC principal só manda com esta conferência (07/12/2026)
+                                "agentes": [a for a in relatorio_semana.ABAS if (rel.get("por_agente", {}).get(a) or {}).get("dias")]},
                   "html": (rel.get("html") or {}).get("escuro" if corpo.get("tema") == "escuro" else "claro") or relatorio_semana.html_do_relatorio(rel["texto"]),
                   "conta_de": str((self.cfg.get("gerencia") or {}).get("conta_remetente", ""))}
         permitidos = envio_relatorio.destinatarios_permitidos(self.cfg)
