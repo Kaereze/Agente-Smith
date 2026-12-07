@@ -209,3 +209,10 @@ def leitura_da_central_zerada(monkeypatch):
     import confirmar_nfs
     monkeypatch.setattr(confirmar_nfs, "_CACHE_CENTRAL",
                         {"hoteis_em": -1e9, "hoteis": {}, "trat": None, "trat_em": -1e9})
+
+
+@pytest.fixture(autouse=True)
+def mail_analytics_guardado_zerado(monkeypatch):
+    """A leitura guardada do Mail Analytics da Gerência é do processo: um teste não pode deixar dados para o seguinte (07/12/2026)."""
+    from painel import relatorio_semana
+    monkeypatch.setattr(relatorio_semana, "_CACHE", {"em": -1e9, "dados": None})
