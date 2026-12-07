@@ -311,9 +311,9 @@ def montar(rel, tema="claro", hoje=None):
         nomes_serie = {"pedidos": "Pedidos pelo formulário", "nf": "NF no Dropbox"}
         ordem = [k for k in ("pedidos", "nf") if k in ph]
         alto = max(max(ph[k][ini_h:fim_h + 1]) for k in ordem) or 1
-        base = ph[ordem[0]]
-        pico = max(range(ini_h, fim_h + 1), key=lambda h: (base[h], -h))
-        calmo = min(range(HORAS_MINIMAS[0], HORAS_MINIMAS[1] + 1), key=lambda h: (base[h], h))
+        movimento = {h: sum(ph[k][h] for k in ordem) for h in range(ini_h, fim_h + 1)}   # tudo o que aconteceu naquela hora
+        pico = max(movimento, key=lambda h: (movimento[h], -h))
+        calmo = min(range(HORAS_MINIMAS[0], HORAS_MINIMAS[1] + 1), key=lambda h: (movimento.get(h, 0), h))
 
         def barrinha(valor, cor):
             return (f'<td valign="bottom" style="padding:0 1px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>'
@@ -325,8 +325,11 @@ def montar(rel, tema="claro", hoje=None):
             f'<td align="center" style="padding:6px 0;border-top:1px solid {c["linha"]};font-size:11px;color:{c["texto"] if h == pico else c["apagado"]};'
             f'font-weight:{700 if h == pico else 400}">{h:02d}h{"<br>pico" if h == pico else ""}</td>' for h in range(ini_h, fim_h + 1))
         legenda = "".join(f'<td style="padding-right:16px"><span style="color:{cores[k]}">■</span> {nomes_serie[k]}</td>' for k in ordem)
-        pico_txt = " e ".join(f'{ph[k][pico]} {"pedidos" if k == "pedidos" else "NF"}' for k in ordem)
-        calmo_txt = " e ".join(f'{ph[k][calmo]} {"pedidos" if k == "pedidos" else "NF"}' for k in ordem)
+        def quantos(k, hora):
+            n = ph[k][hora]
+            return f'{n} NF' if k == "nf" else f'{n} pedido{"" if n == 1 else "s"}'
+        pico_txt = " e ".join(quantos(k, pico) for k in ordem)
+        calmo_txt = " e ".join(quantos(k, calmo) for k in ordem)
         hora_a_hora = (
             secao("s-hora", "Pedidos e NF por hora", "somando sábado e domingo" if rel.get("bloco") else "")
             + f'<tr><td style="padding:0 32px"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="color:{c["texto"]}"><tr>{colunas_h}</tr><tr>{rotulos_h}</tr></table>'

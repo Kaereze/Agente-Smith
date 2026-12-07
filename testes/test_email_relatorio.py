@@ -130,6 +130,10 @@ def test_hora_a_hora_so_aparece_com_dado_e_mostra_o_pico():
     assert "Pedidos e NF por hora" in t and "Pico às 10h: 21 pedidos e 16 NF." in t and "pico" in h
     assert "08h" in t and "18h" in t and "07h" not in t                    # pelo menos das 08h às 18h
     assert "Mais calmo às" in t
+    pedidos2, nf2 = [0] * 24, [0] * 24                                    # o pico conta pedidos e NF juntos; "1 pedido" no singular
+    pedidos2[12], nf2[12], pedidos2[11], nf2[11] = 15, 18, 1, 41
+    t2 = texto(er.montar(rel(por_hora={"pedidos": pedidos2, "nf": nf2}), "claro", HOJE))
+    assert "Pico às 11h: 1 pedido e 41 NF." in t2 and "Mais calmo às 08h: 0 pedidos e 0 NF." in t2
     pedidos[6] = 3                                                         # um pedido às 06h: o gráfico abre mais cedo
     assert "06h" in texto(er.montar(rel(por_hora={"pedidos": pedidos}), "claro", HOJE))
     assert "somando sábado e domingo" in texto(er.montar(rel(bloco=True, por_hora={"pedidos": pedidos}), "claro", HOJE))
