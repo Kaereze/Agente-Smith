@@ -73,11 +73,12 @@ def agentes_faltando(rel):
 
     def sem(a):
         return not (por.get(a) or {}).get("dias")
-    if rel.get("tipo") == "dia" and rel.get("ini") and datetime.date.fromisoformat(rel["ini"]).weekday() >= 5:
+    if rel.get("tipo") == "dia" and rel.get("ini") and (rel.get("bloco") or datetime.date.fromisoformat(rel["ini"]).weekday() >= 5):
         pastas = rel.get("nf_dropbox") or {}
-        if not pastas.get("disponivel"):   # sem as pastas não dá para saber: exige a dupla do fim de semana
-            return [a for a in AGENTES_FIM_DE_SEMANA if sem(a)]
-        trabalhou = [a for a in ABAS if (pastas.get("por_agente", {}).get(a) or {}).get("total")]
+        sexta = list(AGENTES_COM_SEXTA) if rel.get("bloco") else []   # relatório do fim de semana: a sexta deles também vale
+        if not pastas.get("disponivel"):   # sem as pastas não dá para saber: exige os três do fim de semana
+            return [a for a in list(AGENTES_FIM_DE_SEMANA) + sexta if sem(a)]
+        trabalhou = [a for a in ABAS if (pastas.get("por_agente", {}).get(a) or {}).get("total") or a in sexta]
         if not trabalhou and all(sem(a) for a in ABAS):   # ninguém gravou nada: não há o que enviar
             return list(AGENTES_FIM_DE_SEMANA)
         return [a for a in trabalhou if sem(a)]
@@ -90,6 +91,14 @@ def agentes_faltando(rel):
 
 
 AGENTES_FIM_DE_SEMANA = ("João", "Cristian", "Camila")   # o mesmo de contagem_painel (um teste confere)
+AGENTES_COM_SEXTA = ("Bernardo", "Clara")   # no relatório de segunda entra também a sexta deles (João, 07/12/2026)
+
+
+def faixa_do_agente(agente, ini, fim, bloco):
+    """(ini, fim) do agente no período. Fim de semana (relatório de segunda): sábado e domingo; Bernardo e Clara também a sexta."""
+    if not bloco:
+        return ini, fim
+    return (fim - datetime.timedelta(days=2) if agente in AGENTES_COM_SEXTA else fim - datetime.timedelta(days=1)), fim
 
 
 def _somar(regs, ini, fim):
@@ -164,11 +173,19 @@ def montar(dados, hoje, deslocamento=0, pedidos=None, tipo="semana", painel=None
         ultimo = max((r["dia"] for regs in dados.values() for r in regs if r["dia"] <= hoje), default=hoje)
         deslocamento = (hoje - ultimo).days
     ini, fim, ini_ant, fim_ant = periodo(hoje, tipo, deslocamento, contra)
+    # Domingo (João, 07/12/2026): o "dia" de domingo é o relatório do FIM DE SEMANA, que sai na segunda: sábado e domingo somados
+    # (Bernardo e Clara também com a sexta), contra o fim de semana anterior. Os outros dias seguem sem soma.
+    bloco = tipo == "dia" and ini.weekday() == 6
+    sete = datetime.timedelta(days=7)
+    faixas = {a: faixa_do_agente(a, ini, fim, bloco) for a in dados}
+    if bloco:
+        ini, ini_ant, fim_ant = ini - datetime.timedelta(days=1), ini - datetime.timedelta(days=1) - sete, fim - sete
     fim_real = min(fim, hoje)
     por_agente, anterior = {}, {}
     for agente, regs in dados.items():
-        por_agente[agente] = _somar(regs, ini, fim)
-        anterior[agente] = _somar(regs, ini_ant, fim_ant)
+        a_ini, a_fim = faixas[agente] if bloco else (ini, fim)
+        por_agente[agente] = _somar(regs, a_ini, a_fim)
+        anterior[agente] = _somar(regs, a_ini - sete, a_fim - sete) if bloco else _somar(regs, ini_ant, fim_ant)
     for agente, d in por_agente.items():
         d["pedidos"] = sum(1 for q, a in (pedidos or []) if a == agente and ini.isoformat() <= q <= fim.isoformat())
         anterior[agente]["pedidos"] = sum(1 for q, a in (pedidos or []) if a == agente and ini_ant.isoformat() <= q <= fim_ant.isoformat())
@@ -177,9 +194,10 @@ def montar(dados, hoje, deslocamento=0, pedidos=None, tipo="semana", painel=None
     total_ant = {k: sum(d.get(k, 0) for d in anterior.values()) for k in chaves}
     hoteis = {}
     for agente, regs in dados.items():
+        a_ini, a_fim = faixas[agente] if bloco else (ini, fim)
         for r in regs:
-            agora_ = ini <= r["dia"] <= fim
-            if agora_ or ini_ant <= r["dia"] <= fim_ant:
+            agora_ = a_ini <= r["dia"] <= a_fim
+            if agora_ or (a_ini - sete <= r["dia"] <= a_fim - sete if bloco else ini_ant <= r["dia"] <= fim_ant):
                 h = hoteis.setdefault(r["hotel"], {"hotel": r["hotel"], "agente": agente, "recebidos": 0, "nfs": 0, "subst_canc": 0,
                                                    "recebidos_ant": 0, "nfs_ant": 0, "subst_canc_ant": 0})
                 for k in ("recebidos", "nfs", "subst_canc"):
@@ -193,9 +211,9 @@ def montar(dados, hoje, deslocamento=0, pedidos=None, tipo="semana", painel=None
     while d <= min(fim_real, gravado_ate):
         por_dia[d] = {k: 0 for k, _ in CAMPOS}
         d += datetime.timedelta(days=1)
-    for regs in dados.values():
+    for agente, regs in dados.items():
         for r in regs:
-            if r["dia"] in por_dia:
+            if r["dia"] in por_dia and (not bloco or faixas[agente][0] <= r["dia"] <= faixas[agente][1]):
                 for k, _ in CAMPOS:
                     por_dia[r["dia"]][k] += r.get(k, 0)
     ref = min(fim_real, gravado_ate)   # o dia mais novo COM dado dentro do período: dele saem os gráficos e as comparações
@@ -218,7 +236,9 @@ def montar(dados, hoje, deslocamento=0, pedidos=None, tipo="semana", painel=None
             "hoteis": top, "hoteis_todos": todos_hoteis, "por_dia": [{"dia": q.isoformat(), **v} for q, v in por_dia.items()], "ini_anterior": ini_ant.isoformat(), "fim_anterior": fim_ant.isoformat(),
             "ultimo_dia": {a: d.isoformat() if d else "" for a, d in ultimo_dia.items()},
             "tipo": tipo, "contado_painel": [a for a in contado_painel if por_agente.get(a, {}).get("dias")],
-            "texto": resumo_texto(ini, fim_real, por_agente, total, total_ant, top, "dia_semana" if tipo == "dia" and contra == "semana" else tipo)}
+            "bloco": bloco, "ini_agente": {a: f[0].isoformat() for a, f in faixas.items()} if bloco else {},
+            "texto": resumo_texto(ini, fim_real, por_agente, total, total_ant, top,
+                                  "fim_de_semana" if bloco else "dia_semana" if tipo == "dia" and contra == "semana" else tipo)}
 
 
 def html_do_relatorio(texto):
@@ -243,8 +263,9 @@ def _var(agora, antes, tipo="semana"):
     if not antes:
         return ""
     v = round(100 * (agora - antes) / antes)
-    contra = {"dia": "dia anterior", "dia_semana": "mesmo dia da semana passada", "mes": "mês anterior"}.get(tipo, "semana anterior")
-    return f" ({'+' if v > 0 else ''}{v}% vs {contra})" if v else f" (igual ao {contra})" if tipo in ("dia", "dia_semana", "mes") else f" (igual à {contra})"
+    contra = {"dia": "dia anterior", "dia_semana": "mesmo dia da semana passada", "mes": "mês anterior",
+              "fim_de_semana": "fim de semana anterior"}.get(tipo, "semana anterior")
+    return f" ({'+' if v > 0 else ''}{v}% vs {contra})" if v else f" (igual ao {contra})" if tipo in ("dia", "dia_semana", "mes", "fim_de_semana") else f" (igual à {contra})"
 
 
 DIAS = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
@@ -253,7 +274,8 @@ DIAS = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-
 def resumo_texto(ini, fim, por_agente, total, total_ant, top, tipo="semana"):
     """Texto pronto pra colar no WhatsApp/e-mail do gerente."""
     titulo = (f"Relatório do dia — {ini:%d/%m/%Y} ({DIAS[ini.weekday()]})" if tipo in ("dia", "dia_semana") else f"Relatório do mês — {ini:%d/%m} a {fim:%d/%m}"
-              if tipo == "mes" else f"Relatório da semana — {ini:%d/%m} a {fim:%d/%m}")
+              if tipo == "mes" else f"Relatório do fim de semana — {ini:%d/%m} a {fim:%d/%m}" if tipo == "fim_de_semana"
+              else f"Relatório da semana — {ini:%d/%m} a {fim:%d/%m}")
     _v = lambda a, b: _var(a, b, tipo)
     linhas = [titulo, "",
               f"• Pedidos de NF (formulário): {total['pedidos']}{_v(total['pedidos'], total_ant['pedidos'])}",

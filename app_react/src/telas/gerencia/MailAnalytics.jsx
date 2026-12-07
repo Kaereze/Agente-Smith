@@ -60,17 +60,18 @@ export default function MailAnalytics({ rel, tipo, ligado, admin, aoEnviar }) {
     cor: nfDe(nome) > 0 ? CORES_AGENTES[i % CORES_AGENTES.length] : "var(--apagado)" }));   // todos os agentes na lista, até quem emitiu 0
   const corDe = (nome) => (fatias.find((f) => f.nome === nome) || {}).cor || "var(--apagado)";
   const n = (l, k) => (semDados(l) ? <span className="ma-sem">sem dados</span> : l[k] || 0);
-  const titulo = ehDia ? dataCompleta(rel.ref_dia || rel.ini) : `${dataBR(rel.ini)} a ${dataBR(rel.ate || rel.fim)}`;
-  const curto = ehDia ? `${nomeDoDia(rel.ref_dia || rel.ini).split("-")[0]} ${dataBR(rel.ref_dia || rel.ini)}` : `${dataBR(rel.ini)} a ${dataBR(rel.ate || rel.fim)}`;   // a data em todo bloco: ao rolar a tela ela não se perde
+  const fds = !!rel.bloco;   // domingo = relatório do fim de semana (sábado + domingo; Bernardo e Clara também a sexta)
+  const titulo = ehDia && !fds ? dataCompleta(rel.ref_dia || rel.ini) : `${dataBR(rel.ini)} a ${dataBR(rel.ate || rel.fim)}`;
+  const curto = ehDia && !fds ? `${nomeDoDia(rel.ref_dia || rel.ini).split("-")[0]} ${dataBR(rel.ref_dia || rel.ini)}` : `${dataBR(rel.ini)} a ${dataBR(rel.ate || rel.fim)}`;   // a data em todo bloco: ao rolar a tela ela não se perde
   const aviso = ehDia && rel.ref_dia && rel.ref_dia !== rel.ini;   // o dia pedido ainda não foi gravado: a tela mostra o último que foi
 
   return (
     <div className="ger-grade ma-grade">
       <section className="bloco vidro entra ma-topo">
         <div className="ma-topo-texto">
-          <span className="ma-quando">{ehDia ? (quando(rel.ref_dia || rel.ini) || "Relatório do dia") : tipo === "mes" ? "Relatório do mês" : "Relatório da semana"}</span>
+          <span className="ma-quando">{fds ? "Relatório do fim de semana" : ehDia ? (quando(rel.ref_dia || rel.ini) || "Relatório do dia") : tipo === "mes" ? "Relatório do mês" : "Relatório da semana"}</span>
           <h2 className="ma-data">{titulo}</h2>
-          <span className="ma-contra">Comparado com {ehDia ? dataCompleta(rel.ini_anterior) : `${dataBR(rel.ini_anterior)} a ${dataBR(rel.fim_anterior)}`}</span>
+          <span className="ma-contra">Comparado com {ehDia && !fds ? dataCompleta(rel.ini_anterior) : `${dataBR(rel.ini_anterior)} a ${dataBR(rel.fim_anterior)}`}</span>
           <div className="ma-frescor" aria-label="Até que dia cada agente tem dados" title="O Mail Analytics grava um dia depois; em amarelo, quem ainda não gravou o dia mostrado">
             {frescor.map((f) => {
               const nota = admin ? puxar.nota(f.nome) : null;

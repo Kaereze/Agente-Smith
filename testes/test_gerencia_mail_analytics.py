@@ -216,3 +216,54 @@ def test_o_pc_principal_recusa_pedido_sem_a_conferencia():
     assert not er.conferido({}) and not er.conferido({"conferido": {"faltam": ["Clara"], "agentes": ["João"]}})
     assert not er.conferido({"conferido": {"faltam": [], "agentes": []}})
     assert er.conferido({"conferido": {"faltam": [], "agentes": ["João", "Clara"]}})
+
+
+def _fds_dados():
+    def reg(dia, n, nf=1):
+        return {"dia": dia, "hotel": "HOTEL A", "recebidos": n, "enviados": n, "ligacoes": 1, "subst_canc": 0, "nfs": nf}
+    d = datetime.date
+    sex, sab, dom = d(2026, 12, 4), d(2026, 12, 5), d(2026, 12, 6)
+    return {"João": [reg(sex, 100), reg(sab, 10), reg(dom, 5)],            # a sexta dele já saiu no relatório de sábado
+            "Clara": [reg(sex, 7), reg(sab, 2), reg(dom, 1)],              # Clara: sexta + sábado + domingo
+            "Bernardo": [reg(sex, 3)], "Cristian": [reg(sab, 4), reg(dom, 0)], "Camila": [reg(sab, 6), reg(dom, 6)]}
+
+
+def test_relatorio_de_segunda_soma_o_fim_de_semana():
+    seg = datetime.date(2026, 12, 7)
+    rel = rs.montar(_fds_dados(), seg, 1, [], "dia", None, "semana")
+    assert rel["bloco"] and rel["ini"] == "2026-12-05" and rel["ate"] == "2026-12-06"
+    p = rel["por_agente"]
+    assert p["João"]["recebidos"] == 15 and p["João"]["ligacoes"] == 2          # sábado + domingo, sem a sexta
+    assert p["Cristian"]["recebidos"] == 4 and p["Camila"]["recebidos"] == 12
+    assert p["Clara"]["recebidos"] == 10 and p["Clara"]["ligacoes"] == 3       # sexta + sábado + domingo
+    assert p["Bernardo"]["recebidos"] == 3 and p["Bernardo"]["dias"] == 1      # só a sexta: não trabalhou no fim de semana
+    assert rel["total"]["recebidos"] == 15 + 4 + 12 + 10 + 3
+    assert rel["texto"].startswith("Relatório do fim de semana — 05/12 a 06/12")
+
+
+def test_os_outros_dias_seguem_sem_soma():
+    rel = rs.montar(_fds_dados(), datetime.date(2026, 12, 8), 1, [], "dia", None, "semana")   # relatório de terça: segunda
+    assert not rel["bloco"] and rel["ini"] == "2026-12-07"
+    sab = rs.montar(_fds_dados(), datetime.date(2026, 12, 7), 2, [], "dia", None, "semana")   # sábado sozinho, se pedirem
+    assert not sab["bloco"] and sab["por_agente"]["João"]["recebidos"] == 10
+
+
+def test_nf_do_fim_de_semana_vem_das_pastas_na_faixa_de_cada_um():
+    from painel import notas_dropbox as nd
+    rel = rs.montar(_fds_dados(), datetime.date(2026, 12, 7), 1, [], "dia", None, "semana")
+    pastas = {"João": {"2026-12-04": 40, "2026-12-05": 30, "2026-12-06": 51}, "Clara": {"2026-12-04": 20, "2026-12-05": 0, "2026-12-06": 0},
+              "Bernardo": {"2026-12-04": 25}, "Cristian": {"2026-12-05": 43}, "Camila": {"2026-12-06": 28}}
+    por = nd.resumo(pastas, rel)["por_agente"]
+    assert por["João"]["total"] == 81 and por["Clara"]["total"] == 20 and por["Bernardo"]["total"] == 25    # a sexta só entra para os dois
+    assert por["Cristian"]["total"] == 43 and por["Camila"]["total"] == 28
+
+
+def test_trava_do_fim_de_semana_exige_bernardo_e_clara_pela_sexta():
+    rel = rs.montar(_fds_dados(), datetime.date(2026, 12, 7), 1, [], "dia", None, "semana")
+    rel["nf_dropbox"] = {"disponivel": True, "por_agente": {a: {"total": 3} for a in ("João", "Cristian", "Camila")}}
+    assert rs.agentes_faltando(rel) == []
+    dados = _fds_dados()
+    dados.pop("Bernardo")
+    rel = rs.montar(dados, datetime.date(2026, 12, 7), 1, [], "dia", None, "semana")
+    rel["nf_dropbox"] = {"disponivel": True, "por_agente": {"João": {"total": 3}}}
+    assert rs.agentes_faltando(rel) == ["Bernardo"]

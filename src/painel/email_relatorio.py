@@ -26,6 +26,8 @@ def _periodo(rel):
     """-> (rótulo de cima, 'comparado com …', nome curto do anterior)."""
     tipo, ini, ate = rel.get("tipo"), rel.get("ini", ""), rel.get("ate") or rel.get("fim", "")
     ant, ant_fim = rel.get("ini_anterior", ""), rel.get("fim_anterior", "")
+    if rel.get("bloco"):
+        return (f"RELATÓRIO DO FIM DE SEMANA · SÁB {_br(ini)} A DOM {_br(ate)}", f"comparado com {_br(ant)} a {_br(ant_fim)}", "fim de semana anterior")
     if tipo == "dia":
         dia = datetime.date.fromisoformat(ini)
         return f"RELATÓRIO DO DIA · {DIAS[dia.weekday()].upper()} {_br(ini)}", f"comparado com {_br(ant)}", _br(ant)

@@ -96,7 +96,14 @@ def resumo(dados, rel):
 
     def soma(por_dia, a, b):
         return sum(n for dia, n in por_dia.items() if a <= dia <= b)
-    por = {ag: {"total": soma(pd, rel["ini"], rel["ate"]), "anterior": soma(pd, rel["ini_anterior"], rel["fim_anterior"])} for ag, pd in dados.items()}
+    def ini_de(ag):   # relatório do fim de semana: Bernardo e Clara começam na sexta
+        return (rel.get("ini_agente") or {}).get(ag, rel["ini"])
+
+    def antes(ag):
+        if not rel.get("bloco"):
+            return rel["ini_anterior"]
+        return (datetime.date.fromisoformat(ini_de(ag)) - datetime.timedelta(days=7)).isoformat()
+    por = {ag: {"total": soma(pd, ini_de(ag), rel["ate"]), "anterior": soma(pd, antes(ag), rel["fim_anterior"])} for ag, pd in dados.items()}
     return {"disponivel": True, "por_agente": por, "total": sum(v["total"] for v in por.values()),
             "total_anterior": sum(v["anterior"] for v in por.values())}
 

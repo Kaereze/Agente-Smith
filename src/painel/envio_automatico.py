@@ -99,6 +99,8 @@ def tick(estado, agora=None):
     agora = agora or datetime.datetime.now()
     dados = ler(estado)
     ontem = (agora.date() - datetime.timedelta(days=1)).isoformat()
+    if agora.weekday() == 6:   # domingo: o sábado vai somado ao domingo no relatório de segunda (07/12/2026)
+        return ""
     if not dados["ligado"] or dados["dia_enviado"] >= ontem or agora.time() < _hora(dados["hora"]):
         return ""
     rel = estado.relatorio_do_dia_para_envio()

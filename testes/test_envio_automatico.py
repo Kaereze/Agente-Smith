@@ -79,3 +79,10 @@ def test_fora_da_demonstracao_grava_no_arquivo_do_catalogo(monkeypatch, tmp_path
         demo = False
     assert ea.mudar(Real(), {"para": PARA[0], "ligado": True})["ok"]
     assert ea.ler(Real())["ligado"] and (tmp_path / "envio_automatico.json").exists()
+
+
+def test_domingo_nao_envia_o_sabado_sozinho_e_a_segunda_envia_o_fim_de_semana():
+    e = ligado(Estado())
+    assert ea.tick(e, datetime.datetime(2026, 12, 6, 10, 0)) == "" and not e.enviados     # domingo: o sábado vai somado na segunda
+    assert ea.tick(e, datetime.datetime(2026, 12, 7, 10, 0)) == "enviado" and len(e.enviados) == 1
+    assert e.enviados[0]["deslocamento"] == 1                                              # "ontem" de segunda = domingo = o fim de semana

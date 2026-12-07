@@ -194,7 +194,7 @@ def test_dia_de_fim_de_semana_vem_separado_pelo_painel():
     d = datetime.date
     painel = {"Cristian": [_reg(d(2026, 10, 10), 5), _reg(d(2026, 10, 11), 7)]}
     ma = {"Cristian": [_reg(d(2026, 10, 11), 22)]}   # linha do domingo = sexta+sábado+domingo somados
-    assert rs.montar(ma, d(2026, 10, 12), 1, painel=painel, tipo="dia")["por_agente"]["Cristian"]["recebidos"] == 7
+    assert rs.montar(ma, d(2026, 10, 12), 1, painel=painel, tipo="dia")["por_agente"]["Cristian"]["recebidos"] == 12   # domingo = fim de semana: sábado 5 + domingo 7
     assert rs.montar(ma, d(2026, 10, 12), 2, painel=painel, tipo="dia")["por_agente"]["Cristian"]["recebidos"] == 5
 
 

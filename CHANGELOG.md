@@ -16,6 +16,11 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - **Corrigido:** `mail_dias` também acha o Mail Analytics na Área de Trabalho (no PC da Clara ele não fica em C:\MailAnalytics).
 - **Adicionado:** o mesmo pela aba Comandos_PC: comando `mail_atualizar` (não depende do segredo da rede; a resposta diz a versão antes e depois).
 
+## [2026.12.07.2] — 2026-12-07 (relatório de segunda = fim de semana somado)
+
+- **Mudou:** o relatório de segunda traz o FIM DE SEMANA: sábado + domingo somados (recebidos, enviados, NF das pastas, ligações) de cada agente; Bernardo e Clara entram também com a sexta. Os outros dias seguem sem soma (terça traz segunda). Compara com o fim de semana anterior.
+- **Mudou:** o envio automático não manda nada no domingo (o sábado vai somado na segunda). A trava exige quem trabalhou e, nesse relatório, sempre Bernardo e Clara (sexta).
+
 ## [2026.12.07.1] — 2026-12-07 (Camila no fim de semana e segunda trava no envio)
 
 - **Mudou:** a Camila trabalha sábado e domingo como João e Cristian: o Painel guarda o fim de semana dela e a trava só exige quem trabalhou. A "Parte de cada um nas NF" já vinha certa (domingo: João 51 e Camila 28; Cristian não trabalhou).

@@ -231,7 +231,7 @@ def test_gerencia_mail_analytics_mostra_dados_e_a_seta_anterior_vai_para_tras(pa
     assert pagina.locator(".ma-frases li").count() >= 2 and pagina.locator(".ma-taxa").count() == 3
     assert pagina.locator(".ma-quando").inner_text().strip()
     atual = pagina.locator(".ma-data").inner_text()                                  # a data do dia anterior, com o dia da semana
-    assert "/" in atual and "," in atual and atual[0].isupper()
+    assert ("/" in atual and "," in atual and atual[0].isupper()) or (" a " in atual and "/" in atual)   # dia com o dia da semana; no domingo, o fim de semana
     pagina.locator("button[aria-label='dia anterior']").click()
     pagina.wait_for_function("t => document.querySelector('.ma-data')?.innerText && document.querySelector('.ma-data').innerText !== t", arg=atual, timeout=15000)   # a seta vai para trás, não para o dia que vem
     pagina.locator("button[aria-label='Próximo dia']").click()                      # e a seta do próximo volta ao dia de antes
