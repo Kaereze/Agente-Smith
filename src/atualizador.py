@@ -96,7 +96,7 @@ def situacao(so_etiquetadas=False):
     """-> {"atras": n, "frente": n, "limpo": bool, "erro": ""} em relação ao GitHub (faz git fetch).
     so_etiquetadas: "atras" conta só até a última etiqueta (canal automático)."""
     try:
-        _git("fetch", "--quiet", "--tags", "origin", timeout=120)
+        _git("fetch", "--quiet", "--tags", "--force", "origin", timeout=120)   # --force: etiqueta movida no GitHub (07/12/2026) não pode travar a atualização
         ramo = _git("rev-parse", "--abbrev-ref", "HEAD")
         frente = int(_git("rev-list", "--count", f"origin/{ramo}..{ramo}"))
         alvo = alvo_do_canal(ramo, so_etiquetadas)
@@ -154,7 +154,7 @@ def atualizar(so_etiquetadas=False):
         # lista de branches duplicada (provável autofetch do VS Code em paralelo) e falhava com "Cannot fast-forward to
         # multiple branches" (13/10/2026). O merge pela origin/<ramo> não depende do FETCH_HEAD.
         ramo = _git("rev-parse", "--abbrev-ref", "HEAD")
-        _git("fetch", "--quiet", "--tags", "origin", timeout=300)
+        _git("fetch", "--quiet", "--tags", "--force", "origin", timeout=300)
         ref = alvo_do_canal(ramo, so_etiquetadas)
         alvo = _git("rev-parse", f"{ref}^{{commit}}")
         try:
