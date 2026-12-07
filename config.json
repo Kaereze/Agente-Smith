@@ -152,7 +152,7 @@
     "fiscal_intelligence_id": "1e78L9EJeYzW_jWOZF5jqKPKu9vmKs1ZBstV_2FLZ_rY",
     "fi_minutos": 5,
     "_ajuda_somam_fim_de_semana": "Quem soma sábado+domingo na segunda (Mail Analytics). Os outros: fim de semana é dia a mais — só entra se trabalharem, sem aviso de soma",
-    "somam_fim_de_semana": ["João", "Cristian"],
+    "somam_fim_de_semana": ["João", "Cristian", "Camila"],
     "_ajuda_cnpj_hoteis": "Canceladas/substituídas: CNPJ do prestador -> hotel, pros CNPJs cuja razão social não tem o nome do hotel (ex.: RF HOTEIS LTDA). Os outros o Painel descobre sozinho",
     "cnpj_hoteis": {
       "21.391.113/0001-35": "CECOMTUR",

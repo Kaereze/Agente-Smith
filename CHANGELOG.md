@@ -9,6 +9,11 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.07.1] — 2026-12-07 (Camila no fim de semana e segunda trava no envio)
+
+- **Mudou:** a Camila trabalha sábado e domingo como João e Cristian: o Painel guarda o fim de semana dela e a trava só exige quem trabalhou. A "Parte de cada um nas NF" já vinha certa (domingo: João 51 e Camila 28; Cristian não trabalhou).
+- **Adicionado:** o PC principal só envia o relatório se o pedido trouxer a conferência dos agentes (ninguém faltando). Vale para o botão e o automático.
+
 ## [2026.12.05.3] — 2026-12-05 (o relatório só vai aos gerentes com os 5 agentes)
 
 - **Mudou:** faltando o Mail Analytics de qualquer um dos 5 agentes, o relatório não sai, nem pelo botão nem pelo automático (antes o automático enviava incompleto depois do limite). No sábado e no domingo só é exigido quem trabalhou (tem NF na pasta do Dropbox naquele dia).

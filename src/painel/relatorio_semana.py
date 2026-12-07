@@ -89,7 +89,7 @@ def agentes_faltando(rel):
     return [a for a in ABAS if sem(a) or (rel.get("tipo") != "dia" and (ultimo.get(a) or "") < ref)]
 
 
-AGENTES_FIM_DE_SEMANA = ("João", "Cristian")
+AGENTES_FIM_DE_SEMANA = ("João", "Cristian", "Camila")   # o mesmo de contagem_painel (um teste confere)
 
 
 def _somar(regs, ini, fim):

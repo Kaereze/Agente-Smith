@@ -144,6 +144,12 @@ def desligar_consolidado_aqui(rodar=subprocess.run):
     return resposta
 
 
+def conferido(corpo):
+    """O pedido traz a conferência feita por quem pediu: ninguém faltando e pelo menos um agente com dados."""
+    c = corpo.get("conferido")
+    return isinstance(c, dict) and c.get("faltam") == [] and bool(c.get("agentes"))
+
+
 def enviar_aqui(app, corpo, permitidos, agora=None):
     """No PC principal: manda o relatório pelo Outlook daqui, da conta do CECOMTUR. Pedido repetido não manda de novo."""
     id_pedido, para, cc, assunto, html, anexos = validar(corpo, permitidos)

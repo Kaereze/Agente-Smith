@@ -149,6 +149,23 @@ def test_no_fim_de_semana_so_exige_quem_trabalhou():
                 "nf_dropbox": {"disponivel": disponivel, "por_agente": {a: {"total": 3} for a in nf}}}
     assert rs.agentes_faltando(rel(["João"], ["João"])) == []                              # sábado: os outros não trabalharam
     assert rs.agentes_faltando(rel(["João"], ["João", "Cristian"])) == ["Cristian"]        # trabalhou e não gravou
-    assert rs.agentes_faltando(rel([], [])) == ["João", "Cristian"]                        # nada gravado: não sai
-    assert rs.agentes_faltando(rel(["João"], [], disponivel=False)) == ["Cristian"]        # sem as pastas, a dupla
+    assert rs.agentes_faltando(rel([], [])) == ["João", "Cristian", "Camila"]                        # nada gravado: não sai
+    assert rs.agentes_faltando(rel(["João"], [], disponivel=False)) == ["Cristian", "Camila"]  # sem as pastas, os três
     assert len(rs.agentes_faltando(rel(["João"], ["João"], ini="2026-12-04"))) == 4        # sexta: os 5
+
+
+def test_camila_trabalha_no_fim_de_semana_como_joao_e_cristian():
+    from painel import contagem_painel
+    assert rs.AGENTES_FIM_DE_SEMANA == contagem_painel.AGENTES_FIM_DE_SEMANA == ("João", "Cristian", "Camila")
+    rel = {"tipo": "dia", "ini": "2026-12-06", "por_agente": {a: {"dias": int(a == "João")} for a in rs.ABAS},
+           "nf_dropbox": {"disponivel": True, "por_agente": {"João": {"total": 51}, "Camila": {"total": 28}}}}
+    assert rs.agentes_faltando(rel) == ["Camila"]        # domingo: Camila trabalhou e ainda não gravou
+    rel["nf_dropbox"]["disponivel"] = False
+    assert rs.agentes_faltando(rel) == ["Cristian", "Camila"]
+
+
+def test_o_pc_principal_recusa_pedido_sem_a_conferencia():
+    from emails import envio_relatorio as er
+    assert not er.conferido({}) and not er.conferido({"conferido": {"faltam": ["Clara"], "agentes": ["João"]}})
+    assert not er.conferido({"conferido": {"faltam": [], "agentes": []}})
+    assert er.conferido({"conferido": {"faltam": [], "agentes": ["João", "Clara"]}})
