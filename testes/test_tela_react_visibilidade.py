@@ -263,7 +263,7 @@ def test_gerencia_mail_analytics_mostra_dados_e_a_seta_anterior_vai_para_tras(pa
     assert "Como o e-mail vai chegar" in pagina.locator(".janela").inner_text()                 # a pré-visualização: De, Para, Assunto e o corpo
     assert pagina.locator(".ger-email-cab dt").all_inner_texts() == ["De", "Para", "Assunto"]
     quadro = pagina.frame_locator(".ger-email-corpo")
-    assert quadro.locator("h2").inner_text() == "Quanto cada agente fez?"                       # o e-mail gráfico
+    assert quadro.locator("h2").inner_text().startswith("Como foi")                              # o e-mail gráfico (07/12/2026: começa pelo resumo do período)
     claro = quadro.locator("table").first.get_attribute("bgcolor")
     pagina.locator(".janela .abas-pilula button:has-text('Escuro')").click()
     pagina.wait_for_timeout(500)

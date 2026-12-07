@@ -443,6 +443,29 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
         except (OSError, ValueError):
             return []
 
+    def _por_hora(self, rel):
+        """Pedidos do formulário e NF das pastas por hora do dia do relatório (só o relatório do dia). {} sem dado nenhum."""
+        if rel.get("tipo") != "dia":
+            return {}
+        saida = {}
+        with self.lock:
+            carimbos = [s.get("carimbo", "") for s in self.solicitacoes if rel["ini"] <= (s.get("data") or "") <= rel["ate"]]
+        pedidos = [0] * 24
+        for carimbo in carimbos:
+            hora = relatorio_semana.hora_do_carimbo(carimbo)
+            if hora is not None:
+                pedidos[hora] += 1
+        if any(pedidos):
+            saida["pedidos"] = pedidos
+        try:
+            nf = notas_dropbox.por_hora(self._nf_dropbox.horas, rel["ini"], rel["ate"])
+        except Exception as e:   # sem a hora das notas o gráfico sai só com os pedidos
+            logger.debug(f"NF por hora: {e}")
+            nf = None
+        if nf and any(nf):
+            saida["nf"] = nf
+        return saida
+
     def relatorio_semana(self, deslocamento=0, tipo="semana", contra="anterior", _relido=False):
         """Relatório do dia ou da semana: Mail Analytics (só leitura) + pedidos de formulário do Painel."""
         dados_ma = relatorio_semana.ler(self.backend, self.cfg.get("mail_analytics_planilha", relatorio_semana.PLANILHA_MAIL_ANALYTICS))
@@ -461,6 +484,7 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
         except Exception as e:   # o Dropbox fora do ar não derruba o relatório
             logger.debug(f"notas do Dropbox no relatório: {e}")
             rel["nf_dropbox"] = {"disponivel": False}
+        rel["por_hora"] = self._por_hora(rel)   # o hora a hora do e-mail (pedidos e NF por hora)
         try:   # o e-mail gráfico, claro e escuro: exatamente o que sai; a tela mostra antes de enviar
             rel["html"] = {tema: email_relatorio.montar(rel, tema) for tema in ("claro", "escuro")}
             rel["sem_dados"] = email_relatorio.sem_dados(rel)

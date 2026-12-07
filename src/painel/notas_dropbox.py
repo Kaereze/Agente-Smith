@@ -38,8 +38,9 @@ def _listar(pasta):
         return None
 
 
-def contar(pastas, desde, listar=_listar):
-    """-> {agente: {"AAAA-MM-DD": quantas}} das notas (arquivos "NF …pdf") salvas de `desde` em diante; None se nenhuma pasta abriu."""
+def contar(pastas, desde, listar=_listar, horas=None):
+    """-> {agente: {"AAAA-MM-DD": quantas}} das notas (arquivos "NF …pdf") salvas de `desde` em diante; None se nenhuma pasta abriu.
+    horas: se vier um dict, é preenchido com {agente: {"AAAA-MM-DD": [24 contagens, uma por hora]}} (o hora a hora do e-mail, 07/12/2026)."""
     saida, achou = {}, False
     for pasta in pastas:
         agente = agente_da_pasta(pasta)
@@ -52,9 +53,12 @@ def contar(pastas, desde, listar=_listar):
             baixo = nome.lower()
             if not (baixo.endswith(".pdf") and baixo.startswith("nf")):
                 continue
-            dia = datetime.date.fromtimestamp(mtime)
+            salvo = datetime.datetime.fromtimestamp(mtime)
+            dia = salvo.date()
             if dia >= desde:
                 por_dia[dia.isoformat()] = por_dia.get(dia.isoformat(), 0) + 1
+                if horas is not None:
+                    horas.setdefault(agente, {}).setdefault(dia.isoformat(), [0] * 24)[salvo.hour] += 1
     return saida if achou else None
 
 
@@ -64,13 +68,15 @@ class Contagem:
     def __init__(self, pastas, listar=_listar, relogio=time.monotonic):
         self.pastas, self.listar, self.relogio = list(pastas or []), listar, relogio
         self.fixo, self.guardada, self.lendo = None, None, False   # guardada = (quando, dados)
+        self.horas = {}                    # a mesma leitura, por hora: {agente: {dia: [24]}}
         self.lock = threading.Lock()
 
     def _ler(self):
         desde = datetime.date.today() - datetime.timedelta(days=JANELA_DIAS)
-        dados = contar(self.pastas, desde, self.listar)
+        horas = {}
+        dados = contar(self.pastas, desde, self.listar, horas)
         with self.lock:
-            self.guardada, self.lendo = (self.relogio(), dados), False
+            self.guardada, self.horas, self.lendo = (self.relogio(), dados), horas, False
 
     def dados(self):
         if self.fixo is not None:
@@ -87,6 +93,18 @@ class Contagem:
             self._ler()
             return self.guardada[1]
         return g[1]
+
+
+def por_hora(horas, ini, ate):
+    """[24] notas salvas em cada hora, somando os agentes, de `ini` a `ate` (AAAA-MM-DD). None sem leitura por hora."""
+    if not horas:
+        return None
+    total = [0] * 24
+    for por_dia in horas.values():
+        for dia, contagens in por_dia.items():
+            if ini <= dia <= ate:
+                total = [a + b for a, b in zip(total, contagens)]
+    return total
 
 
 def resumo(dados, rel):

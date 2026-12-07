@@ -101,7 +101,7 @@ Mexa aqui quando uma TELA precisa de um número novo, uma rota nova ou um jeito 
 | `contagem_painel` | Contagem do fim de semana pelo Painel (usuário, 11/10/2026). |
 | `demo` | Modo demonstração: o Painel inteiro com dados FICTÍCIOS — pra abrir no PC de casa, sem Google, sem Outlook, |
 | `desempenho` | Medidor de desempenho (28/10/2026, pedido do João: "deixar o programa mais otimizado e fluido"). |
-| `email_relatorio` | O e-mail gráfico do relatório da Gerência, nas versões clara e escura (formato aprovado pelo João em 03/12/2026). |
+| `email_relatorio` | O e-mail gráfico do relatório da Gerência, nas versões clara e escura (formato aprovado pelo João em 03/12/2026; refeito em 07/12/2026). |
 | `envio_automatico` | Envio automático do relatório do dia aos chefes (João, 03/12/2026). |
 | `estado_correio` | Estado do correio: o espelho do Outlook dos 4 PCs, busca, ações sobre e-mails e conferência de NF. |
 | `estado_envio` | Estado do envio: pedir e conferir o envio da NF, ligações, Enviar/Receber todas e caixas com problema. |

@@ -6,6 +6,7 @@ SÓ LÊ a planilha do Mail Analytics (o código dele não é mexido — regra do
 guardada 30 min (cota do Google).
 """
 import datetime
+import re
 import time
 import ajustes
 
@@ -15,6 +16,12 @@ CAMPOS = [("recebidos", "Emails Recebidos"), ("enviados", "Emails Enviados"), ("
           ("subst_canc", "Substituições/Cancelamentos"), ("nfs", "NFs Emitidas")]
 CACHE_SEGUNDOS = ajustes.valor("google.relatorio_semana_cache_segundos")
 _CACHE = {"em": -1e9, "dados": None}
+
+
+def hora_do_carimbo(carimbo):
+    """'07/12/2026 13:29:22' (ou '2026-12-07 13:29') -> 13; None se não há hora no texto."""
+    m = re.search(r"(?<!\d)(\d{1,2}):\d{2}", str(carimbo or ""))
+    return int(m.group(1)) if m and int(m.group(1)) < 24 else None
 
 
 def _num(v):
