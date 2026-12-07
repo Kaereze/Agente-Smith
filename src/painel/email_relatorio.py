@@ -255,13 +255,10 @@ def montar(rel, tema="claro", hoje=None):
     linha = f'border-bottom:1px solid {c["linha"]};'
     tab = "font-variant-numeric:tabular-nums;"
     horas = _horas(rel.get("por_hora"))
-    atalhos = [("s-res", "Resumo")] + ([("s-hora", "Hora a hora")] if horas else []) + [("s-atn", "Pontos de atenção"), ("s-ag", "Por agente")]
 
     def secao(id_, titulo, sub=""):
         extra = f' <span style="font-size:12px;color:{c["apagado"]}">&nbsp;{sub}</span>' if sub else ""
-        return (f'<tr><td id="{id_}" style="padding:34px 32px 12px"><table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr>'
-                f'<td><span style="font-size:18px;font-weight:600;color:{c["texto"]}">{titulo}</span>{extra}</td>'
-                f'<td align="right" style="font-size:12px;white-space:nowrap"><a href="#topo" style="color:{c["apagado"]};text-decoration:none">↑ topo</a></td></tr></table></td></tr>')
+        return (f'<tr><td id="{id_}" style="padding:34px 32px 12px"><span style="font-size:18px;font-weight:600;color:{c["texto"]}">{titulo}</span>{extra}</td></tr>')
 
     def celula(valor, extra=""):
         return f'<td style="{linha}padding:0 6px;{tab}{extra}">{valor}</td>'
@@ -277,9 +274,7 @@ def montar(rel, tema="claro", hoje=None):
            f'<td style="font-size:12.5px;color:{c["apagado"]};padding:4px 0">{estado}</td>'
            f'<td align="right" style="font-size:12.5px;color:{c["apagado"]};white-space:nowrap">{conferidos} de {len(por)} agentes conferidos</td>'
            f'<td width="90" style="padding-left:8px">{barra_conf}</td></tr></table></td></tr>'
-           f'<tr><td style="padding:12px 28px 0"><table role="presentation" cellpadding="0" cellspacing="4" width="100%"><tr>'
-           + "".join(f'<td align="center" bgcolor="{c["bloco"]}"><a href="#{i}" style="display:block;padding:13px 6px;font-size:12.5px;font-weight:700;color:{c["verde"]};text-decoration:none">{n}</a></td>'
-                     for i, n in atalhos) + '</tr></table></td></tr>')
+           )
 
     # ---- os 5 cartões do dia
     itens = {i["k"]: i for i in indicadores(rel)}

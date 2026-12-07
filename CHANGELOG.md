@@ -14,7 +14,8 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - **Mudou:** o e-mail do relatório aos gerentes (claro e escuro) ganhou outro desenho, na ordem pedida pelo João: 5 cartões com o resumo do dia (pedidos, enviados, NF emitidas, ligações, substituições ou cancelamentos) com a comparação; o hora a hora; os pontos de atenção contra o mesmo dia da semana passada, em palavras simples (barra de ontem em cima, barra da semana passada embaixo, "olhar agora / ficar de olho / normal") e um check-up automático "Para começar o dia"; e, por último, a tabela por agente com o total da equipe. Saíram do e-mail "Parte de cada um nas NF", "Em porcentagem" e "Hotéis" (continuam na tela do Painel).
 - **Adicionado:** hora a hora com os pedidos do formulário e as NF salvas nas pastas do Dropbox (a hora vem do horário do formulário e da hora em que o arquivo foi salvo). Recebidos e enviados por hora o Mail Analytics ainda não guarda.
 - **Adicionado:** `pontos_de_atencao` em `email_relatorio.py`: cada regra do check-up é um bloco; o semáforo é 50% ou mais (vermelho) e 20% a 49% (âmbar). Número do Mail Analytics sem os dois períodos inteiros continua sem comparação, agora dizendo quem não gravou.
-- Não foi enviado nem etiquetado: o envio continua manual (ou o automático, se estiver ligado).
+- O e-mail não tem links nem a fileira de atalhos (Resumo, Hora a hora…): a navegação fica na aba do Painel (pedido do João).
+- Não foi enviado nem etiquetado: o envio é manual (o automático foi desligado em 07/12/2026).
 
 ## [Não publicado] — 2026-12-06 (atualizar o Mail Analytics dos PCs pela rede)
 

@@ -36,7 +36,7 @@ def test_as_duas_versoes_saem_com_resumo_atencao_e_tabela_por_agente():
         assert "75%" in h and "▲ +2 (200%)" in h and "= igual" in h          # João: 9 das 12 NF; Clara 3 contra 1
         assert "comparado com a quarta passada" in t and "eram 12" in t and "eram 10" in t
         assert "<script" not in h and "display:grid" not in h and "display:flex" not in h   # o Outlook não entende
-        assert "http" not in h and "mailto" not in h                      # o e-mail não leva endereço nenhum para clicar
+        assert "http" not in h and "mailto" not in h and "<a " not in h   # o e-mail não leva link nenhum (sem atalhos, sem "↑ topo")
     assert er.TEMAS["claro"]["cartao"] in claro and er.TEMAS["escuro"]["cartao"] in escuro
     assert er.montar(rel(), "qualquer", HOJE) == claro
 
@@ -122,12 +122,12 @@ def test_substituicao_aparece_no_check_up_e_agente_que_ficou_sem_nf_tambem():
 
 def test_hora_a_hora_so_aparece_com_dado_e_mostra_o_pico():
     sem = er.montar(rel(), "claro", HOJE)
-    assert "Pedidos e NF por hora" not in sem and ">Hora a hora<" not in sem
+    assert "Pedidos e NF por hora" not in sem
     pedidos, nf = [0] * 24, [0] * 24
     pedidos[10], pedidos[14], nf[10], nf[11] = 21, 9, 16, 4
     h = er.montar(rel(por_hora={"pedidos": pedidos, "nf": nf}), "claro", HOJE)
     t = texto(h)
-    assert "Pedidos e NF por hora" in t and ">Hora a hora<" in h and "Pico às 10h: 21 pedidos e 16 NF." in t and "pico" in h
+    assert "Pedidos e NF por hora" in t and "Pico às 10h: 21 pedidos e 16 NF." in t and "pico" in h
     assert "08h" in t and "18h" in t and "07h" not in t                    # pelo menos das 08h às 18h
     assert "Mais calmo às" in t
     pedidos[6] = 3                                                         # um pedido às 06h: o gráfico abre mais cedo
