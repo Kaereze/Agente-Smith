@@ -98,6 +98,7 @@ Mexa aqui quando uma TELA precisa de um número novo, uma rota nova ou um jeito 
 | `app_envio` | Botão "Enviar pendentes" do Painel, com o andamento ao vivo. |
 | `atividade` | O que os robôs de TODOS os PCs fizeram, numa aba só da Planilha Central (Atividade_Robo). |
 | `cache_disco` | Leitura segura do cache em disco (painel_cache.pkl). |
+| `contagem_horaria` | Contagem dos e-mails por hora, uma vez por dia, no fim do expediente (ideia do usuário, 07/12/2026). |
 | `contagem_painel` | Contagem do fim de semana pelo Painel (usuário, 11/10/2026). |
 | `demo` | Modo demonstração: o Painel inteiro com dados FICTÍCIOS — pra abrir no PC de casa, sem Google, sem Outlook, |
 | `desempenho` | Medidor de desempenho (28/10/2026, pedido do João: "deixar o programa mais otimizado e fluido"). |

@@ -41,6 +41,7 @@ tags: [cerebro/documentos, lgpd, dados]
 | `_ciclo_copia.txt` | Marca de que a rodada da cópia está rodando | não | enquanto o Painel precisa | `sincronizar` |
 | `faxina.json` | Quando foi a última faxina das abas da Central | não | enquanto o Painel precisa | `faxina` |
 | `contagem_painel.json` | Contagem dos e-mails do fim de semana por operador | não | enquanto o relatório precisa | `contagem_painel` |
+| `contagem_horaria.json` | Quantos e-mails chegaram e saíram em cada hora de cada dia (o hora a hora do relatório) | não | 14 dias | `contagem_horaria` |
 | `enviar_receber_tempos.json` | Quanto tempo cada PC levou no Enviar/Receber (para estimar o próximo) | não | enquanto o Painel precisa | `enviar_receber` |
 | `cota_google` | Consumo da cota do Google deste PC, por programa | não | enquanto o Painel precisa | `cota_google` |
 | `acessos` | Registro de quem abriu e-mail, anexo ou ficha (sem nome nem CPF do hóspede) | não | 12 meses | `acessos` |

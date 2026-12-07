@@ -320,7 +320,9 @@
     "_ajuda_identidade_maioria": "Fração das contas que precisa pertencer ao mesmo agente (0,8 = 80%). (aceita de 0.5 a 1.0; de fábrica 0.8)",
     "identidade_maioria": 0.8,
     "_ajuda_copia_exemplos": "Quantos exemplos aparecem em cada diferença achada na conferência da cópia. (aceita de 1 a 20; de fábrica 3)",
-    "copia_exemplos": 3
+    "copia_exemplos": 3,
+    "_ajuda_hora_da_contagem_por_hora": "A partir de que hora (0 a 23) cada PC conta, uma vez por dia, os e-mails do dia por hora (o hora a hora do relatório). (aceita de 12 a 23; de fábrica 18)",
+    "hora_da_contagem_por_hora": 18
   },
   "notas": {
     "_ajuda": "Notas fiscais achadas nas pastas e leitura dos PDFs.",

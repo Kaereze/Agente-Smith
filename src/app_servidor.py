@@ -43,7 +43,7 @@ from emails import envio_nf
 from emails import espelho_emails
 from rede import rede_local
 from rede import rede_pcs
-from painel import contagem_painel
+from painel import contagem_horaria, contagem_painel
 from painel import email_relatorio
 from painel import envio_automatico
 from painel import notas_dropbox
@@ -464,6 +464,19 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
             nf = None
         if nf and any(nf):
             saida["nf"] = nf
+        try:   # e-mails recebidos e enviados por hora: dos PCs dos agentes que trabalharam em cada dia (fim de semana: os três de sempre)
+            por = {a for a, v in (rel.get("por_agente") or {}).items() if v.get("dias")}
+            dia, fim, agentes_por_dia = datetime.date.fromisoformat(rel["ini"]), datetime.date.fromisoformat(rel["ate"]), {}
+            while dia <= fim:
+                agentes_por_dia[dia.isoformat()] = sorted(por & set(relatorio_semana.AGENTES_FIM_DE_SEMANA)) if dia.weekday() >= 5 else sorted(por)
+                dia += datetime.timedelta(days=1)
+            horas, faltam = contagem_horaria.serie_do_periodo(self._horaria_dos_pcs(), rel["ini"], rel["ate"], agentes_por_dia)
+            for chave in ("recebidos", "enviados"):
+                if horas.get(chave) and any(horas[chave]):
+                    saida[chave] = horas[chave]
+            rel["por_hora_sem"] = faltam if horas else []
+        except Exception as e:   # sem eles o gráfico sai só com pedidos e NF
+            logger.debug(f"e-mails por hora: {e}")
         return saida
 
     def relatorio_semana(self, deslocamento=0, tipo="semana", contra="anterior", _relido=False):
@@ -520,6 +533,21 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
             dados_fds = guardada[1] if guardada else {}
         self._contagem_fds = (time.monotonic(), dados_fds)
         return dados_fds
+
+    def _horaria_dos_pcs(self):
+        """Abas HoraAHora_<PC> da Central (os e-mails por hora, contados no fim do expediente de cada PC), 10 min."""
+        guardada = getattr(self, "_horaria", None)
+        if guardada and time.monotonic() - guardada[0] < 600:
+            return guardada[1]
+        try:
+            abas = [a for a in self.backend.listar_abas(self.central) if a.startswith(contagem_horaria.PREFIXO_ABA)]
+            lidas = self.backend.ler_abas(self.central, abas)[0] if abas else {}
+            dados_h = contagem_horaria.ler_abas(lidas.values())
+        except Exception as e:
+            logger.debug(f"hora a hora dos e-mails: {e}")
+            dados_h = guardada[1] if guardada else {}
+        self._horaria = (time.monotonic(), dados_h)
+        return dados_h
 
     def cadastro_faltando(self):
         with self.lock:

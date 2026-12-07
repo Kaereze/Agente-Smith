@@ -17,10 +17,10 @@ import html
 TEMAS = {
     "claro": {"fora": "#eef0e8", "cartao": "#fcfaf4", "bloco": "#f2efe4", "texto": "#1a1c19", "apagado": "#545b52", "linha": "#e3e0d3",
               "verde": "#0b6c5f", "cheio": "#14917f", "fraco": "#8cbfb5", "trilho": "#e7e3d4", "ambar": "#7a4f00", "destaque": "#dcefe8",
-              "ambar_fundo": "#fff1d2", "ambar_borda": "#e0a82e", "verm": "#a3211b", "verm_fundo": "#fdebe8", "serie2": "#a45a00", "botao": "#ffffff"},
+              "ambar_fundo": "#fff1d2", "ambar_borda": "#e0a82e", "verm": "#a3211b", "verm_fundo": "#fdebe8", "serie2": "#a45a00", "serie3": "#4a5fa0", "botao": "#ffffff"},
     "escuro": {"fora": "#0d1410", "cartao": "#17201a", "bloco": "#222d26", "texto": "#f3efe4", "apagado": "#aeb3a6", "linha": "#323d36",
                "verde": "#86dcb0", "cheio": "#2fb38f", "fraco": "#2c6f5b", "trilho": "#2c3831", "ambar": "#f2c76b", "destaque": "#1f3a2f",
-               "ambar_fundo": "#2e2610", "ambar_borda": "#8a6a1d", "verm": "#ff9f94", "verm_fundo": "#33191a", "serie2": "#f2c76b", "botao": "#06281d"},
+               "ambar_fundo": "#2e2610", "ambar_borda": "#8a6a1d", "verm": "#ff9f94", "verm_fundo": "#33191a", "serie2": "#f2c76b", "serie3": "#9db4ff", "botao": "#06281d"},
 }
 DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
 LIMITE_VERMELHO, LIMITE_AMBAR = 50, 20      # variação (%) contra o período anterior: a partir daqui vira ponto vermelho ou âmbar
@@ -307,9 +307,10 @@ def montar(rel, tema="claro", hoje=None):
     if horas:
         ini_h, fim_h = horas
         ph = {k: v for k, v in rel["por_hora"].items() if v and any(v)}
-        cores = {"pedidos": c["cheio"], "nf": c["serie2"]}
-        nomes_serie = {"pedidos": "Pedidos pelo formulário", "nf": "NF no Dropbox"}
-        ordem = [k for k in ("pedidos", "nf") if k in ph]
+        cores = {"pedidos": c["cheio"], "recebidos": c["serie3"], "enviados": c["fraco"], "nf": c["serie2"]}
+        nomes_serie = {"pedidos": "Pedidos pelo formulário", "recebidos": "E-mails recebidos", "enviados": "E-mails enviados", "nf": "NF no Dropbox"}
+        ordem = [k for k in ("pedidos", "recebidos", "enviados", "nf") if k in ph]
+        largura = 10 if len(ordem) <= 2 else 8 if len(ordem) == 3 else 6
         alto = max(max(ph[k][ini_h:fim_h + 1]) for k in ordem) or 1
         movimento = {h: sum(ph[k][h] for k in ordem) for h in range(ini_h, fim_h + 1)}   # tudo o que aconteceu naquela hora
         pico = max(movimento, key=lambda h: (movimento[h], -h))
@@ -317,7 +318,7 @@ def montar(rel, tema="claro", hoje=None):
 
         def barrinha(valor, cor):
             return (f'<td valign="bottom" style="padding:0 1px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>'
-                    f'<td width="10" height="{max(2, round(100 * valor / alto))}" bgcolor="{cor}" style="font-size:1px;line-height:1px">&nbsp;</td></tr></table></td>')
+                    f'<td width="{largura}" height="{max(2, round(100 * valor / alto))}" bgcolor="{cor}" style="font-size:1px;line-height:1px">&nbsp;</td></tr></table></td>')
         colunas_h = "".join(
             '<td align="center" valign="bottom" height="116"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr>'
             + "".join(barrinha(ph[k][h], cores[k]) for k in ordem) + '</tr></table></td>' for h in range(ini_h, fim_h + 1))
@@ -327,15 +328,25 @@ def montar(rel, tema="claro", hoje=None):
         legenda = "".join(f'<td style="padding-right:16px"><span style="color:{cores[k]}">■</span> {nomes_serie[k]}</td>' for k in ordem)
         def quantos(k, hora):
             n = ph[k][hora]
-            return f'{n} NF' if k == "nf" else f'{n} pedido{"" if n == 1 else "s"}'
-        pico_txt = " e ".join(quantos(k, pico) for k in ordem)
-        calmo_txt = " e ".join(quantos(k, calmo) for k in ordem)
+            if k == "nf":
+                return f"{n} NF"
+            if k == "pedidos":
+                return f'{n} pedido{"" if n == 1 else "s"}'
+            return f'{n} e-mail{"" if n == 1 else "s"} {"recebido" if k == "recebidos" else "enviado"}{"" if n == 1 else "s"}'
+        def junta(hora):
+            partes = [quantos(k, hora) for k in ordem]
+            return ", ".join(partes[:-1]) + " e " + partes[-1] if len(partes) > 1 else partes[0]
+        pico_txt, calmo_txt = junta(pico), junta(calmo)
+        sem_hora = rel.get("por_hora_sem") or []
+        aviso_hora = (f'<tr><td style="padding:8px 32px 0;font-size:12px;color:{c["ambar"]}">Faltou a contagem de e-mails por hora de {e(", ".join(sem_hora))} '
+                      f'(o PC não contou o dia); esses e-mails não estão nas barras.</td></tr>') if sem_hora else ""
+        titulo_h = "Pedidos, e-mails e NF por hora" if ("recebidos" in ph or "enviados" in ph) else "Pedidos e NF por hora"
         hora_a_hora = (
-            secao("s-hora", "Pedidos e NF por hora", "somando sábado e domingo" if rel.get("bloco") else "")
+            secao("s-hora", titulo_h, "somando sábado e domingo" if rel.get("bloco") else "")
             + f'<tr><td style="padding:0 32px"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="color:{c["texto"]}"><tr>{colunas_h}</tr><tr>{rotulos_h}</tr></table>'
             f'<table role="presentation" cellpadding="0" cellspacing="0" style="font-size:12px;color:{c["apagado"]};margin-top:8px"><tr>{legenda}</tr></table></td></tr>'
             f'<tr><td style="padding:12px 32px 0"><table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td bgcolor="{c["destaque"]}" style="padding:12px 16px;font-size:13.5px;color:{c["texto"]}">'
-            f'<b>Pico às {pico:02d}h:</b> {pico_txt}. <b>Mais calmo às {calmo:02d}h:</b> {calmo_txt}.</td></tr></table></td></tr>')
+            f'<b>Pico às {pico:02d}h:</b> {pico_txt}. <b>Mais calmo às {calmo:02d}h:</b> {calmo_txt}.</td></tr></table></td></tr>' + aviso_hora)
 
     # ---- pontos de atenção
     cores_n = {"verm": c["verm"], "amb": c["ambar"], "ok": c["verde"], "sem": c["apagado"]}

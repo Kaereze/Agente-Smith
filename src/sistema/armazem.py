@@ -64,6 +64,7 @@ DADOS = {d.arquivo: d for d in [
     _d("_ciclo_copia.txt", "trava", "Marca de que a rodada da cópia está rodando", "sincronizar"),
     _d("faxina.json", "json", "Quando foi a última faxina das abas da Central", "faxina"),
     _d("contagem_painel.json", "json", "Contagem dos e-mails do fim de semana por operador", "contagem_painel", False, "enquanto o relatório precisa"),
+    _d("contagem_horaria.json", "json", "Quantos e-mails chegaram e saíram em cada hora de cada dia (o hora a hora do relatório)", "contagem_horaria", False, "14 dias"),
     _d("enviar_receber_tempos.json", "json", "Quanto tempo cada PC levou no Enviar/Receber (para estimar o próximo)", "enviar_receber"),
     _d("cota_google", "pasta", "Consumo da cota do Google deste PC, por programa", "cota_google"),
     _d("acessos", "pasta", "Registro de quem abriu e-mail, anexo ou ficha (sem nome nem CPF do hóspede)", "acessos", False, "12 meses", False),

@@ -744,7 +744,7 @@ def main():
     backend = None
     proxima_conferencia = proximo_sinal = proxima_identidade = proxima_dividida = 0.0
     proxima_confirmacao = time.monotonic() + 60
-    proximo_espelho, espelho, contagem = time.monotonic() + 30, None, None
+    proximo_espelho, espelho, contagem, horaria = time.monotonic() + 30, None, None, None
     proximo_vigia, vigia, ultima_completa = time.monotonic() + 40, None, -1e9
     dropbox_antes = None   # marca das pastas de notas: mudou = NF nova (etiqueta "NF emitida" no e-mail do hóspede)
     proxima_faxina = time.monotonic() + 5 * 60   # faxina da Central: 1x por dia, só no principal (faxina.py)
@@ -900,6 +900,14 @@ def main():
                                         contagem_painel.agente_deste_pc(), espelho.backend, espelho.central)
                 except Exception as e:
                     logger.warning(f"⚠️ Contagem do fim de semana falhou ({e})")
+                try:   # hora a hora dos e-mails: uma vez por dia, depois das 18h (usuário, 07/12/2026); só lê o Outlook
+                    from painel import contagem_horaria, contagem_painel as _cp
+                    if espelho is not None:
+                        horaria = horaria or contagem_horaria.Horaria()
+                        horaria.talvez(namespace, lambda: espelho._caixas_do_outlook(namespace, espelho._caixas()),
+                                       _cp.agente_deste_pc(), espelho.backend, espelho.central)
+                except Exception as e:
+                    logger.warning(f"⚠️ Contagem por hora falhou ({e})")
                 proximo_espelho = time.monotonic() + ESPELHO_EMAILS_SEGUNDOS
 
         desempenho.MEDIDOR.talvez_resumir(logger)   # a cada 10 min, as etapas mais pesadas, no conferente.log
