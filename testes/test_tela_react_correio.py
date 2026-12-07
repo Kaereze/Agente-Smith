@@ -25,6 +25,10 @@ def painel_demo(tmp_path_factory):
     mp = pytest.MonkeyPatch()
     for nome, arq in (("CAMINHO_CACHE", "cache.pkl"), ("CAMINHO_PREFS", "app.json"), ("CAMINHO_CANCELADAS", "canceladas.json")):
         mp.setattr(app_servidor, nome, tmp / arq)
+    from painel import registros
+    (tmp / "logs").mkdir()
+    (tmp / "logs" / "painel.log").write_text("07/12/2026 10:00:00 ERROR [envio_nf] Envio 1 falhou: teste" + chr(10), encoding="utf-8")
+    mp.setattr(registros, "PASTA_LOGS", tmp / "logs")   # o log real deste PC nunca aparece na tela de teste
     servidor = None
     try:
         cfg = demo.configurar_cfg(carregar_config(exigir_chave=False))
@@ -282,3 +286,16 @@ def test_enviar_a_nf_tira_o_email_da_caixa_de_entrada(pagina, tmp_path):
     pagina.wait_for_selector("text=o e-mail saiu da Caixa de Entrada", timeout=20000)          # o PC dono confirmou: vai para "NF enviada", com Desfazer
     pagina.locator("button:has-text('Desfazer')").last.click()
     pagina.wait_for_selector(f".em .de:text-is('{de}')")                                         # desfez: voltou para a lista
+
+
+def test_agentes_parados_e_registro_de_tudo(pagina):
+    """07/12/2026 (João): nada se mexe nos Agentes; o registro de todos os programas fica numa aba, com os erros agrupados."""
+    pagina.goto(pagina.url.split("#")[0] + "#agentes")
+    pagina.wait_for_selector(".ag-no", timeout=15000)
+    assert pagina.locator("animateMotion").count() == 0
+    assert pagina.evaluate("getComputedStyle(document.querySelector('.ag-no')).transitionDuration") in ("0s", "")
+    pagina.locator(".abas-pilula button:has-text('Registro de tudo')").click()
+    pagina.wait_for_selector(".rg-grupo")
+    assert "Envio 1 falhou" in pagina.locator(".rg-grupo").first.inner_text()
+    pagina.locator(".rg-grupo").first.click()
+    assert pagina.locator(".rg-linha").count() >= 1

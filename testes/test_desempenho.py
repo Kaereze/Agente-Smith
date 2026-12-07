@@ -117,7 +117,7 @@ def test_laços_e_respostas_do_servidor_e_do_conferente_estao_cronometrados():
 
 def test_resumo_so_para_o_administrador():
     servidor = fonte_servidor(RAIZ)
-    trecho = servidor[servidor.index('if url.path in ("/api/agentes/mapa", "/api/agentes", "/api/desempenho")'):]
+    trecho = servidor[servidor.index('if url.path in ("/api/agentes/mapa", "/api/agentes", "/api/desempenho", "/api/agentes/registro")'):]
     trecho = trecho[:trecho.index("estatico = ESTATICOS.get(url.path)")]
     assert trecho.index("e_admin_aqui") < trecho.index("desempenho.MEDIDOR.resumo()")
 

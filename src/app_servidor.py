@@ -51,7 +51,7 @@ from painel import relatorio_semana
 from painel import saude
 from central import fiscal_intelligence
 from painel import painel_metricas as metricas
-from painel import agentes_smith
+from painel import agentes_smith, registros
 from painel import rotas_api
 from painel.cache_disco import ler_cache_seguro   # noqa: F401  (usado por testes)
 from painel.resposta_http import VOLATEIS_JUNTO, VOLATEIS_TELA, assinatura_do_texto, assinatura_tela, comprimir_se_vale   # noqa: F401
@@ -947,11 +947,18 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                 self.send_header("Content-Length", str(len(corpo)))
                 self.end_headers()
                 return self.wfile.write(corpo)
-            if url.path in ("/api/agentes/mapa", "/api/agentes", "/api/desempenho"):   # aba Agentes do Smith (28/10/2026): só o administrador, no PC dele
+            if url.path in ("/api/agentes/mapa", "/api/agentes", "/api/desempenho", "/api/agentes/registro"):   # aba Agentes do Smith (28/10/2026): só o administrador, no PC dele
                 if not e_admin_aqui(estado.cfg, nome_do_agente(), liberado()):
                     return self._json({"erro": "Só o administrador vê esta aba, no PC dele."}, 403)
                 if url.path == "/api/agentes":
                     return self._json(agentes_smith.estado(estado.pcs()))
+                if url.path == "/api/agentes/registro":   # o log de tudo deste PC, para a faxina (07/12/2026); só leitura
+                    q = {k: v[0] for k, v in parse_qs(url.query).items()}
+                    try:
+                        return self._json(registros.ler(q.get("horas", 24), q.get("nivel", ""), q.get("modulo", ""), q.get("arquivo", ""),
+                                                        q.get("q", ""), q.get("limite", 300)))
+                    except ValueError:
+                        return self._json({"erro": "filtro inválido"}, 400)
                 if url.path == "/api/desempenho":   # quanto cada etapa do servidor demora (desempenho.py); só nomes e milissegundos
                     return self._json({"servidor": desempenho.MEDIDOR.resumo(), "versao": estado.versao})
                 # os blocos e ligações do mapa (27/11/2026: a aba é React, telas/agentes/; os dados ficam fora do pacote da tela,
