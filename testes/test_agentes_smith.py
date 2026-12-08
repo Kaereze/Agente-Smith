@@ -90,7 +90,7 @@ def test_agente_sem_sinal_real_nao_aparece_na_resposta():
 
 def test_rota_so_do_administrador_e_arquivo_fora_da_lista_publica():
     fonte = fonte_servidor(RAIZ)
-    trecho = fonte[fonte.index('if url.path in ("/api/agentes/mapa", "/api/agentes", "/api/desempenho")'):]
+    trecho = fonte[fonte.index('if url.path in ("/api/agentes/mapa", "/api/agentes", "/api/desempenho", "/api/agentes/registro")'):]
     trecho = trecho[:trecho.index("estatico = ESTATICOS.get(url.path)")]
     assert "e_admin_aqui(estado.cfg, nome_do_agente(), liberado())" in trecho and "403" in trecho
     assert trecho.index("e_admin_aqui") < trecho.index("agentes_smith.estado") < trecho.index("mapa.json")   # nada é lido antes de checar

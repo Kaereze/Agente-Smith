@@ -51,7 +51,7 @@ from painel import relatorio_semana
 from painel import saude
 from central import fiscal_intelligence
 from painel import painel_metricas as metricas
-from painel import agentes_smith
+from painel import agentes_smith, registros
 from painel import rotas_api
 from painel.cache_disco import ler_cache_seguro   # noqa: F401  (usado por testes)
 from painel.resposta_http import VOLATEIS_JUNTO, VOLATEIS_TELA, assinatura_do_texto, assinatura_tela, comprimir_se_vale   # noqa: F401
@@ -481,7 +481,8 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
 
     def relatorio_semana(self, deslocamento=0, tipo="semana", contra="anterior", _relido=False):
         """Relatório do dia ou da semana: Mail Analytics (só leitura) + pedidos de formulário do Painel."""
-        dados_ma = relatorio_semana.ler(self.backend, self.cfg.get("mail_analytics_planilha", relatorio_semana.PLANILHA_MAIL_ANALYTICS))
+        planilha_ma = self.cfg.get("mail_analytics_planilha", relatorio_semana.PLANILHA_MAIL_ANALYTICS)
+        dados_ma = relatorio_semana.ler_sem_esperar(self.backend, planilha_ma)   # o clique não espera o Google (07/12/2026)
         lido_ha = time.monotonic() - relatorio_semana._CACHE["em"]
         with self.lock:
             pedidos = [(s["data"], self.cadastro.dados(s["hotel"]).get("agente", "")) for s in self.solicitacoes if s.get("data")]
@@ -508,12 +509,11 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
         rel["faltam"] = relatorio_semana.agentes_faltando(rel)   # com alguém aqui, não vai aos gerentes
         if rel["faltam"] and not _relido and lido_ha > RELER_SE_FALTA_S:
             # 07/12/2026: o Cristian grava às 08:01 (uma hora depois dos outros); com a leitura guardada por 30 min, a tela do João
-            # seguia "sem dados" dele. Faltando alguém, relê a planilha (no máximo a cada RELER_SE_FALTA_S).
-            try:
-                relatorio_semana.ler(self.backend, self.cfg.get("mail_analytics_planilha", relatorio_semana.PLANILHA_MAIL_ANALYTICS), forcar=True)
-                return self.relatorio_semana(deslocamento, tipo, contra, _relido=True)
-            except Exception as e:
-                logger.debug(f"releitura do Mail Analytics (faltava {rel['faltam']}): {e}")
+            # seguia "sem dados" dele. Faltando alguém, relê a planilha POR TRÁS (no máximo a cada RELER_SE_FALTA_S) e a tela
+            # pede de novo em seguida ("atualizando"): o clique não espera o Google.
+            if relatorio_semana.reler_por_tras(self.backend, planilha_ma):
+                rel["atualizando"] = True
+        rel["lido_ha_min"] = int(lido_ha // 60)
         rel["remetente"] = str((self.cfg.get("gerencia") or {}).get("conta_remetente", "") or "")
         rel["destinatarios_sugeridos"] = [str(e) for e in (self.cfg.get("gerencia") or {}).get("destinatarios", []) if "@" in str(e)]
         self._ultimo_relatorio = rel
@@ -947,11 +947,18 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                 self.send_header("Content-Length", str(len(corpo)))
                 self.end_headers()
                 return self.wfile.write(corpo)
-            if url.path in ("/api/agentes/mapa", "/api/agentes", "/api/desempenho"):   # aba Agentes do Smith (28/10/2026): só o administrador, no PC dele
+            if url.path in ("/api/agentes/mapa", "/api/agentes", "/api/desempenho", "/api/agentes/registro"):   # aba Agentes do Smith (28/10/2026): só o administrador, no PC dele
                 if not e_admin_aqui(estado.cfg, nome_do_agente(), liberado()):
                     return self._json({"erro": "Só o administrador vê esta aba, no PC dele."}, 403)
                 if url.path == "/api/agentes":
                     return self._json(agentes_smith.estado(estado.pcs()))
+                if url.path == "/api/agentes/registro":   # o log de tudo deste PC, para a faxina (07/12/2026); só leitura
+                    q = {k: v[0] for k, v in parse_qs(url.query).items()}
+                    try:
+                        return self._json(registros.ler(q.get("horas", 24), q.get("nivel", ""), q.get("modulo", ""), q.get("arquivo", ""),
+                                                        q.get("q", ""), q.get("limite", 300)))
+                    except ValueError:
+                        return self._json({"erro": "filtro inválido"}, 400)
                 if url.path == "/api/desempenho":   # quanto cada etapa do servidor demora (desempenho.py); só nomes e milissegundos
                     return self._json({"servidor": desempenho.MEDIDOR.resumo(), "versao": estado.versao})
                 # os blocos e ligações do mapa (27/11/2026: a aba é React, telas/agentes/; os dados ficam fora do pacote da tela,
@@ -1215,6 +1222,9 @@ def main():
     etapa_lenta("painel.notas_emails", estado.atualizar_notas_emails, 5)
     etapa_lenta("painel.fiscal_intelligence", estado.atualizar_fi, 30)
     etapa_lenta("painel.atividade", estado.atualizar_atividade, 5)
+    if not modo_demo:   # 07/12/2026: o relatório da Gerência já pronto antes do clique (só lê a planilha quando a cópia vence)
+        etapa_lenta("painel.relatorio_semana", lambda: relatorio_semana.aquecer(
+            estado.backend, estado.cfg.get("mail_analytics_planilha", relatorio_semana.PLANILHA_MAIL_ANALYTICS)), 60)
     if not modo_demo and not so_ver:
         if not sem_outlook(cfg):   # PC só com o Painel não tem Outlook para vigiar nem para indexar
             estado.vigiar_caixa_de_saida()

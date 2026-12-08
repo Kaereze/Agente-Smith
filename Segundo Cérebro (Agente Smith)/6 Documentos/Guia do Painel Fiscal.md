@@ -7,124 +7,132 @@ tags: [cerebro/documentos, painel, guia]
 ---
 # Guia do Painel Fiscal
 
-> Para a equipe (João, Clara, Cristian, Bernardo) e para quem chegar depois.
-> Como cada tela funciona desde a **Prévia 5** (20/10/2026): o visual do Outlook escuro, com espaçamento folgado.
-> Prévia aprovada no quadro de design "Painel Fiscal — Repaginação", página "Prévia 5" (dados inventados).
+> Para a equipe (João, Clara, Cristian, Bernardo, Camila) e para quem chegar depois. Como cada tela funciona **hoje**
+> (tela em React, vidro verde e creme, desde 27/11/2026; refeito em 07/12/2026). Dentro do Painel, a tecla **?** abre a
+> Ajuda com os nomes e os atalhos.
 
-## O que é
-O Painel é o **espelho do Outlook dos 4 PCs**: mostra os e-mails das caixas dos hotéis e os pedidos do formulário,
-sem guardar histórico próprio. Ele deixa responder, mandar a NF e encaminhar **pela caixa do próprio hotel**, no PC
-dono dela. Regras de fundo: [[Painel em casa]] (PC de casa), [[O que não mexer]], [[Dados de hóspedes (LGPD)]].
+## O que é o Painel
+O Painel é o **espelho do Outlook dos 4 PCs** e o **controle dos pedidos de nota fiscal**. Ele mostra os e-mails das caixas
+dos hotéis e os pedidos que chegam pelos formulários, e deixa responder, enviar a NF e encaminhar **pela caixa do próprio
+hotel, no PC dono dela**. Ele não guarda histórico próprio: quem guarda é o Outlook e a planilha de cada hotel.
+Por trás, em Python, ficam o robô (copia os pedidos e manda ao hotel), o conferente (confere as NF no Outlook) e o servidor
+central (onde os PCs trocam os dados).
 
-## A tela, de cima para baixo
-| Parte | O que é |
-|---|---|
-| Trilho da esquerda | Ícones das telas: E-mails, Notas fiscais, Visão geral, Gerência, Monitoramento (só admin). Urgência e Itens Enviados ficam dentro dos e-mails (Favoritos e cada caixa). O traço azul marca onde você está; o número vermelho é o que espera. |
-| Abas do topo | Página Inicial · Enviar/Receber · Exibir, como no Outlook, **só na tela de e-mails**, junto com a faixa de botões (nas outras telas, nenhuma das duas aparece). "Caixa de" filtra por agente. A **pesquisa** fica à direita (atalho Ctrl+E). |
-| Faixa de comandos | A caixa cinza com os botões da tela (Novo e-mail, Responder, Encaminhar, Enviar NF…). Botão apagado = ainda não dá pelo Painel; faça no Outlook. |
-| Barra de baixo | Itens e não lidos; Central sincronizada, robô, PCs no ar, tema, Modo professor e ajuda (tecla ?). |
-| Avisos | A caixinha no canto direito de baixo mostra o que saiu do normal. O que fazer com cada aviso: [[Se o robô parar]]. |
+## A moldura (o que aparece em toda tela)
 
-## E-mails (igual ao Outlook)
-- **Pastas** à esquerda: Favoritos (Caixa de Entrada de todas as caixas, Urgência, Formulários do robô, Itens Enviados) e as caixas de cada PC.
-  Cada PC tem um cabeçalho (pessoa, bolinha verde = ligado / cinza = desligado, nome do PC, quantas caixas e o total de não lidos);
-  cada caixa mostra o hotel em cima e o e-mail embaixo, com os não lidos na pílula azul. "Mostrar mais N caixas" abre o resto.
-- **Lista** no meio, por dia (Hoje, Ontem…): quem mandou e a hora; o assunto em azul; a prévia.
-  - Traço azul = não lido. Linha **avermelhada com bandeira** = urgente. Clipe = tem anexo. Quadradinho azul = formulário.
-  - Setas ↑ ↓ andam pela lista e já abrem o e-mail.
-  - **Botão direito** num e-mail (ou Shift+F10): **Marcar como lido / não lido** e **Marcar como urgente / Tirar urgência**.
-    A urgência vale na hora para a equipe toda e fica guardada no Outlook do PC dono (categoria vermelha "Urgente (Painel)").
-    "Tirar urgência" vence a urgência automática (fica a categoria "Sem urgência (Painel)"). Esc fecha o menu.
-  - **E-mail da Ouvidoria** chega já como urgente (motivo "E-mail da Ouvidoria").
-  - **Filtro** (botão ao lado de "Por Data"): Pedido de correção · Sem resposta · Com anexo · Nota dividida, com quantos e-mails cada um tem na caixa aberta. Um por vez; o ✕ limpa.
-- **Leitura** à direita, como o Outlook: assunto; o círculo com as iniciais; quem mandou, Para; os botões Responder, Responder a todos, Encaminhar e ⋯; a data.
-  Embaixo: de onde veio (hotel e PC), os **anexos** (clique abre o visualizador), a **ficha do pedido** e o texto.
-- **Ficha do pedido** (3 faixas): título com o hotel, quem cuida, NF e prazo; os 5 dados (**Tomador · CNPJ/CPF · O que pede · Hóspede · CPF do hóspede**: o CPF do hóspede aparece **sempre**, mesmo com a nota no CNPJ); os botões Enviar NF, Pedir o que falta e Marcar tratativa. O que falta aparece em âmbar ("falta pedir").
-- Abriu = lido para a equipe toda. "Não lido/Lido" (Ctrl+U / Ctrl+Q) volta.
+| Parte | Onde | O que faz |
+|---|---|---|
+| **Cápsula** | Barra da esquerda | Um círculo por tela: Visão geral, Caixa de entrada (com o número de não lidos), Notas fiscais, Robô; depois Monitoramento e Agentes do Smith (só administrador) e Gerência. A tela aberta fica no círculo claro |
+| **Avatar** | Embaixo da cápsula | Abre **Quem está neste PC**: trocar o operador (pede confirmação), o tema (Sistema, Claro, Escuro), o tamanho da tela, a Ajuda e **Fechar o Painel** (o X da janela só esconde) |
+| **Pesquisa** | Topo | Procura hóspede, CPF/CNPJ, número da NF ou uma frase **nos 4 PCs**. Ctrl+K ou Ctrl+E levam até ela. Guarda as buscas das últimas 24 h só neste PC, sem CPF/CNPJ |
+| **Sino** | Topo, à direita | Os avisos do sistema (Outlook parado, PC desligado, robô atrasado), cada um com **Como resolver** |
+| **Caixas com problema** | Topo (só aparece quando há) | Caixa que não envia nem recebe: mostra os e-mails presos e **Reiniciar o Outlook de X** (sempre com confirmação) |
+| **Rodapé** | Embaixo, em pílula | A situação geral, o robô (abre o Robô), os PCs (abre o Monitoramento), a hora da Central, **Recarregar** (relê a planilha e pede o Enviar/Receber aos PCs), o tema e a ajuda |
 
-## Resumo fixo do hóspede (topo do e-mail, 21/10/2026)
-- Ao abrir um e-mail, a faixa de cima fica **parada** enquanto você rola: **quem é**, as **etiquetas**, o **prazo** e os botões
-  **Pedir o que falta · Marcar tratativa · Enviar NF**.
-- Linha **Quer**: "Nota no nome de … · CNPJ/CPF", o que entra na nota e hotel + datas (com as diárias). O que falta aparece em âmbar.
-- **Ver ficha completa** abre a tabela verde/creme do pedido logo abaixo; o Painel lembra se você deixou aberta.
+## Visão geral
+O resumo do dia em perguntas. Cada bloco responde uma pergunta, com a resposta escrita antes do gráfico e um "como ler".
 
-## Pedido repetido (aviso no e-mail, 21/10/2026)
-- Quando o hóspede manda o formulário de novo (mesmo hotel, CPF/CNPJ, datas e valor), o robô já junta os dois e conta
-  como **um pedido só**. Ao abrir o e-mail de um deles, aparece uma **faixa laranja** embaixo do resumo:
-  "Este hóspede já pediu nota desta estadia · 2x", com a data e a situação do outro pedido.
-- **Abrir o outro pedido** leva ao outro em Notas fiscais. **Comparar** mostra os dois lado a lado; o que é diferente fica em âmbar.
-- É só aviso: nada é gravado. Trate pelo pedido principal.
+| Bloco | O que mostra | O que dá para fazer |
+|---|---|---|
+| Hoje em uma frase | Pedidos que chegaram, NF enviadas, pedidos esperando, hóspedes sem resposta há mais de 2 dias, comparado com ontem | Passe o mouse num número para destacar |
+| Ritmo da semana | Pedidos dos formulários × e-mails recebidos, nos últimos 8 dias úteis | Passe o mouse (ou as setas ← →) num dia: aparece o resultado daquele dia e a diferença para o anterior |
+| Pedidos esperando | Por que os pedidos ainda estão abertos (motivos, em rosca) | Passe o mouse numa cor ou num motivo da lista: os dois se destacam juntos |
+| Equipe | Com quem estão os e-mails da caixa | — |
+| Robô e PCs | Quantos PCs estão ligados, o robô e os pedidos esperando para ir ao hotel | Cada PC numa pílula (verde = ligado) |
+| O que precisa de atenção | Hóspedes sem resposta, NF prontas, pedidos que não foram ao hotel | **Ver os e-mails**, **Ver na caixa**, **Enviar pendentes** |
 
-## Etiquetas (iguais em todas as telas, 21/10/2026)
-- **Situação do pedido** (uma por vez, pílula cheia): **Sem NF** · **Falta dado** (mostra o que falta) · **NF pronta,
-  falta enviar** (a nota existe e não saiu) · **NF enviada** (com o número) · **Correção**.
-- **Alertas** (somam, com contorno): **Urgente** (prazo, dias sem resposta, Ouvidoria, marcado à mão) · **Pediu de novo /
-  Possível repetido** · **Nota dividida** · **CPF/CNPJ diferente** · **Diz que não recebeu**.
-- Responder o hóspede não muda a situação: só vira "NF enviada" quando a nota sai.
+## Caixa de entrada
+O mesmo jeito do Outlook: **pastas** à esquerda, **lista** no meio, **e-mail aberto** à direita.
+As colunas **se arrastam para o lado** (passe o mouse entre elas e arraste a linha verde; dois cliques voltam ao normal).
 
-## Formulário aberto (tabela verde e creme em grupos, 20/10/2026)
-1. **Enviado por:** o e-mail de quem preencheu.
-2. **Dados para emissão de Nota Fiscal:** a tabela **Campo / Valor** como chega no e-mail (cabeçalho verde, linhas creme),
-   separada em 3 grupos:
-   - **Tomador da nota:** Nome · CPF/CNPJ · CEP · Telefone
-   - **Estadia:** Hotel · Titular da reserva · CPF do titular · Datas (check-in → check-out, com o número de diárias)
-   - **Como quer a nota:** O que pede · Nota dividida · Dividir em · Valor · Enviar para
-   CPF/CNPJ, CEP e telefone aparecem formatados (com "CPF" ou "CNPJ" ao lado). Campo fora da lista vai para "Outros
-   campos"; campo vazio não aparece. O **botão de copiar** (fim da linha) copia o valor como o hóspede escreveu, para
-   colar na emissão.
-3. Rodapé: **Aceitou os termos** e **Enviado em**.
-4. **Histórico deste hóspede nesta hospedagem** (embaixo): os e-mails trocados com quem preencheu o formulário (e os outros
-   e-mails dele com o mesmo CPF/CNPJ), só do mesmo hotel e a partir de 30 dias antes do check-in. "ver tudo do hóspede"
-   mostra o histórico inteiro dele. Sem o check-in no formulário: aparece tudo do hóspede.
-Os dois formulários (antigo e novo) caem nos mesmos quadros. Se o pedido não está na lista do Painel (ex.: já respondido
-há dias), os campos saem do próprio texto do e-mail do Emissor Automático.
-A etiqueta azul "Nota dividida" aparece embaixo do remetente quando a nota é dividida.
+**Em cima da lista**
+- **Classificador:** Todas · Não lidos · Urgência · Formulários · Enviados (72 h), com a contagem de cada um.
+- **Filtros:** hotéis (marque vários; "Meus hotéis" fica guardado neste PC), **atraso** (Atrasados 48 h+, Atenção 72 h+),
+  **agente** e a **ordem** (mais novo, mais antigo, prioridade do hotel).
+- Cada e-mail mostra o remetente, o assunto, a hora, o hotel e etiquetas (Sem NF, Falta dado, NF pronta, Correção,
+  Urgente, Formulário, atraso).
 
-## Pesquisa (instantânea)
-Digite 3 letras de um nome, CPF/CNPJ, e-mail, hotel ou número de NF.
-- **Na hora:** os **pedidos do formulário** (selo verde "na hora", com o tempo) e os **e-mails dos 4 PCs pelo índice**
-  (selo "índice · 0,03 s"): 12 meses de Caixa de Entrada, Itens Enviados e Itens Excluídos das caixas dos hotéis.
-  Acha sem acento e com palavra pela metade ("conceicao" acha "Conceição", "Pereg" acha "Perego"), CPF com ou sem pontos.
-- **Procurar também direto no Outlook** (botão embaixo do título "E-mails"): pesquisa ao vivo no Outlook de cada PC,
-  como antes (alguns segundos). Use quando o e-mail é de mais de 12 meses ou acabou de chegar e não apareceu.
-- Selo "montando": o índice de algum PC ainda está sendo montado (do mais novo pro mais velho; o 1º leva poucos minutos).
-- Clicar num pedido abre a **ficha** em Notas fiscais; clicar num e-mail abre a leitura.
-- PC desligado: os e-mails dele que já estavam no espelho continuam aparecendo.
+**Faixa de comandos** (abas Página Inicial · Enviar/Receber · Exibir)
 
-## Responder e enviar a NF (sem espera)
-1. Responder, Responder com a NF ou Encaminhar abre a mensagem **dentro da leitura**, com o original citado embaixo.
-   Num **formulário**, o original aparece na mesma tabela verde e creme e o **Para** já vem com o e-mail de quem
-   preencheu ("Enviado por"), nunca o do Emissor Automático. Sem esse e-mail no formulário, o Para fica vazio.
-2. Anexe a NF (arraste ou escolha); o Painel **confere a NF com o pedido** (CPF/CNPJ, valor, nome) e só avisa se algo não bate.
-3. Clicou em **Enviar**: a janela **fecha na hora**. O aviso no canto esquerdo de baixo acompanha:
-   *Entregue ao PC de …* → *Saindo pela caixa do hotel* → *Conferido em Itens Enviados* (✓ com a hora).
-4. Deu errado (ex.: PC dono desligado)? O aviso fica vermelho com o motivo e o botão **Escrever de novo** reabre a
-   mensagem com o texto (o anexo precisa ser escolhido de novo).
-O e-mail sai **sempre da caixa do hotel**, no PC dono dela. Nunca por outra caixa.
+| Botão | O que faz | Tecla |
+|---|---|---|
+| Responder | Abre a resposta dentro do e-mail | Ctrl+R |
+| Responder a todos | Igual, para todos | — |
+| Encaminhar | Encaminha pela caixa do hotel | Ctrl+F |
+| Não lido/Lido | Marca para a equipe toda | Ctrl+U / Ctrl+Q |
+| Sinalizar | Marca como urgente (fica no Outlook do PC dono) | Insert |
+| Excluir | Some na hora, com **Desfazer** por 10 s | Delete ou Ctrl+D |
+| Novo e-mail | Você escolhe a caixa do hotel que envia | Ctrl+N |
+| **Enviar NF** | Responde ao hóspede já com a nota | Ctrl+Shift+R |
+| Enviar/Receber todas | Pede aos PCs o Enviar/Receber do Outlook | F9 |
+| Exibir → Esconder as pastas / Larguras de volta ao normal | Mais espaço para o e-mail | Alt+F1 |
+
+**O e-mail aberto:** a ficha do pedido no topo (etapas, o que o robô conferiu), o texto inteiro, os anexos (abrem ali
+mesmo; setas trocam de anexo) e o menu **⋯** (ou o botão direito na lista): lido, urgência, tirar da caixa de entrada,
+marcar ligação.
+
+**Formulário:** quando chega um formulário, abre a **Ficha do hóspede**: cada campo com **Copiar**, a situação do pedido,
+o que o Painel conferiu, os outros pedidos dele(a), **Copiar tudo para a emissão**, **Pedir o que falta** e **Enviar NF**.
+
+**Escrever e enviar**
+- Arraste o PDF (ou XML) da nota para a área tracejada, ou escolha uma sugestão do Dropbox. O assunto vira "NF 1234 - NOME".
+- Antes de enviar, o Painel **abre a nota e confere** CPF/CNPJ, valor e nome com o pedido. Se algo não bate, avisa e
+  você decide (**Conferi, pode enviar** ou **Voltar e corrigir**).
+- **Ligação** (Alt+L): marque quando o hóspede pediu por telefone (só conta no Painel).
+- **Respostas prontas** e **Assinatura** de cada agente.
+- **Ctrl+Enter** envia. **Enviou com a NF, o e-mail sai da Caixa de Entrada** e vai para a pasta "NF enviada" (com
+  Desfazer por 10 s); se o envio falhar, ele volta e aparece "Não enviou · Ver" com **Escrever de novo**.
 
 ## Notas fiscais
-Os pedidos do formulário que estão na Caixa de Entrada dos 4 PCs. Lista em 2 andares (hóspede e hora; hotel, agente e
-prazo; etiquetas) e a ficha sempre à direita. Prazo: 48 h corridas do pedido (verde → âmbar → vermelho).
-- **Situação: Todas ▾** (em cima da lista): Todas as solicitações · Minhas · Urgentes · Atrasadas · Falta dado ·
-  CPF/CNPJ diferente · Nota dividida · Envio pendente · NF emitida, cada uma com a contagem. Um por vez; o ✕ tira.
-  Do lado, o **Hotel ▾**.
+Página reservada para a **emissão automática** de NF (em construção). Os pedidos continuam na Caixa de entrada.
 
-## Visão geral · Gerência · Monitoramento
-- **Visão geral:** resumo de ontem (ou hoje até agora), o que precisa de atenção e a equipe.
-- **Gerência:** relatório do mês contra o mês anterior, onde os pedidos se perdem e o que melhorar.
-- **Monitoramento** (só o administrador): Máquinas (os 4 PCs, Outlook, conferente, versão) e Log.
+## Robô
+O que o robô (cópia dos formulários e envio ao hotel) está fazendo. Abas **Agora** e **Registro**.
 
-## Atalhos
-Ctrl+E pesquisar · ↑ ↓ andar na lista · Enter abrir · Esc fechar · Ctrl+R responder · Ctrl+Shift+R responder com NF ·
-Ctrl+F encaminhar · Delete excluir · Ctrl+U não lido · Ctrl+Q lido · Shift+F10 menu do e-mail (= botão direito) · F5 recarregar a tela · ? ajuda.
+| Parte | O que mostra / faz |
+|---|---|
+| Ligado / Pausado | A situação do envio automático. **Pausar o robô** pede um segundo clique (só o João) |
+| Avisos | O que está atrapalhando o robô, cada um com **Como resolver** e **Copiar instruções** |
+| Faixa vermelha | Pedidos sem envio ao hotel há mais de 2 h, por hotel, com **Enviar agora** |
+| Fila | O que espera para ir ao hotel; cada pedido com 4 etapas (recebido, enviado ao hotel, NF emitida, NF enviada) |
+| Hoje / Rodadas | Quanto saiu hoje e quando o robô rodou |
+| Registro | Tudo o que o robô e os PCs fizeram, com filtro (entradas, saídas, avisos) e busca |
 
-## Se a tela travar (21/10/2026)
-- **"Recarregando o Painel…"**: a tela não veio inteira (o Painel do PC estava ocupado). Ela tenta de novo sozinha; "Tentar agora" adianta.
-- **Faixa laranja "Sem dados do servidor há 1 min"**: o Painel deste PC parou de responder. Ela some quando voltar; "Recarregar agora" recarrega só a tela.
-- **F5** recarrega a tela a qualquer momento. Com uma mensagem sendo escrita, aperte F5 duas vezes (para não perder o texto sem querer).
-- A janela também confere sozinha (ao abrir pelo atalho e a cada 30 s) e recarrega a tela parada. Fica anotado em `logs/janela.log`.
+## Monitoramento (só administrador)
+Um cartão por PC: se está **no ar** (e quando foi visto), se o Painel está aberto e em que tela, as caixas de hotel e os
+e-mails, a parte dos e-mails da equipe, a última conferência, o que fez por último e se está na **mesma versão**.
+- **Atualizar este PC** / **Atualizar todos os PCs**: leva o PC ao último código (mostra "Pedido enviado…", "Atualizado"
+  ou "Sem mudança"). Atenção: vai até o último commit, mesmo sem etiqueta.
+- **Cadastro**: caixas e planilhas de hotel que faltam no Cadastro_Hoteis, com **Cadastrar**. Hotel e agente se trocam na
+  **planilha de divisão de hotéis** (o PC principal leva ao cadastro a cada 2 min).
 
-## Para quem mexe no código
-Onde fica cada coisa: [[Onde mexer]] (linhas "Prévia 5"). Regras de visual: [[Padrão de design]].
+## Agentes do Smith (só administrador)
+Duas abas, sem nenhuma animação:
+- **Mapa**: cada parte do sistema é um bloco; as setas mostram por onde o dado anda. Os caminhos em cima (Produção, Pedido,
+  E-mails…) acendem só aquele caminho; **Ir para…**, **−**, **+** e **Ver tudo** mexem no mapa (arraste e role também).
+  Bloco com erro no registro fica **vermelho**, com o número, e as setas dele ficam tracejadas em vermelho: é onde o fluxo
+  trava. Clique num bloco: o que ele faz, o estado em cada PC, os últimos registros dele, de quem recebe e para quem entrega.
+  À direita, **Agentes que rodam sozinhos**, cada um com Em dia, Atenção, Parado ou Sem sinal.
+- **Registro de tudo**: o log de todos os programas deste PC numa lista só. **Onde está dando erro** junta o que se repete
+  (quantas vezes, a primeira e a última), diz **o que quer dizer** e **onde no código** nasceu (com **Copiar**). Filtros de
+  nível, arquivo, parte do código, período (1 h, 24 h, 7 dias) e busca (tecla **/**); clique numa linha para o detalhe técnico.
 
-Voltar: [[00 Início]]
+## Gerência
+O relatório para o gerente. Abas **Resumo** (o relatório em 1 minuto) e **Mail Analytics** (o que a planilha do Mail
+Analytics gravou: data, cartões, frases prontas, evolução, quem fez, hotéis, hora a hora).
+- **Enviar relatório**: mostra os endereços e o texto que vai e só envia com o clique (sai pelo Outlook do PC principal).
+- **Envio automático** (administrador): ligar e desligar, para quem e a que horas; mostra a última execução.
+- **Puxar atrasados** (administrador): pede aos PCs os dias do Mail Analytics que faltam (o PC precisa estar ligado, com o Outlook aberto).
+
+## Atalhos (iguais aos do Outlook)
+Ctrl+R responder · Ctrl+Shift+R com a NF · Ctrl+F encaminhar · Delete ou Ctrl+D excluir · Ctrl+Q lido · Ctrl+U não lido ·
+Insert sinalizar · Ctrl+N novo e-mail · Ctrl+Enter enviar · F9 Enviar/Receber · Alt+F1 pastas · ↑ ↓ Home End andam pela lista ·
+Ctrl+K pesquisa · Esc fecha · F5 recarrega · ? ajuda.
+
+## Quando algo dá errado
+1. Olhe o **sino** e o **rodapé**: eles dizem o que está parado e, em geral, **Como resolver**.
+2. E-mail que não saiu: a pílula vermelha **Não enviou · Ver** mostra o motivo e **Escrever de novo**.
+3. Administrador: **Agentes do Smith → Registro de tudo** mostra o erro, quantas vezes aconteceu e onde no código.
+4. Robô parado: [[Se o robô parar]].
+
+Regras de fundo: [[Painel em casa]], [[O que não mexer]], [[Dados de hóspedes (LGPD)]]. Auditoria e plano: [[Auditoria do Painel]].

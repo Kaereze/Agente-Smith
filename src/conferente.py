@@ -809,12 +809,16 @@ def main():
                 if agora >= proxima_dividida:
                     marcar_notas_divididas(namespace, cfg)
                     proxima_dividida = agora + NOTAS_DIVIDIDAS_SEGUNDOS
+            except outlook_vivo.SemOutlook:
+                pass   # PC sem Outlook: o guardião já registrou uma vez (07/12/2026); nada a conferir aqui
             except Exception as e:
                 logger.warning(f"⚠️ Volta do conferente falhou ({e}) — tento de novo em {intervalo}s.")
             try:
                 if e_principal(cfg):
                     with desempenho.MEDIDOR.medir("conferente.publicar_cota", logger=logger):
                         publicar_cota(backend, namespace, cfg)
+            except outlook_vivo.SemOutlook:
+                pass
             except Exception as e:
                 logger.warning(f"⚠️ Não consegui medir a cota de envio ({e}).")
             proxima_conferencia = time.monotonic() + intervalo
@@ -861,7 +865,8 @@ def main():
                 pythoncom.CoInitialize()
                 namespace = outlook_vivo.aplicativo().GetNamespace("MAPI")
             except Exception as e:
-                logger.warning(f"⚠️ Outlook indisponível ({e}) — confiro de novo em 2 min.")
+                if not isinstance(e, outlook_vivo.SemOutlook):
+                    logger.warning(f"⚠️ Outlook indisponível ({e}) — confiro de novo em 2 min.")
                 namespace = None
                 proxima_confirmacao = agora + CONFIRMAR_NFS_SEGUNDOS
                 proximo_espelho = agora + ESPELHO_EMAILS_SEGUNDOS

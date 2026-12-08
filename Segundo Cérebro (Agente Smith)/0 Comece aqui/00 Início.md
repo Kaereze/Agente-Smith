@@ -86,4 +86,4 @@ r# Segundo Cérebro — Projeto Notas Fiscais
 > [[Plano até dezembro]] · [[Ideias e pendências]]
 
 > [!cat-docs] 6 Documentos — guias longos
-> **[[Apresentação do projeto]]** (PDF + PowerPoint) · **[[Designs]]** (todos os designs e o catálogo de peças) · **[[Guia do Painel Fiscal]]** (cada tela) · **[[Se o robô parar]]** (manual de incidentes) · [[Dados de hóspedes (LGPD)]] · [[README técnico]] · [[Instalação e pendências]] · [[Exemplos de e-mail]]
+> **[[Apresentação do projeto]]** (PDF + PowerPoint) · **[[Auditoria do Painel]]** (notas, achados e o plano passo a passo, 07/12/2026) · **[[Designs]]** (o registro de cada design escolhido) · **[[Guia do Painel Fiscal]]** (cada tela) · **[[Se o robô parar]]** (manual de incidentes) · [[Dados de hóspedes (LGPD)]] · [[README técnico]] · [[Instalação e pendências]] · [[Exemplos de e-mail]]

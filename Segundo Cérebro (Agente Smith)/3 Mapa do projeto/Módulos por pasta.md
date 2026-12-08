@@ -112,6 +112,7 @@ Mexa aqui quando uma TELA precisa de um número novo, uma rota nova ou um jeito 
 | `mail_analytics_pc` | Recuperar dias do Mail Analytics a pedido do Painel (João, 03/12/2026: o PC da Camila ficou sem gravar de 26/11 a 01/12). |
 | `notas_dropbox` | Notas fiscais emitidas por agente e por dia, contadas nas pastas do Dropbox (pedido do usuário, 02/12/2026). |
 | `painel_metricas` | Números das telas Visão geral e Hotéis, juntando a Central (solicitações), o Mail Analytics e as |
+| `registros` | O registro (log) de tudo deste PC, para a faxina na aba Agentes do Smith (07/12/2026, pedido do João: "quero ver o log de |
 | `relatorio_semana` | Relatório do dia e da semana na Gerência (usuário, 11/10/2026): os números que o Mail Analytics já grava na planilha dele |
 | `resposta_http` | Resposta da API para a tela: gzip e a assinatura que decide se "não mudou nada" (`__igual`). |
 | `rotas_api` | Tabela de rotas da API do Painel (30/10/2026): o que cada endereço faz, num lugar só. |

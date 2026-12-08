@@ -23,8 +23,14 @@ export default function Gerencia({ admin }) {
   useEffect(() => {
     let vivo = true;
     setRel(null);
-    api(`/api/relatorio_semana?tipo=${tipo}&deslocamento=${desl}${tipo === "dia" ? "&contra=semana" : ""}`).then((j) => { if (vivo) setRel(j); }).catch(() => { if (vivo) setRel({ erro: "Não consegui ler o relatório agora." }); });
-    return () => { vivo = false; };
+    let espera;
+    const pedir = (calado) => api(`/api/relatorio_semana?tipo=${tipo}&deslocamento=${desl}${tipo === "dia" ? "&contra=semana" : ""}`).then((j) => {
+      if (!vivo) return;
+      setRel(j);
+      if (j?.atualizando && !calado) espera = setTimeout(() => pedir(true), 15000);   // o servidor está relendo a planilha por trás: pede de novo uma vez
+    }).catch(() => { if (vivo && !calado) setRel({ erro: "Não consegui ler o relatório agora." }); });
+    pedir(false);
+    return () => { vivo = false; clearTimeout(espera); };
   }, [tipo, desl, tentativa]);
 
   const copiar = async () => {
@@ -33,7 +39,7 @@ export default function Gerencia({ admin }) {
 
   return (
     <main className="principal vidro">
-      <CabecalhoTela icone="cadeado" titulo="Gerência" explica="O relatório para o gerente: números do Mail Analytics (só leitura) e do Painel">
+      <CabecalhoTela icone="cadeado" titulo="Gerência" explica={`O relatório para o gerente: números do Mail Analytics (só leitura) e do Painel${rel?.atualizando ? " · atualizando os números…" : rel?.lido_ha_min != null ? ` · lidos ${rel.lido_ha_min < 1 ? "agora" : `há ${rel.lido_ha_min} min`}` : ""}`}>
         <SeletorPeriodo tipo={tipo} aoMudarTipo={(v) => { setTipo(v); setDesl(v === "dia" ? -1 : 0); }} deslocamento={desl < 0 ? (rel?.deslocamento ?? 1) : desl} aoMudarDeslocamento={setDesl} />
         <Botao icone="livro" onClick={copiar} desligado={!rel?.texto}>{copiado ? "Copiado" : "Copiar o texto"}</Botao>
       </CabecalhoTela>

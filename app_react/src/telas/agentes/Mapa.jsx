@@ -1,6 +1,10 @@
 // O mapa do sistema: blocos, quadros e ligações num "mundo" que se arrasta e aproxima. Clique num bloco para ver o que ele faz,
-// de quem recebe e para quem entrega; escolha um caminho em cima para acender só ele. Esc fecha, + e − aproximam, 0 mostra tudo.
+// de quem recebe, para quem entrega e o registro (log) dele; escolha um caminho em cima para acender só ele. Esc fecha, + e − aproximam, 0 mostra tudo.
+// 07/12/2026 (João): tudo parado, sem animação; setas fixas. Bloco com erro no registro fica vermelho, com o número, e as setas
+// que saem e entram nele também: dá para ver onde o fluxo trava.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { api } from "../../api.js";
+import { quandoCurto, NIVEL_NOME } from "./registro.js";
 import Icone from "../../componentes/Icone.jsx";
 import Etiqueta from "../../componentes/Etiqueta.jsx";
 import { IconeMapa } from "./icones.jsx";
@@ -12,10 +16,9 @@ const CURTO = { prod: "Produção", p: "Pedido", m: "E-mails e telas", n: "Nota 
   mt: "Faxina e saúde", ins: "Instalação", ap: "Quem usa quem" };
 const cor = (f) => `var(--f-${f})`;
 const MIN = 0.08, MAX = 2.2, LEGIVEL = 0.42;
-const reduzir = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const estreito = () => window.innerWidth <= 760;
 
-export default function Mapa({ dados, vivo, selecionado, aoEscolher }) {
+export default function Mapa({ dados, vivo, saude = {}, selecionado, aoEscolher, aoVerRegistro }) {
   const geo = useMemo(() => montarGeometria(dados), [dados]);
   const [caminho, setCaminho] = useState("prod");
   const palco = useRef(null), mundo = useRef(null);
@@ -33,11 +36,7 @@ export default function Mapa({ dados, vivo, selecionado, aoEscolher }) {
     p.style.backgroundPosition = `${tx}px ${ty}px`;
     p.style.setProperty("--ponto", `${r}px`);
   }, []);
-  const animar = useCallback((fn) => {
-    const m = mundo.current;
-    if (m && !reduzir()) { m.classList.add("anim"); setTimeout(() => m.classList.remove("anim"), 480); }
-    fn(); aplicar();
-  }, [aplicar]);
+  const animar = useCallback((fn) => { fn(); aplicar(); }, [aplicar]);   // sem transição: o mapa pula direto para o lugar
   const espacoUtil = useCallback(() => {
     const r = palco.current.getBoundingClientRect(), aberto = !!selecionado;
     return { w: r.width - (aberto && !estreito() ? 360 : 0), h: r.height - (aberto && estreito() ? r.height * 0.62 : 0) };
@@ -140,7 +139,6 @@ export default function Mapa({ dados, vivo, selecionado, aoEscolher }) {
   };
 
   const { ligadas, nosAtivos, filtro } = useMemo(() => destaque(geo, selecionado, caminho), [geo, selecionado, caminho]);
-  const animado = !reduzir();
   const noSel = selecionado ? geo.porId[selecionado] : null;
 
   return (
@@ -179,15 +177,16 @@ export default function Mapa({ dados, vivo, selecionado, aoEscolher }) {
                   <path d="M1 1 L9 5 L1 9 z" style={{ fill: cor(f.id) }} />
                 </marker>
               ))}
+              <marker id="ag-seta-erro" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+                <path d="M1 1 L9 5 L1 9 z" style={{ fill: "var(--vermelho)" }} />
+              </marker>
             </defs>
             {geo.ligacoes.map((l) => {
-              const quente = ligadas.has(l.i);
+              const quente = ligadas.has(l.i), comErro = !!(saude[l.de]?.erros || saude[l.para]?.erros) && (quente || !filtro) && (l.f !== "ap" || caminho === "ap");   // só as setas à vista: o "quem usa quem" não polui
+              const seta = comErro ? "ag-seta-erro" : `ag-seta-${l.f}`;
               return (
-                <g key={l.i} className={`ag-lig${quente ? " quente" : ""}${filtro && !quente ? " apagada" : ""}`} style={{ "--c": cor(l.f) }}>
-                  <path d={l.d} markerEnd={`url(#ag-seta-${l.f})`} markerStart={l.duas ? `url(#ag-seta-${l.f})` : undefined} />
-                  {quente && animado && l.f !== "ap" && (
-                    <circle r="5" className="ag-pacote"><animateMotion dur={`${l.comp / 95}s`} repeatCount="indefinite" path={l.d} /></circle>
-                  )}
+                <g key={l.i} className={`ag-lig${quente ? " quente" : ""}${filtro && !quente && !comErro ? " apagada" : ""}${comErro ? " com-erro" : ""}`} style={{ "--c": cor(l.f) }}>
+                  <path d={l.d} markerEnd={`url(#${seta})`} markerStart={l.duas ? `url(#${seta})` : undefined} />
                 </g>
               );
             })}
@@ -196,10 +195,10 @@ export default function Mapa({ dados, vivo, selecionado, aoEscolher }) {
             <span key={l.i} className="ag-rotulo" style={{ left: l.meio.x, top: l.meio.y, "--c": cor(l.f) }}>{l.texto}</span>
           ))}
           {geo.nos.map((n) => {
-            const a = vivo[n.id], g = a ? agregado(a) : null;
+            const a = vivo[n.id], g = a ? agregado(a) : null, s = saude[n.id];
             return (
               <button key={n.id} type="button" data-id={n.id}
-                className={`ag-no${n.id === selecionado ? " sel" : ""}${filtro && !nosAtivos.has(n.id) ? " apagado" : ""}`}
+                className={`ag-no${n.id === selecionado ? " sel" : ""}${filtro && !nosAtivos.has(n.id) && !s?.erros ? " apagado" : ""}${s?.erros ? " com-erro" : s?.avisos ? " com-aviso" : ""}`}
                 style={{ left: n.x, top: n.y, width: W, height: H }} aria-label={`${n.t}. ${n.s}`}
                 onClick={(ev) => { if (ev.detail === 0) aoEscolher(n.id); }}>
                 <span className="ag-no-icone"><IconeMapa nome={n.icon} tamanho={20} /></span>
@@ -211,6 +210,10 @@ export default function Mapa({ dados, vivo, selecionado, aoEscolher }) {
                 {g && g.est !== "semdado" && (
                   <span className={`ag-no-estado ${TIPO[g.est]}`} title={`${NOMES[g.est]}: ${g.resumo}`}><Icone nome={ICONE[g.est]} tamanho={12} /></span>
                 )}
+                {s && (s.erros || s.avisos) ? (
+                  <span className={`ag-no-log ${s.erros ? "e" : "a"}`} title={`No registro (24 h): ${s.erros} erros, ${s.avisos} avisos`}>
+                    {s.erros ? `${s.erros} erro${s.erros > 1 ? "s" : ""}` : `${s.avisos} aviso${s.avisos > 1 ? "s" : ""}`}</span>
+                ) : null}
                 {(geo.portasDe[n.id] || []).map((lado) => <i key={lado} className={`ag-porta ${lado}`} />)}
               </button>
             );
@@ -221,13 +224,40 @@ export default function Mapa({ dados, vivo, selecionado, aoEscolher }) {
         </div>
 
         {!noSel && <p className="ag-dica">Arraste para mover e role para aproximar. Clique num bloco para ver o que ele faz.</p>}
-        {noSel && <Detalhe n={noSel} geo={geo} vivo={vivo[noSel.id]} nomeDoCaminho={nomeDoCaminho} aoEscolher={aoEscolher} />}
+        {noSel && <Detalhe n={noSel} geo={geo} vivo={vivo[noSel.id]} saude={saude[noSel.id]} nomeDoCaminho={nomeDoCaminho} aoEscolher={aoEscolher} aoVerRegistro={aoVerRegistro} />}
       </div>
     </section>
   );
 }
 
-function Detalhe({ n, geo, vivo, nomeDoCaminho, aoEscolher }) {
+// Os registros mais novos deste bloco (o que ele escreveu no log), com os erros em vermelho
+function RegistroDoBloco({ saude, aoVerRegistro }) {
+  const [linhas, setLinhas] = useState(null);
+  const modulo = saude?.modulos?.[0] || "";
+  useEffect(() => {
+    if (!modulo) { setLinhas([]); return undefined; }
+    let vivo = true;
+    api(`/api/agentes/registro?modulo=${encodeURIComponent(modulo)}&horas=168&limite=8`).then((j) => vivo && setLinhas(j?.linhas || [])).catch(() => vivo && setLinhas([]));
+    return () => { vivo = false; };
+  }, [modulo]);
+  return (
+    <section>
+      <h4>Registro (log) deste bloco</h4>
+      {!saude ? <p>Este bloco não escreveu nada no registro deste PC.</p> : <>
+        <p className="ag-log-resumo">
+          <b className={saude.erros ? "e" : ""}>{saude.erros} erro{saude.erros === 1 ? "" : "s"}</b> · <b className={saude.avisos ? "a" : ""}>{saude.avisos} aviso{saude.avisos === 1 ? "" : "s"}</b> nas últimas 24 h · última linha {quandoCurto(saude.ultimo)}
+        </p>
+        {saude.ultimo_erro && <p className="ag-log-erro"><b>Último erro, {quandoCurto(saude.ultimo_erro.quando)}:</b> {saude.ultimo_erro.texto}</p>}
+        {linhas === null ? <p>Lendo…</p> : linhas.length > 0 && (
+          <ul className="ag-log-linhas">{linhas.map((l, i) => <li key={i} className={`n-${l.nivel}`}><span>{l.quando.slice(11, 16)} · {NIVEL_NOME[l.nivel]}</span>{l.texto}</li>)}</ul>
+        )}
+        <button type="button" className="ag-log-ver" onClick={() => aoVerRegistro?.(modulo)}>Ver tudo deste bloco no Registro de tudo →</button>
+      </>}
+    </section>
+  );
+}
+
+function Detalhe({ n, geo, vivo, saude, nomeDoCaminho, aoEscolher, aoVerRegistro }) {
   const recebe = geo.ligacoes.filter((l) => l.para === n.id), entrega = geo.ligacoes.filter((l) => l.de === n.id);
   const lista = (titulo, itens, seta) => itens.length > 0 && (
     <section>
@@ -268,6 +298,7 @@ function Detalhe({ n, geo, vivo, nomeDoCaminho, aoEscolher }) {
             <p className="ag-ritmo">Ritmo esperado: {vivo.cada}.</p>
           </section>
         )}
+        <RegistroDoBloco saude={saude} aoVerRegistro={aoVerRegistro} />
         <section><h4>O que faz</h4><p>{n.det}</p></section>
         {n.tag && <section><h4>Quando</h4><p>{n.tag}</p></section>}
         {n.roda && <section><h4>Onde roda</h4><p>{n.roda}</p></section>}

@@ -1,8 +1,9 @@
 """Medidor de desempenho (28/10/2026, pedido do João: "deixar o programa mais otimizado e fluido").
 
 Só MEDE: não muda o comportamento de nada. Cronometra os laços do Painel e do conferente e as respostas do servidor,
-guarda os últimos tempos na memória (até 200 por etapa) e escreve no log só o que passa do limite (no máximo 1 aviso por
-minuto por etapa, para não encher o log). Medir antes de mexer: com os números dá para otimizar o que pesa de verdade.
+guarda os últimos tempos na memória (até 200 por etapa) e escreve no log só o que passa do limite. 07/12/2026 (auditoria):
+no máximo 1 aviso por HORA por etapa, contando quantas vezes ficou lento desde o anterior e o pior tempo (antes era 1 por
+minuto: ~1.700 avisos por semana diziam a mesma coisa). Medir antes de mexer: com os números dá para otimizar o que pesa de verdade.
 
 Só guarda o NOME da etapa e os segundos. Nenhum dado de hóspede entra aqui (a rota HTTP é cortada antes do "?").
 O servidor mostra o resumo em /api/desempenho (só o administrador); o conferente, que é outro programa, escreve um
@@ -20,7 +21,7 @@ LIMITE_LACO_S = ajustes.valor("saude.laco_lento_segundos")   # volta do Painel o
 LIMITE_HTTP_S = ajustes.valor("saude.resposta_lenta_segundos")   # resposta do servidor à tela
 GUARDAR = ajustes.valor("saude.tempos_guardados")   # últimos tempos de cada etapa (para a média e o p95)
 MAX_ETAPAS = ajustes.valor("saude.etapas_maximo")   # trava contra nomes sem fim
-AVISO_A_CADA_S = ajustes.valor("saude.aviso_lento_a_cada_segundos")   # no máximo 1 aviso por minuto para cada etapa
+AVISO_A_CADA_S = ajustes.valor("saude.aviso_lento_a_cada_segundos")   # no máximo 1 aviso por hora para cada etapa (07/12/2026)
 RESUMO_A_CADA_S = ajustes.valor("saude.resumo_a_cada_segundos")
 
 _PUBLICAS = re.compile(r"^/(fontes|pecas|assinaturas)/")
@@ -43,6 +44,7 @@ class Medidor:
         self._totais = {}          # etapa -> [quantas, maior (s), lentas, último (s)]
         self._soma = {}            # etapa -> soma dos tempos (s)
         self._ultimo_aviso = {}
+        self._calados = {}         # etapa -> [quantas lentas sem aviso, a pior (s)] desde o último aviso
         self._ultimo_resumo = agora()
 
     def registrar(self, etapa, segundos, limite=None, logger=None):
@@ -56,16 +58,22 @@ class Medidor:
             t[1] = max(t[1], segundos)
             t[3] = segundos
             lenta = limite is not None and segundos > limite
-            avisar = False
+            avisar, calados = False, None
             if lenta:
                 t[2] += 1
                 agora = self._agora()
                 if agora - self._ultimo_aviso.get(etapa, -AVISO_A_CADA_S) >= AVISO_A_CADA_S:
                     self._ultimo_aviso[etapa] = agora
-                    avisar = True
+                    avisar, calados = True, self._calados.pop(etapa, None)
+                else:
+                    c = self._calados.setdefault(etapa, [0, 0.0])
+                    c[0] += 1
+                    c[1] = max(c[1], segundos)
         if avisar:
+            extra = (f" Desde o aviso anterior: mais {calados[0]} vez{'es' if calados[0] > 1 else ''} lenta{'s' if calados[0] > 1 else ''}, "
+                     f"a pior de {calados[1]:.1f} s.") if calados else ""
             (logger or logging.getLogger("desempenho")).warning(
-                f"⏱️ Lento: {etapa} levou {segundos:.1f} s (limite {limite:.0f} s). Medindo para saber o que pesa.")
+                f"⏱️ Lento: {etapa} levou {segundos:.1f} s (limite {limite:.0f} s).{extra} Medindo para saber o que pesa.")
 
     @contextlib.contextmanager
     def medir(self, etapa, limite=LIMITE_LACO_S, logger=None):
@@ -89,11 +97,17 @@ class Medidor:
         return dict(sorted(saida.items(), key=lambda kv: -kv[1]["medio_ms"]))
 
     def quebra_da_volta(self, volta, etapas, limite=LIMITE_LACO_S):
-        """Volta lenta: a linha que diz onde o tempo foi (Fase 1, 05/11/2026). -> "" se a última volta foi rápida.
-        Só nomes de etapa e segundos: nada de hóspede."""
+        """Volta lenta: a linha que diz onde o tempo foi (Fase 1, 05/11/2026). -> "" se a última volta foi rápida ou se já
+        saiu uma nesta hora (07/12/2026: mesma regra do aviso de lento). Só nomes de etapa e segundos: nada de hóspede."""
         with self._lock:
             total = self._totais.get(volta, [0, 0.0, 0, 0.0])[3]
             partes = [(e, self._totais.get(e, [0, 0.0, 0, 0.0])[3]) for e in etapas]
+            if total <= limite:
+                return ""
+            agora, chave = self._agora(), "quebra:" + volta
+            if agora - self._ultimo_aviso.get(chave, -AVISO_A_CADA_S) < AVISO_A_CADA_S:
+                return ""
+            self._ultimo_aviso[chave] = agora
         if total <= limite:
             return ""
         partes.sort(key=lambda p: -p[1])

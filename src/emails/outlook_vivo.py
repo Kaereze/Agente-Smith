@@ -9,6 +9,11 @@ Por quê: em 10/10 o Outlook do PC do Cristian fechou e, no dia seguinte, o rob�
 - garantir(): se não está "aberto", abre o Outlook normal (igual a clicar no ícone) e espera a janela aparecer.
 - iniciar_guardiao(): fio que confere a cada 60 s enquanto o PC estiver ligado (roda dentro do conferente).
 Regra: o robô não chama o Outlook pelo COM sem antes passar por garantir() (senão nasce outro Outlook escondido).
+
+PC sem Outlook instalado (07/12/2026, auditoria): o guardião tentava abrir o Outlook a cada minuto e o conferente avisava a cada
+volta (~7.000 avisos e 250 erros por semana num PC só). Agora instalado() olha o registro do Windows (o mesmo "App Paths" que o
+os.startfile usa): sem Outlook, o guardião não liga, garantir() devolve False calado e aplicativo() levanta SemOutlook, que quem
+chama registra UMA vez. PC com Outlook só fechado continua igual (avisa e abre).
 """
 import os
 import subprocess
@@ -30,6 +35,42 @@ REINICIO_TEMPO_REDE = ajustes.valor("outlook.reinicio_espera_rede_segundos")   #
 _reinicio = threading.Lock()
 _cache = {"em": -1e9, "estado": None}
 _falhas = {"n": 0, "pausa_ate": 0.0}
+_instalado = {"sim": None, "avisado": False}
+_CHAVES_APP_PATHS = (r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\OUTLOOK.EXE",
+                     r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\OUTLOOK.EXE")
+
+
+class SemOutlook(RuntimeError):
+    """Este PC não tem o Outlook instalado: não adianta tentar (não é falha, é o jeito do PC)."""
+
+
+def instalado():
+    """O Windows conhece o outlook.exe? (registro "App Paths", o mesmo que o os.startfile usa). Guardado: muda só reinstalando."""
+    if _em_teste():
+        return True
+    if _instalado["sim"] is None:
+        try:
+            import winreg
+            achou = False
+            for raiz in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
+                for chave in _CHAVES_APP_PATHS:
+                    try:
+                        winreg.CloseKey(winreg.OpenKey(raiz, chave))
+                        achou = True
+                    except OSError:
+                        pass
+            _instalado["sim"] = achou
+        except Exception:   # sem como saber: segue como antes (tenta)
+            logger.debug("registro do Outlook", exc_info=True)
+            _instalado["sim"] = True
+    return _instalado["sim"]
+
+
+def _marcar_sem_outlook(motivo):
+    _instalado["sim"] = False
+    if not _instalado["avisado"]:
+        _instalado["avisado"] = True
+        logger.info(f"ℹ️ Este PC não tem o Outlook instalado ({motivo}): o guardião fica parado e não tenta abrir")
 
 
 def _em_teste():
@@ -112,6 +153,9 @@ def garantir(motivo=""):
     """Deixa o Outlook aberto COM janela. -> True se está pronto pra o robô usar."""
     if _em_teste():
         return True
+    if not instalado():
+        _marcar_sem_outlook("não está no registro do Windows")
+        return False
     atual = estado(cache_segundos=0)
     if atual in (ABERTO, None):
         _falhas["n"] = 0
@@ -135,6 +179,9 @@ def garantir(motivo=""):
             logger.info("✅ Outlook aberto com janela: Enviar/Receber volta a funcionar")
             _falhas["n"] = 0
             return True
+    except FileNotFoundError:   # WinError 2: o Windows não acha o outlook.exe
+        _marcar_sem_outlook("o Windows não achou o outlook.exe")
+        return False
     except Exception as e:
         logger.warning(f"⚠️ Não consegui abrir o Outlook ({e})")
     _falhas["n"] += 1
@@ -146,6 +193,9 @@ def garantir(motivo=""):
 
 def iniciar_guardiao(intervalo=INTERVALO_SEGUNDOS):
     """Fio que mantém o Outlook aberto enquanto este processo (o conferente, ligado com o Windows) estiver rodando."""
+    if not instalado():
+        _marcar_sem_outlook("não está no registro do Windows")
+        return
     def rodar():
         while True:
             try:
@@ -162,6 +212,8 @@ def aplicativo(motivo=""):
     """Porta única do robô pro Outlook: garante a janela antes e só então conecta pelo COM.
     Se o Outlook não abrir com janela, avisa em vez de criar um Outlook escondido."""
     if not garantir(motivo):
+        if not instalado():
+            raise SemOutlook("este PC não tem o Outlook instalado")
         raise RuntimeError("Outlook fechado ou sem janela neste PC (o guardião está tentando abrir)")
     import win32com.client
     return win32com.client.Dispatch("Outlook.Application")

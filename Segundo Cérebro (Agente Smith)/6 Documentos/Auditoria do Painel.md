@@ -1,0 +1,182 @@
+---
+tipo: documento
+pasta: "6 Documentos"
+pai: "[[00 Início]]"
+prioridade: P1
+tags: [cerebro/documentos, auditoria, desempenho]
+---
+# Auditoria do Painel Fiscal · 07/12/2026
+
+> Pedido do João (07/12/2026): "verifica todo o projeto, todos os dados, todas as telas, design, a entrega de dados, a velocidade…
+> quero deixar esse projeto 100% perfeito… me dê um passo a passo para a gente poder melhorar tudo".
+> Este documento substitui as auditorias em página (24/10, 27/10, 28/10 e 07/11), que saíram na limpeza de 30/11. As notas
+> delas continuam na tabela abaixo, para comparar.
+
+## Em 1 minuto
+
+**Nota geral: 8,3 / 10** (era 6,6 em 24/10, 6,8 em 27/10 e 8,1 em 07/11).
+
+- **O que está bom:** a tela inteira é React, num desenho só (vidro verde e creme), com 1.048 testes passando e nenhum
+  erro de checagem (ruff). Os PCs estão todos na mesma versão (`2026.12.07.6`, igual à `main`). A tela responde rápido:
+  `/api/estado` e `/api/correio` saem em 0,05 a 0,1 s, e com "só o que mudou" caem de 200 KB para cerca de 1 KB.
+- **O que mais atrapalha hoje:**
+  1. **Erros repetidos que não querem dizer nada:** num PC sem Outlook, o guardião tenta abrir o Outlook o tempo todo:
+     cerca de **7.000 avisos e 250 erros por semana** só no PC de casa. Isso esconde os erros de verdade.
+  2. **Voltas lentas quando a leitura é pelo Google:** a volta do Painel leva em média 8,5 s, mas às vezes 38 a 68 s
+     (no PC que ainda lê o Google). O relatório da Gerência já levou **112 s** para abrir na primeira vez.
+  3. **Documentos e restos da tela antiga:** 26 arquivos ainda citavam a tela de antes (parte arrumada hoje).
+  4. **Arquivos grandes demais no código:** `envio_nf.py` (1.296 linhas) e `app_servidor.py` (1.249) fazem coisas demais.
+
+## Como foi medido
+
+- **No PC de casa** (`DESKTOP-7J2E10S`, lê a planilha do Google, não o servidor central), em 07/12/2026: tempos do
+  servidor do Painel (`/api/desempenho`), tamanho das respostas, registro (log) dos últimos 7 dias contado pelo
+  **Registro de tudo** (só contagens e tipos de erro; nenhum texto de hóspede foi aberto), tamanho do código e da tela.
+- **No escritório**, os números de 01/12/2026 do diário (volta de 46 s antes da leitura incremental, Central 27 s,
+  `/api/estado` 2,7 s em 1.287 casos, abrir e-mail 9,8 s). Depois disso entraram a "leitura só do que mudou" e a
+  resposta pronta no servidor; **medir de novo no PC principal** é o passo 2 do plano.
+- O repositório inteiro: arquivos, tamanho por pasta, código sem uso, referências a coisas que não existem mais.
+
+## Notas por área
+
+| Área | 24/10 | 07/11 | Hoje | Por quê |
+|---|---|---|---|---|
+| Dados chegando (cópia, espelho, envio) | 8,5 | 8,5 | **8,5** | Os 4 PCs no servidor central desde 26/11; planilha de divisão manda nos hotéis desde 05/12. Falta conferir a volta no escritório depois das últimas mudanças |
+| Velocidade da tela | 6 | 8 | **8,5** | Tela em React, respostas em 0,05 a 0,1 s, "só o que mudou". Pacote da tela com 395 KB (130 KB comprimido): dá para abrir mais leve |
+| Velocidade do servidor (volta, relatórios) | 5 | 7 | **6,5** | Volta média de 8,5 s, picos de 38 a 68 s pelo Google; relatório da Gerência até 112 s na primeira vez |
+| Erros e avisos | 6 | 7 | **6** | Muito barulho: 10.596 avisos em 7 dias no PC de casa, quase todos do Outlook ausente. Agora dá para ver tudo no Registro de tudo |
+| Telas e design (UX) | 6 | 8,5 | **9** | Um desenho só, claro e escuro, Nielsen e leis de UX aplicados, letra mínima de 12 px testada, sem texto cortado |
+| Entender o sistema (guia, ajuda) | 8 | 8 | **8,5** | Guia refeito hoje tela por tela; a Ajuda (tecla ?) tem os atalhos. Falta ajuda dentro de cada tela |
+| Código e organização | 5 | 8,5 | **8** | Organizado por pastas, testes por área. Mas 4 arquivos grandes demais e restos de nomes antigos |
+| Testes | 8 | 9 | **9,5** | 1.048 testes em 2 min, telas testadas no navegador (modo demonstração) |
+| Segurança e LGPD | 6 | 8 | **8** | Abas de admin só para o administrador; e-mail de hóspede mascarado no log. Rede entre PCs sem cifra (só assinada) |
+| Entrega nos PCs | 7 | 8 | **9** | Atualização por etiqueta, todos os PCs na última versão |
+
+## O que encontrei, área por área
+
+### 1. Erros e avisos (o que mais "suja" o Painel)
+Contado no Registro de tudo, últimos 7 dias, PC de casa: **250 erros, 10.596 avisos, 11.852 linhas**, em só 21 tipos diferentes.
+
+| Vezes | Parte do código | O que é |
+|---|---|---|
+| 4.527 + 2.265 | `conferente` | "Volta do conferente falhou / Outlook indisponível": o PC não tem Outlook aberto |
+| 758 + 658 | `outlook_vivo` (Guardião do Outlook) | "Não consegui abrir o Outlook (o sistema não pode encontrar o arquivo)" e "Outlook fechado: abrindo…" |
+| 250 (erros) | `outlook_vivo` | "Outlook não abriu com janela em N tentativas: paro de insistir por N min" |
+| 447 | `envio_nf` | "Não consegui ler as contas do Outlook" |
+| 429 + 429 + 377 + 431 | `app` (servidor do Painel) | "Lento: painel.atualizar / volta_completa / ler_central levou N s" |
+
+**Leitura:** quase tudo é o mesmo problema: **um PC sem Outlook continua tentando usar o Outlook**. Nos PCs do escritório
+isso aparece quando o Outlook fecha. O segundo grupo são os avisos de "lento", que se repetem a cada volta.
+
+### 2. Velocidade
+| O que | Médio | Pior (p95) | Máximo | Onde |
+|---|---|---|---|---|
+| Volta completa do Painel | 8,5 s | 38 s | 68 s | `app_servidor.py` → `Estado.atualizar` |
+| Ler a Central (Google, PC de casa) | 5,3 s | 11 s | 37 s | `backend.ler_abas` |
+| Relatório da Gerência (`/api/relatorio_semana`) | 56 s | — | **112 s** | `painel/relatorio_semana.py` → `ler` (primeira vez, sem cache) |
+| Atividade da equipe | 1,6 s | 1 s | 61 s | `estado_rede.py` (laço) |
+| `/api/estado` (o que a tela pede) | 0,09 s | 0,18 s | 0,45 s | resposta pronta + "só o que mudou" |
+| `/api/correio` | 0,05 s | 0,09 s | 0,36 s | idem |
+| Tela (JS + CSS) | 395 KB + 113 KB (130 KB comprimido) | | | `app_ui/v2/assets` |
+
+### 3. Telas e design
+- Todas as telas em React, num desenho só. Testes conferem letra mínima de 12 px, tela sem texto cortado e sem animação nos Agentes.
+- **Notas fiscais** ainda é uma página reservada ("emissão automática em construção desde 07/11").
+- Cada tela já tem "Como ler"; falta um **"?" por tela** que explique os botões daquela tela (hoje a Ajuda é uma só).
+
+### 4. Código e organização
+- 22.710 linhas de Python em `src/`, 7.484 linhas de React, 14.319 linhas de teste. Nenhum módulo Python sem uso
+  (conferido: todos são importados ou chamados).
+- **Grandes demais** (mais difícil de mexer sem quebrar): `emails/envio_nf.py` 1.296 linhas, `app_servidor.py` 1.249,
+  `conferente.py` 920, `emails/espelho_emails.py` 864, `telas/CaixaEntrada.jsx` 482.
+- **Nomes que sobraram do que já saiu:** ajustes `tela.k_standby_segundos` e `tela.k_trava_maxima_segundos` (o "K" saiu em 03/12).
+- **Para decidir:** a pasta `docker/` (o servidor central roda sem Docker desde 24/11), o `apps_script/` (menu da planilha
+  do Google, que deixou de ser a Central em 26/11), o `ATUALIZAR_PAINEL.bat` (leva o PC para a `main`, mas os PCs dos colegas
+  estão nas ramificações `Bernardo`, `Christian` e `clara`).
+
+### 5. Entender o sistema
+- O **Guia do Painel Fiscal** ainda descrevia a tela de outubro (Prévia 5): refeito hoje, tela por tela e botão por botão.
+- Vários documentos do cofre ainda citavam a tela antiga (`index.html`, `correio.js`, peças em `app_ui/pecas`): os principais arrumados hoje.
+
+## O que já foi arrumado nesta auditoria (07/12/2026)
+
+- **Apagado do cofre** (fica no histórico do git): o catálogo de fotos da tela antiga (6,6 MB, 64 fotos), as prévias de
+  design antigas (1,9 MB) e o desenho vetorizado do "K". O cofre ficou ~8,5 MB mais leve.
+- **Corrigido:** o nome `MiniK` (resto do K) virou `GiradorPequeno`; `COMECE_AQUI.md` ainda mandava trocar hotel no
+  `hoteis.json` (saiu em 05/12): agora aponta para a planilha de divisão; notas `app_ui`, `Pastas e arquivos` e
+  `O que não mexer` descrevem a tela em React; `Designs` sem as fotos.
+- **Limpo neste PC:** 20 arquivos de registro vazios em `logs/`.
+- **Refeito:** [[Guia do Painel Fiscal]], para quem usa.
+
+## Plano passo a passo
+
+Cada passo diz **o que**, **por quê**, **onde no código**, **o ganho** e **o risco**. Os marcados com 🔒 precisam do OK do João
+antes (mexem nos 4 PCs, na rede ou em produção).
+
+### Fase 1 · Menos erros (rápido, maior efeito)
+1. ✅ **Feito em 07/12/2026.** **PC sem Outlook para de tentar usar o Outlook.**
+   Onde: `src/emails/outlook_vivo.py` → `garantir()` (o `os.startfile("outlook.exe")` falha com WinError 2) e
+   `src/conferente.py` (a volta). Fazer: se o Outlook não está instalado ou o PC é "só Painel" (`sem_outlook(cfg)`),
+   marcar uma vez "sem Outlook neste PC" e não tentar de novo até reiniciar.
+   Ganho: ~7.000 avisos e 250 erros a menos por semana no PC de casa; nos outros, o aviso fica só quando o Outlook
+   fecha de verdade. Risco: baixo.
+2. ✅ **Feito em 07/12/2026.** **Aviso de "lento" uma vez por hora, com o resumo.**
+   Onde: `src/painel/desempenho.py` (o aviso "Lento: … levou N s" na medição e o `talvez_resumir`). Fazer: juntar numa linha por hora
+   ("12 voltas lentas, a pior de 38 s, o tempo foi em ler_central"). Ganho: ~1.700 avisos a menos por semana. Risco: baixo.
+3. **Medir de novo no PC principal** (só leitura) 🔒: abrir os Agentes → Registro de tudo e o `/api/desempenho` no PC do
+   escritório, com a equipe trabalhando. É o número que vale para decidir a fase 2.
+4. **Registro dos outros PCs no Registro de tudo** 🔒: hoje cada PC só vê o próprio log. Fazer: uma ação nova, assinada,
+   na rede entre os PCs (`src/rede/rede_local.py`) que devolve só os grupos de erro (sem texto de hóspede). Risco: médio
+   (segurança da rede); por isso só com OK.
+
+### Fase 2 · Mais rápido, menos travamento
+5. ✅ **Feito em 07/12/2026.** **Relatório da Gerência nunca faz o clique esperar.** Onde: `src/painel/relatorio_semana.py` → `ler()` (já tem
+   `google.relatorio_semana_cache_segundos`). Fazer: o laço do servidor prepara o relatório em segundo plano; o clique
+   só lê a memória (como a atividade faz desde 29/10). Ganho: de até 112 s para menos de 1 s. Risco: baixo.
+6. **Todos os PCs que trabalham lendo o servidor central** 🔒. O PC de casa ainda lê o Google (volta de 8,5 s, picos de
+   68 s); no servidor a leitura é "só o que mudou". Fazer só se o João quiser o PC de casa como PC de trabalho (precisa de VPN).
+7. **Tela abre mais leve.** Onde: `app_react/src/App.jsx`. Fazer: carregar Gerência, Mail Analytics e Agentes só quando
+   a pessoa abre (React `lazy`). Ganho: o pacote de abertura cai de ~395 KB para ~250 KB. Risco: baixo.
+8. **Um relógio só na tela.** Onde: `app_react/src/dados/usePainel.js` (versão a cada 3 s, estado, correio),
+   `useAtividade.js` (20 s), `Agentes.jsx` (15 s), `Registro.jsx` (20 s). Fazer: um "pulso" único que pergunta "mudou
+   algo?" e só então busca. Ganho: menos pedidos e menos trabalho no PC fraco. Risco: baixo.
+9. **Primeira carga menor.** `/api/estado` sai com ~420 KB na primeira vez (a fila inteira). Fazer: mandar o resumo
+   primeiro e a fila completa só na tela que usa (Robô, ficha). Onde: `src/painel/rotas_api.py` → `_estado` (a rota
+   `/api/estado`). Ganho: abrir o Painel mais rápido depois de reiniciar. Risco: médio.
+
+### Fase 3 · Um painel fiscal completo (dados e relatórios)
+10. **Tela Notas fiscais de verdade:** a emissão automática (NFS-e). O programa de teste da NFS-e está guardado na cópia
+    das ramificações (`Documents\Painel Fiscal - copias\ramos-apagados-2026-12-07.bundle`, ramificação `NFS-EaUTOMATIC`). 🔒
+11. **Histórico por hotel e por mês:** quantas NF por hotel, tempo médio entre o pedido e a NF, quem emitiu. Hoje a
+    Gerência mostra a semana e o mês pelo Mail Analytics; falta o histórico do próprio Painel (precisa decidir onde guardar,
+    porque o Painel não acumula histórico por regra: [[Mapa dos dados]]).
+12. **Relatório do mês em PDF/e-mail**, igual ao do dia (o envio automático já existe na Gerência).
+
+### Fase 4 · Código de projeto de verdade
+13. **Partir os arquivos grandes**, sem mudar o que fazem: `envio_nf.py` (pedido, conferência, envio, fila),
+    `app_servidor.py` (rotas para `painel/rotas_api.py`), `conferente.py`, `CaixaEntrada.jsx` (lista, filtros, faixa de
+    comandos). Um por vez, com os testes de rede. Risco: médio.
+14. **Decidir e apagar o que não se usa:** `docker/`, `apps_script/`, `ATUALIZAR_PAINEL.bat` 🔒.
+15. **Só a `main`**: passar os PCs `Bernardo`, `Christian` e `clara` para a `main` e apagar essas ramificações 🔒.
+16. **Renomear os ajustes do "K"** (`tela.k_*` para `tela.carregando_*`), lendo o nome antigo por um tempo. Risco: baixo.
+
+### Fase 5 · Quem usa entende sozinho
+17. **"?" em cada tela**, abrindo a parte do Guia daquela tela (hoje a Ajuda é uma só para tudo).
+18. **Mover para `4 Histórico/`** os documentos que contam como era (Plano de reestruturação, as seções riscadas do Padrão de
+    design, Memória do Claude migrada), para o cofre mostrar só o que vale hoje.
+
+## Feito depois da auditoria (07/12/2026, ramificação Home)
+- **Passo 1:** `outlook_vivo.instalado()` olha o registro do Windows; sem Outlook, o guardião não liga, `garantir()` devolve False
+  calado e `aplicativo()` levanta `SemOutlook`, que o conferente e o Painel não registram como aviso (uma linha só, ao ligar).
+- **Passo 2:** aviso de "lento" e a linha "onde foi o tempo" no máximo 1 por hora por etapa (ajuste `saude.aviso_lento_a_cada_segundos`
+  de 60 para 3600), contando as vezes caladas e a pior ("mais 12 vezes lentas, a pior de 38 s").
+- **Passo 5:** `relatorio_semana.aquecer` numa linha própria do servidor deixa a planilha lida; o clique usa `ler_sem_esperar`
+  (cópia vencida responde na hora e relê por trás); faltando um agente, relê por trás e a tela pede de novo em 15 s. A Gerência
+  mostra "lidos há N min" / "atualizando os números…".
+- Chega aos PCs na próxima entrega (juntar `Home` na `main` + etiqueta, com o OK do João).
+
+## Ordem que eu sugiro
+1, 2 e 5 primeiro (menos erros e o relatório sem espera, risco baixo), depois 3 (medir no escritório), 7 e 8 (tela mais
+leve), 13 aos poucos. O que tem 🔒 só com o OK do João na hora.
+
+Voltar: [[00 Início]] · [[Otimização e desempenho]] · [[Guia do Painel Fiscal]]

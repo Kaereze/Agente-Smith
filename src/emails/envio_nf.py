@@ -929,7 +929,10 @@ class ServicoEnvio:
             try:
                 self.contas = self.ler_contas()
             except Exception as e:
-                logger.warning(f"⚠️ Não consegui ler as contas do Outlook ({e})")
+                if isinstance(e, outlook_vivo.SemOutlook):   # PC sem Outlook: não há contas para ler (07/12/2026)
+                    logger.debug(f"contas do Outlook: {e}")
+                else:
+                    logger.warning(f"⚠️ Não consegui ler as contas do Outlook ({e})")
             self.contas_lidas_em = self.relogio()
 
     def destino_para(self, conta_de, aceitar_desligado=False):

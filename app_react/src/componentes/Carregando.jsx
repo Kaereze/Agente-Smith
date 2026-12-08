@@ -14,7 +14,7 @@ export function Girador({ classe = "" }) {
 }
 
 // O girador pequeno do rodapé (do tamanho dos ícones)
-export function MiniK() {
+export function GiradorPequeno() {
   return <span className="cg-mini" aria-hidden="true" />;
 }
 

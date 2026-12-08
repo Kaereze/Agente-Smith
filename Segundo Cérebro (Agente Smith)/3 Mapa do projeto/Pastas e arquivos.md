@@ -28,7 +28,7 @@ tags: [cerebro/mapa]
 | [[Python do projeto (.venv)]] | 🟥 não mexer à mão | Python e bibliotecas |
 
 ## Arquivos de código (tamanho = onde está o peso)
-**Tela (`app_ui/`)**: `index.html` 2.211 linhas (estrutura, todo o CSS, Notas fiscais, ficha) · `painel.js` 822 (Visão geral, Gerência, Máquinas, Enviar NF) · `correio.js` 494 (e-mails, busca) · `graficos.js` 237.
+**Tela (`app_react/src/`, React desde 27/11/2026)**: `telas/` (uma por tela: Visão geral, Caixa de entrada e `correio/`, Robô, Monitoramento, Gerência e `gerencia/`, Agentes e `agentes/`), `moldura/` (cápsula, topo, rodapé, menus), `componentes/` (peças comuns), `dados/` (contas e regras). Montada em `app_ui/v2/`.
 
 **Painel (`src/`)**
 | Arquivo | Linhas | Para quê |
