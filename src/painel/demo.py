@@ -439,7 +439,7 @@ def preparar(estado, backend):
     estado._avisar_urgencias = lambda: None
 
     def buscar(termo, vivo=False):
-        from emails.busca_outlook import limpar_termo
+        from emails.busca_outlook import limpar_termo, relevancia
         t = limpar_termo(termo).lower()
         if len(t) < 3:
             return {"resultados": [], "pcs": {}, "termo": t}
@@ -447,6 +447,9 @@ def preparar(estado, backend):
                     "previa": ee.previa(x.get("texto", ""))} for x in backend.arquivo
                    if t in " ".join([x["nome"], x["de"], x["para"], x["assunto"], x.get("texto", ""), x["hotel"]]).lower()]
         achados.sort(key=lambda x: x["quando"], reverse=True)
+        for x in achados:
+            x["rel"] = relevancia(x, termo)
+        achados.sort(key=lambda x: x["rel"])
         pcs = {pc: ({"ok": True, "achados": sum(1 for a in achados if a["pc"] == pc), "completo": True}
                     if ag != DESLIGADO else {"ok": False, "erro": "desligado"}) for ag, pc in PCS.items()}
         for s in pcs.values():

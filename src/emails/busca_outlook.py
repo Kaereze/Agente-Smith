@@ -8,6 +8,7 @@ Só lê: nada é marcado, movido ou apagado.
 import heapq
 import re
 import time
+import unicodedata
 
 from emails import espelho_emails as ee
 from sistema.log_util import configurar_logging
@@ -25,6 +26,22 @@ CAMPOS_CURTOS = CAMPOS[0:1] + CAMPOS[2:]   # sem o corpo: o LIKE no corpo é len
 
 def limpar_termo(termo):
     return re.sub(r"\s+", " ", str(termo or "")).strip()[:80]
+
+
+def _soltas(texto):
+    """Texto -> ' palavra palavra ' sem acento e sem pontuação, como o índice enxerga."""
+    sem_acento = "".join(c for c in unicodedata.normalize("NFKD", str(texto or "").lower()) if not unicodedata.combining(c))
+    return " " + " ".join(re.findall(r"[^\W_]+", sem_acento)) + " "
+
+
+def relevancia(r, termo):
+    """0 = o que foi digitado está em quem mandou, para quem foi, no assunto ou no nome do anexo; 1 = só em outra
+    parte (texto, citação). A caixa do próprio hotel não conta: ela está em todos os e-mails dela.
+    Cada pedaço entre espaços fica inteiro ('maria@x.com', '48213-7'), o último trecho pode estar pela metade."""
+    outro_lado = ("para",) if r.get("pasta") == "enviado" else ("nome", "de")
+    campos = [_soltas(r.get(c)) for c in outro_lado + ("assunto",)] + [_soltas(a) for a in r.get("anexos") or []]
+    pedacos = [p for p in (_soltas(x).rstrip() for x in limpar_termo(termo).split()) if p]
+    return 0 if pedacos and all(any(p in c for c in campos) for p in pedacos) else 1
 
 
 def filtros(termo):

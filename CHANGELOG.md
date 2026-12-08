@@ -9,6 +9,11 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicado] — 2026-12-08 (pesquisa de e-mails)
+
+- **Corrigido:** a pesquisa quebrava e-mail e número em pedaços (`maria@x.com` virava "maria", "x" e "com" soltos) e achava e-mails sem relação. O que é digitado junto agora é procurado junto.
+- **Mudou:** os resultados vêm em dois grupos: primeiro quem bate no remetente, destinatário, assunto ou nome do anexo; depois quem só cita em outra parte. O limite por PC não corta mais o e-mail do hóspede por causa de e-mails mais novos que só citam a palavra.
+
 ## [Não publicado] — 2026-12-07 (e-mail do relatório refeito)
 
 - **Corrigido (auditoria, passo 1):** PC sem Outlook instalado não tenta mais abrir o Outlook a cada minuto. O guardião olha o registro do Windows, fica parado e escreve uma linha só; o conferente e o Painel não registram mais "Outlook indisponível" a cada volta nesses PCs (~7.000 avisos e 250 erros por semana a menos no PC de casa). PC com Outlook só fechado continua igual.
