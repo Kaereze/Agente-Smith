@@ -481,7 +481,8 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
 
     def relatorio_semana(self, deslocamento=0, tipo="semana", contra="anterior", _relido=False):
         """Relatório do dia ou da semana: Mail Analytics (só leitura) + pedidos de formulário do Painel."""
-        dados_ma = relatorio_semana.ler(self.backend, self.cfg.get("mail_analytics_planilha", relatorio_semana.PLANILHA_MAIL_ANALYTICS))
+        planilha_ma = self.cfg.get("mail_analytics_planilha", relatorio_semana.PLANILHA_MAIL_ANALYTICS)
+        dados_ma = relatorio_semana.ler_sem_esperar(self.backend, planilha_ma)   # o clique não espera o Google (07/12/2026)
         lido_ha = time.monotonic() - relatorio_semana._CACHE["em"]
         with self.lock:
             pedidos = [(s["data"], self.cadastro.dados(s["hotel"]).get("agente", "")) for s in self.solicitacoes if s.get("data")]
@@ -508,12 +509,11 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
         rel["faltam"] = relatorio_semana.agentes_faltando(rel)   # com alguém aqui, não vai aos gerentes
         if rel["faltam"] and not _relido and lido_ha > RELER_SE_FALTA_S:
             # 07/12/2026: o Cristian grava às 08:01 (uma hora depois dos outros); com a leitura guardada por 30 min, a tela do João
-            # seguia "sem dados" dele. Faltando alguém, relê a planilha (no máximo a cada RELER_SE_FALTA_S).
-            try:
-                relatorio_semana.ler(self.backend, self.cfg.get("mail_analytics_planilha", relatorio_semana.PLANILHA_MAIL_ANALYTICS), forcar=True)
-                return self.relatorio_semana(deslocamento, tipo, contra, _relido=True)
-            except Exception as e:
-                logger.debug(f"releitura do Mail Analytics (faltava {rel['faltam']}): {e}")
+            # seguia "sem dados" dele. Faltando alguém, relê a planilha POR TRÁS (no máximo a cada RELER_SE_FALTA_S) e a tela
+            # pede de novo em seguida ("atualizando"): o clique não espera o Google.
+            if relatorio_semana.reler_por_tras(self.backend, planilha_ma):
+                rel["atualizando"] = True
+        rel["lido_ha_min"] = int(lido_ha // 60)
         rel["remetente"] = str((self.cfg.get("gerencia") or {}).get("conta_remetente", "") or "")
         rel["destinatarios_sugeridos"] = [str(e) for e in (self.cfg.get("gerencia") or {}).get("destinatarios", []) if "@" in str(e)]
         self._ultimo_relatorio = rel
@@ -1222,6 +1222,9 @@ def main():
     etapa_lenta("painel.notas_emails", estado.atualizar_notas_emails, 5)
     etapa_lenta("painel.fiscal_intelligence", estado.atualizar_fi, 30)
     etapa_lenta("painel.atividade", estado.atualizar_atividade, 5)
+    if not modo_demo:   # 07/12/2026: o relatório da Gerência já pronto antes do clique (só lê a planilha quando a cópia vence)
+        etapa_lenta("painel.relatorio_semana", lambda: relatorio_semana.aquecer(
+            estado.backend, estado.cfg.get("mail_analytics_planilha", relatorio_semana.PLANILHA_MAIL_ANALYTICS)), 60)
     if not modo_demo and not so_ver:
         if not sem_outlook(cfg):   # PC só com o Painel não tem Outlook para vigiar nem para indexar
             estado.vigiar_caixa_de_saida()

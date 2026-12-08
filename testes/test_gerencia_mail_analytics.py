@@ -197,7 +197,13 @@ def test_faltando_agente_a_tela_rele_a_planilha_sem_esperar_os_30_min(monkeypatc
     assert "Cristian" in estado.relatorio_semana(1, "dia", "semana")["faltam"]   # leitura de agora há pouco: não relê ainda
     assert backend.leituras == lidas
     rs._CACHE["em"] = time.monotonic() - app_servidor.RELER_SE_FALTA_S - 1
-    rel = estado.relatorio_semana(1, "dia", "semana")
+    rel = estado.relatorio_semana(1, "dia", "semana")   # o clique responde na hora e relê POR TRÁS (07/12/2026, auditoria)
+    assert rel.get("atualizando") is True
+    for _ in range(100):                                  # a releitura por trás termina
+        if not rs._RELENDO.locked():
+            break
+        time.sleep(0.02)
+    rel = estado.relatorio_semana(1, "dia", "semana")   # a tela pede de novo e o Cristian já está lá
     assert rel["faltam"] == [] and rel["por_agente"]["Cristian"]["recebidos"] == 1 and backend.leituras == lidas + 1
 
 

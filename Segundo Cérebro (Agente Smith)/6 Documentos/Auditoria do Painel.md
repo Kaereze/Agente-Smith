@@ -114,13 +114,13 @@ Cada passo diz **o que**, **por quê**, **onde no código**, **o ganho** e **o r
 antes (mexem nos 4 PCs, na rede ou em produção).
 
 ### Fase 1 · Menos erros (rápido, maior efeito)
-1. **PC sem Outlook para de tentar usar o Outlook.**
+1. ✅ **Feito em 07/12/2026.** **PC sem Outlook para de tentar usar o Outlook.**
    Onde: `src/emails/outlook_vivo.py` → `garantir()` (o `os.startfile("outlook.exe")` falha com WinError 2) e
    `src/conferente.py` (a volta). Fazer: se o Outlook não está instalado ou o PC é "só Painel" (`sem_outlook(cfg)`),
    marcar uma vez "sem Outlook neste PC" e não tentar de novo até reiniciar.
    Ganho: ~7.000 avisos e 250 erros a menos por semana no PC de casa; nos outros, o aviso fica só quando o Outlook
    fecha de verdade. Risco: baixo.
-2. **Aviso de "lento" uma vez por hora, com o resumo.**
+2. ✅ **Feito em 07/12/2026.** **Aviso de "lento" uma vez por hora, com o resumo.**
    Onde: `src/painel/desempenho.py` (o aviso "Lento: … levou N s" na medição e o `talvez_resumir`). Fazer: juntar numa linha por hora
    ("12 voltas lentas, a pior de 38 s, o tempo foi em ler_central"). Ganho: ~1.700 avisos a menos por semana. Risco: baixo.
 3. **Medir de novo no PC principal** (só leitura) 🔒: abrir os Agentes → Registro de tudo e o `/api/desempenho` no PC do
@@ -130,7 +130,7 @@ antes (mexem nos 4 PCs, na rede ou em produção).
    (segurança da rede); por isso só com OK.
 
 ### Fase 2 · Mais rápido, menos travamento
-5. **Relatório da Gerência nunca faz o clique esperar.** Onde: `src/painel/relatorio_semana.py` → `ler()` (já tem
+5. ✅ **Feito em 07/12/2026.** **Relatório da Gerência nunca faz o clique esperar.** Onde: `src/painel/relatorio_semana.py` → `ler()` (já tem
    `google.relatorio_semana_cache_segundos`). Fazer: o laço do servidor prepara o relatório em segundo plano; o clique
    só lê a memória (como a atividade faz desde 29/10). Ganho: de até 112 s para menos de 1 s. Risco: baixo.
 6. **Todos os PCs que trabalham lendo o servidor central** 🔒. O PC de casa ainda lê o Google (volta de 8,5 s, picos de
@@ -164,6 +164,16 @@ antes (mexem nos 4 PCs, na rede ou em produção).
 17. **"?" em cada tela**, abrindo a parte do Guia daquela tela (hoje a Ajuda é uma só para tudo).
 18. **Mover para `4 Histórico/`** os documentos que contam como era (Plano de reestruturação, as seções riscadas do Padrão de
     design, Memória do Claude migrada), para o cofre mostrar só o que vale hoje.
+
+## Feito depois da auditoria (07/12/2026, ramificação Home)
+- **Passo 1:** `outlook_vivo.instalado()` olha o registro do Windows; sem Outlook, o guardião não liga, `garantir()` devolve False
+  calado e `aplicativo()` levanta `SemOutlook`, que o conferente e o Painel não registram como aviso (uma linha só, ao ligar).
+- **Passo 2:** aviso de "lento" e a linha "onde foi o tempo" no máximo 1 por hora por etapa (ajuste `saude.aviso_lento_a_cada_segundos`
+  de 60 para 3600), contando as vezes caladas e a pior ("mais 12 vezes lentas, a pior de 38 s").
+- **Passo 5:** `relatorio_semana.aquecer` numa linha própria do servidor deixa a planilha lida; o clique usa `ler_sem_esperar`
+  (cópia vencida responde na hora e relê por trás); faltando um agente, relê por trás e a tela pede de novo em 15 s. A Gerência
+  mostra "lidos há N min" / "atualizando os números…".
+- Chega aos PCs na próxima entrega (juntar `Home` na `main` + etiqueta, com o OK do João).
 
 ## Ordem que eu sugiro
 1, 2 e 5 primeiro (menos erros e o relatório sem espera, risco baixo), depois 3 (medir no escritório), 7 e 8 (tela mais

@@ -448,7 +448,7 @@ ENTRADAS = [
     ('saude.resposta_lenta_segundos', 1.0, 0.1, 20.0, 'Resposta do servidor à tela que passa disso é anotada como lenta.', None),
     ('saude.tempos_guardados', 200, 20, 2000, 'Quantos tempos recentes de cada etapa são guardados (para média e p95).', None),
     ('saude.etapas_maximo', 80, 10, 500, 'Trava contra etapas com nome sem fim.', None),
-    ('saude.aviso_lento_a_cada_segundos', 60, 10, 3600, 'No máximo um aviso de lentidão por este tempo para cada etapa.', None),
+    ('saude.aviso_lento_a_cada_segundos', 3600, 10, 86400, 'No máximo um aviso de lentidão por este tempo para cada etapa (o aviso conta quantas vezes ficou lento desde o anterior).', None),
     ('saude.resumo_a_cada_segundos', 600, 60, 7200, 'De quanto em quanto tempo o resumo de desempenho vai para o log.', None),
     ('limpeza.registros_dias', 3, 1, 60, 'Registros técnicos (fila de envio, comandos) ficam este tempo na planilha.', None),
     ('limpeza.atividade_dias', 7, 1, 90, 'A atividade do robô fica este tempo.', None),

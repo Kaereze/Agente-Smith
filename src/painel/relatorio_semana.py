@@ -4,11 +4,19 @@ mais os pedidos de formulário do Painel. Compara com a semana anterior e monta 
 
 SÓ LÊ a planilha do Mail Analytics (o código dele não é mexido — regra do usuário). 1 leitura em lote das 4 abas,
 guardada 30 min (cota do Google).
+
+07/12/2026 (auditoria): o clique nunca espera o Google. Antes, com a cópia vencida, o clique lia a planilha na hora (até 112 s).
+Agora uma linha do servidor deixa a leitura pronta (aquecer) e o clique usa ler_sem_esperar: devolve o que tem na hora e, se
+venceu, relê por trás. Só a primeiríssima vez (Painel acabou de ligar, nada guardado) o clique espera.
 """
 import datetime
+import logging
 import re
+import threading
 import time
 import ajustes
+
+logger = logging.getLogger(__name__)
 
 PLANILHA_MAIL_ANALYTICS = "1e78L9EJeYzW_jWOZF5jqKPKu9vmKs1ZBstV_2FLZ_rY"
 ABAS = {"João": "Agente_Joao", "Clara": "Agente_Clara", "Cristian": "Agente_Cristian", "Bernardo": "Agente_Bernardo", "Camila": "Agente_Camila"}
@@ -64,6 +72,44 @@ def ler(backend, planilha=PLANILHA_MAIL_ANALYTICS, forcar=False):
         saida[agente] = regs
     _CACHE.update(em=time.monotonic(), dados=saida)
     return saida
+
+
+_RELENDO = threading.Lock()
+
+
+def vencido():
+    return _CACHE["dados"] is None or time.monotonic() - _CACHE["em"] >= CACHE_SEGUNDOS
+
+
+def reler_por_tras(backend, planilha=PLANILHA_MAIL_ANALYTICS):
+    """Relê a planilha numa linha própria (uma releitura por vez). -> True se começou uma agora."""
+    if not _RELENDO.acquire(blocking=False):
+        return False
+
+    def corre():
+        try:
+            ler(backend, planilha, forcar=True)
+        except Exception as e:   # a tela segue com a leitura anterior
+            logger.warning(f"⚠️ Mail Analytics: releitura por trás falhou ({str(e)[:100]})")
+        finally:
+            _RELENDO.release()
+    threading.Thread(target=corre, daemon=True, name="releitura_mail_analytics").start()
+    return True
+
+
+def ler_sem_esperar(backend, planilha=PLANILHA_MAIL_ANALYTICS):
+    """Para o clique: o que já está guardado, na hora (mesmo vencido, aí relê por trás). Nada guardado ainda: lê agora."""
+    if _CACHE["dados"] is None:
+        return ler(backend, planilha, forcar=True)
+    if vencido():
+        reler_por_tras(backend, planilha)
+    return _CACHE["dados"]
+
+
+def aquecer(backend, planilha=PLANILHA_MAIL_ANALYTICS):
+    """Para a linha do servidor: deixa a leitura pronta antes de alguém abrir a Gerência (só lê quando venceu)."""
+    if vencido():
+        ler(backend, planilha, forcar=True)
 
 
 def semana(referencia, deslocamento=0):

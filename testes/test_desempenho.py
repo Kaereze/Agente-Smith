@@ -61,17 +61,21 @@ def test_p95_ignora_o_pico_raro_mas_o_maximo_mostra():
     assert r["p95_ms"] == 100 and r["max_ms"] == 5000
 
 
-def test_aviso_so_acima_do_limite_e_no_maximo_um_por_minuto():
+def test_aviso_so_acima_do_limite_e_no_maximo_um_por_hora_contando_os_calados():
+    """07/12/2026 (auditoria): 1 aviso por hora por etapa (era por minuto), e o aviso diz quantas lentas ficaram caladas."""
     m, _, agora = _medidor()
     log = LogFalso()
     m.registrar("laco", 5, limite=30, logger=log)              # dentro do limite: nada
     assert log.avisos == []
     m.registrar("laco", 40, limite=30, logger=log)
-    m.registrar("laco", 41, limite=30, logger=log)             # no mesmo minuto: não repete o aviso
-    assert len(log.avisos) == 1 and "laco" in log.avisos[0] and "40" in log.avisos[0]
     agora.t += 61
+    m.registrar("laco", 55, limite=30, logger=log)             # na mesma hora: não repete o aviso
+    m.registrar("laco", 41, limite=30, logger=log)
+    assert len(log.avisos) == 1 and "laco" in log.avisos[0] and "40" in log.avisos[0]
+    agora.t += desempenho.AVISO_A_CADA_S
     m.registrar("laco", 42, limite=30, logger=log)
-    assert len(log.avisos) == 2 and m.resumo()["laco"]["lentas"] == 3   # as 3 lentas contam, o log é que não se repete
+    assert len(log.avisos) == 2 and m.resumo()["laco"]["lentas"] == 4   # todas contam; o log é que não se repete
+    assert "mais 2 vezes lentas, a pior de 55.0 s" in log.avisos[1]
 
 
 def test_nomes_de_etapa_tem_teto():

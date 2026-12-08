@@ -373,8 +373,8 @@
     "tempos_guardados": 200,
     "_ajuda_etapas_maximo": "Trava contra etapas com nome sem fim. (aceita de 10 a 500; de fábrica 80)",
     "etapas_maximo": 80,
-    "_ajuda_aviso_lento_a_cada_segundos": "No máximo um aviso de lentidão por este tempo para cada etapa. (aceita de 10 a 3600; de fábrica 60)",
-    "aviso_lento_a_cada_segundos": 60,
+    "_ajuda_aviso_lento_a_cada_segundos": "No máximo um aviso de lentidão por este tempo para cada etapa (o aviso conta quantas vezes ficou lento desde o anterior). (aceita de 10 a 86400; de fábrica 3600)",
+    "aviso_lento_a_cada_segundos": 3600,
     "_ajuda_resumo_a_cada_segundos": "De quanto em quanto tempo o resumo de desempenho vai para o log. (aceita de 60 a 7200; de fábrica 600)",
     "resumo_a_cada_segundos": 600
   },
