@@ -505,6 +505,9 @@ class CorreioMixin:
             ids = {r["id"] for r in resultados}
             resultados += [r for r in achados if r["id"] not in ids]
             resultados.sort(key=lambda r: r["quando"], reverse=True)
+        for r in resultados:   # a tela separa quem bate no remetente/assunto de quem só cita no texto
+            r["rel"] = busca_outlook.relevancia(r, termo)
+        resultados.sort(key=lambda r: r["rel"])   # estável: dentro de cada grupo continua do mais novo ao mais velho
         return {"resultados": resultados, "pcs": situacao, "termo": termo, "vivo": bool(vivo),
                 "agentes": {p["pc"]: p["agente"] for p in pcs.values()}}
 

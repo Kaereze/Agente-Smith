@@ -2,6 +2,7 @@
 import datetime
 import re
 
+from emails import busca_outlook
 from emails import indice_emails as ie
 
 D = datetime.datetime
@@ -17,8 +18,8 @@ def _linha(i, assunto="Nota fiscal", nome="Marina Exemplo Costa", de="marina.exe
 
 def test_consulta_sem_acento_e_palavra_pela_metade():
     assert ie.consulta_fts("Marina Exem") == '"marina"* AND "exem"*'
-    assert ie.consulta_fts('a"b') == '"a"* AND "b"*'   # aspas nunca quebram a consulta
-    assert ie.consulta_fts("123.456.789-09") == '"123"* AND "456"* AND "789"* AND "09"*'
+    assert ie.consulta_fts('a"b') == '"a b"*'   # aspas nunca quebram a consulta
+    assert ie.consulta_fts("123.456.789-09") == '"123 456 789 09"*'   # CPF, número e e-mail ficam inteiros
 
 
 def test_grava_e_acha_na_hora(tmp_path):
@@ -213,3 +214,31 @@ def test_texto_inteiro_e_anexos_entram_na_segunda_etapa(tmp_path):
     achado = ind.buscar("voucher reserva 777")
     assert [r["id"] for r in achado] == [ie.ee.id_do_email("A")] and achado[0]["anexos"] == ["voucher-reserva-777.pdf"]
     assert ind.a_completar(10) == []
+
+
+def _achavel(i, quando, assunto, nome="", de="x@exemplo.com", texto="", pasta="entrada", para="reservas@hotelsol.com.br"):
+    return {"id": i, "entry": i, "pasta": pasta, "caixa": "reservas@hotelsol.com.br", "hotel": "HOTEL SOL", "de": de,
+            "nome": nome, "para": para, "assunto": assunto, "quando": quando, "previa": "", "anexos": [], "texto": texto}
+
+
+def test_endereco_e_numero_nao_se_desmancham_e_o_hospede_nao_e_cortado_pelo_limite(tmp_path):
+    ix = ie.Indice(tmp_path / "i.sqlite")
+    ix.gravar([
+        _achavel("certo", "2026-11-01T10:00:00", "Nota", "Marina Exemplo", "marina.exemplo@exemplo.com"),
+        _achavel("outro", "2026-12-06T10:00:00", "Orçamento", "Pedro", "pedro@exemplo.com", "Marina deu o exemplo"),
+        _achavel("reserva", "2026-11-02T10:00:00", "Reserva 48213-7"),
+        _achavel("parcelas", "2026-12-07T10:00:00", "Fatura", texto="valor 48213 em 7 parcelas"),
+    ])
+    assert [r["id"] for r in ix.buscar("marina.exemplo@exemplo.com")] == ["certo"]
+    assert [r["id"] for r in ix.buscar("48213-7")] == ["reserva"]
+    assert [r["id"] for r in ix.buscar("Marina Exemplo", limite=1)] == ["certo"]
+
+
+def test_relevancia_separa_quem_bate_no_remetente_de_quem_so_cita():
+    do_hospede = _achavel("a", "", "Nota", "Márina Exemplo")
+    assert busca_outlook.relevancia(do_hospede, "marina exem") == 0
+    assert busca_outlook.relevancia(_achavel("b", "", "Nota", "Pedro", texto="Marina Exemplo"), "marina exemplo") == 1
+    # a caixa do hotel está em todos os e-mails dela: não conta
+    assert busca_outlook.relevancia(do_hospede, "reservas@hotelsol.com.br") == 1
+    enviado = _achavel("c", "", "RE: Nota", pasta="enviado", para="marina@exemplo.com")
+    assert busca_outlook.relevancia(enviado, "marina@exemplo.com") == 0

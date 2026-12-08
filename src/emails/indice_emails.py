@@ -51,9 +51,10 @@ def _data_outlook(d):
 
 
 def consulta_fts(termo):
-    """'Lorena Pereg' -> '"lorena"* AND "pereg"*' (cada palavra pela metade, em qualquer campo). '' se não der."""
-    palavras = re.findall(r"\w+", busca_outlook.limpar_termo(termo).lower())
-    return " AND ".join(f'"{p}"*' for p in palavras)
+    """'Lorena Pereg' -> '"lorena"* AND "pereg"*' (cada palavra pela metade, em qualquer campo). '' se não der.
+    O que foi digitado junto continua junto: 'maria@x.com' -> '"maria x com"*' (as partes em sequência, não soltas)."""
+    pedacos = (re.findall(r"\w+", p) for p in busca_outlook.limpar_termo(termo).lower().split())
+    return " AND ".join(f'"{" ".join(p)}"*' for p in pedacos if p)
 
 
 class Indice:
@@ -158,11 +159,18 @@ class Indice:
         consulta = consulta_fts(termo)
         if len(busca_outlook.limpar_termo(termo)) < 3 or not consulta:
             return []
+        achados = {}
         with self.lock:
-            linhas = self.db.execute(
-                f"SELECT {', '.join('e.' + c for c in CAMPOS)} FROM busca JOIN emails e ON e.rowid = busca.rowid "   # nosec B608: colunas fixas; o termo vai por ?
-                "WHERE busca MATCH ? ORDER BY e.quando DESC LIMIT ?", (consulta, int(limite))).fetchall()
-        return [{**dict(zip(CAMPOS, linha)), "anexos": json.loads(linha[-1] or "[]")} for linha in linhas]
+            # primeiro quem bate no assunto ou nas pessoas: o limite não pode cortar o e-mail do hóspede por causa
+            # de 50 e-mails mais novos que só citam a palavra no texto
+            for onde in (f"{{assunto pessoas}} : ({consulta})", consulta):
+                for linha in self.db.execute(
+                        f"SELECT {', '.join('e.' + c for c in CAMPOS)} FROM busca JOIN emails e ON e.rowid = busca.rowid "   # nosec B608: colunas fixas; o termo vai por ?
+                        "WHERE busca MATCH ? ORDER BY e.quando DESC LIMIT ?", (onde, int(limite))):
+                    if len(achados) < int(limite):
+                        achados.setdefault(linha[0], linha)
+        return [{**dict(zip(CAMPOS, linha)), "anexos": json.loads(linha[-1] or "[]")}
+                for linha in sorted(achados.values(), key=lambda x: x[CAMPOS.index("quando")], reverse=True)]
 
     def total(self):
         with self.lock:

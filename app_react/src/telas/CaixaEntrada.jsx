@@ -155,7 +155,9 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
     return [...l].sort((a, b) => (a.quando < b.quando ? -d : a.quando > b.quando ? d : 0));
   }, [live, base, classe, ordem, aplicar, estado]);   // eslint-disable-line react-hooks/exhaustive-deps
   const idade = (m) => m.dias ?? (Date.now() - new Date(m.quando || 0)) / 864e5;
-  const grupos = ordem === "prioridade" && !live && classe !== "enviados"
+  const grupos = live   // pesquisa: primeiro quem bate no remetente, destinatário ou assunto
+    ? [["No remetente, destinatário ou assunto", lista.filter((m) => !m.rel)], ["Em outras partes do e-mail", lista.filter((m) => m.rel)]].filter(([, l]) => l.length)
+    : ordem === "prioridade" && classe !== "enviados"
     ? ["alta", "media", "baixa", "vazia"].map((n) => [`Prioridade ${NIVEIS[n].toLowerCase()}`, lista.filter((m) => nivelDe(m) === n)]).filter(([, l]) => l.length)
     : (ordem === "antigo" ? [...ORDEM_GRUPOS].reverse() : ORDEM_GRUPOS).map((g) => [g, lista.filter((m) => grupo(idade(m)) === g)]).filter(([, l]) => l.length);
   const todos = useMemo(() => [...entrada, ...enviados, ...(live?.resultados || [])], [entrada, enviados, live]);
