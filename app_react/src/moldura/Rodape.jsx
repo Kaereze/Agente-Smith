@@ -3,7 +3,7 @@
 // modo casa / demonstração · Recarregar (relê a planilha e pede o Enviar/Receber aos PCs) · tema · ajuda.
 import { useEffect, useRef, useState } from "react";
 import Icone from "../componentes/Icone.jsx";
-import { MiniK } from "../componentes/Carregando.jsx";
+import { GiradorPequeno } from "../componentes/Carregando.jsx";
 import { TEMAS } from "./MenuOperador.jsx";
 import { atrasoDoRobo, motivosDeAtencao } from "../dados/avisos.js";
 import "./Moldura.css";
@@ -65,7 +65,7 @@ export default function Rodape({ estado, erro, demo, lidoEm, irPara, admin, tema
   const nomeTema = (TEMAS.find(([v]) => v === tema) || TEMAS[0])[1];
   return (
     <footer className="rodape vidro" aria-label="Situação do sistema">
-      {!estado ? <span className="rodape-estado carregando"><MiniK />Carregando o Painel…</span> : <>
+      {!estado ? <span className="rodape-estado carregando"><GiradorPequeno />Carregando o Painel…</span> : <>
       <Atencao motivos={motivos} irPara={irPara} />
       <button type="button" className={`rodape-item ${nivelRobo}`} onClick={() => irPara("robo")} title={`${txtRobo}${estado?.status?.resumo ? "\n" + estado.status.resumo : ""}\nClique para ver o que o robô está fazendo`}>
         <Icone nome="robo" tamanho={15} />{txtRobo}</button>
@@ -79,7 +79,7 @@ export default function Rodape({ estado, erro, demo, lidoEm, irPara, admin, tema
       <span className="rodape-bts">
         <button type="button" className="rodape-ic" onClick={recarregar} disabled={!!recarregando} aria-busy={!!recarregando || espera > 0}
           title="Recarregar: reler a planilha e pedir o Enviar/Receber aos PCs" aria-label="Recarregar">
-          {recarregando || espera > 0 ? <MiniK /> : <Icone nome="atualizar" tamanho={16} />}</button>
+          {recarregando || espera > 0 ? <GiradorPequeno /> : <Icone nome="atualizar" tamanho={16} />}</button>
         <button type="button" className="rodape-ic" onClick={trocarTema} title={`Tema: ${nomeTema}. Clique para trocar`} aria-label={`Tema: ${nomeTema}. Clique para trocar`}><Icone nome="tema" tamanho={16} /></button>
         <button type="button" className="rodape-ic" onClick={abrirAjuda} title="Ajuda: o que cada nome significa e os atalhos (tecla ?)" aria-label="Ajuda"><Icone nome="ajuda" tamanho={16} /></button>
       </span>

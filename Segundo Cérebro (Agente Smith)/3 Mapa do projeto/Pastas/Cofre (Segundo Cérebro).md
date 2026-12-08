@@ -14,9 +14,7 @@ Este cofre do Obsidian: a memória do projeto.
 
 ## O que tem dentro
 - Pastas 0 a 6, `4 Histórico/Diário/`, `99 Rascunhos/`, `.obsidian/` (configuração, cores em `snippets/cerebro.css`).
-- `6 Documentos/Designs/`: `previas/` (fotos que o Obsidian mostra) e o catálogo antigo em fotos. As páginas HTML de design
-  e a `ferramenta-catalogo/` foram apagadas em 30/11/2026 (pedido do João: nenhuma página HTML no projeto; o design de hoje
-  é a tela em React). Índice: [[Designs]].
+- `6 Documentos/Designs/`: vazia desde 07/12/2026. As páginas, fotos e prévias de design antigas saíram (estão no histórico do git); o registro das escolhas fica em [[Designs]].
 
 ## Como o Claude mexe
 - Atualizar no fim de cada etapa ([[Como usar este cérebro]]).
