@@ -134,3 +134,18 @@ def test_botao_direito_marca_pela_chave_certa_e_nao_repete():
         e.marcar_ligacao("sumiu", True, "João")
 
 
+def test_botao_direito_marca_tambem_na_caixa_de_entrada():
+    """09/12/2026: o pedido às vezes já chega por ligação, antes de qualquer resposta — mesmo botão da Caixa de
+    Entrada. Chave = id do e-mail (sem "via"), igual ao e-mail enviado direto do Outlook."""
+    e = _estado()
+    e.emails = [{"id": "ent-1", "pasta": espelho_emails.ENTRADA, "hotel": "PRAIA", "caixa": "nf@p", "para": "nf@p",
+                 "de": "h@x", "assunto": "Preciso da NF"},
+                {"id": "resp-1", "pasta": espelho_emails.RESPOSTA, "hotel": "PRAIA", "caixa": "nf@p", "para": "nf@p",
+                 "de": "h@x", "assunto": "Re: NF"}]
+    assert e.marcar_ligacao("ent-1", True, "João") == {"ok": True, "ligacao": True}
+    assert "ent-1" in e.ligacoes
+    e.marcar_ligacao("ent-1", False, "João")
+    assert "ent-1" not in e.ligacoes
+    with pytest.raises(KeyError):   # só ENTRADA conta; RESPOSTA (histórico da conversa) não é marcável
+        e.marcar_ligacao("resp-1", True, "João")
+

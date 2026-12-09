@@ -10,6 +10,7 @@ import time
 from painel import app_dados as dados
 from emails import enviar_receber
 from emails import envio_nf
+from emails import espelho_emails
 from emails import ligacoes
 from notas import nf_achadas
 from emails import outlook_vivo
@@ -285,11 +286,16 @@ class EnvioMixin:
         return r
 
     def marcar_ligacao(self, id_email, marcar, agente):
-        """Botão direito num e-mail de Itens Enviados: "Marcar como ligação" / "Tirar marca de ligação"."""
+        """Botão direito num e-mail: "Marcar como ligação" / "Tirar marca de ligação" — em Itens Enviados desde
+        22/10/2026, e na Caixa de Entrada também (09/12/2026: o pedido às vezes já chega por ligação, antes de
+        qualquer resposta). A chave usada por `ligacoes.chave_do_enviado` já cai no id do e-mail quando não há
+        envio do Painel por trás (`via` vazio) — mesmo mecanismo, sem nada novo a guardar."""
         with self.lock:
             e = next((x for x in self.enviados_correio if x.get("id") == id_email), None)
+            if e is None:
+                e = next((x for x in getattr(self, "emails", []) if x.get("id") == id_email and x.get("pasta") == espelho_emails.ENTRADA), None)
         if e is None:
-            raise KeyError("e-mail enviado não encontrado (pode ter passado das 72 h)")
+            raise KeyError("e-mail não encontrado (pode ter passado das 72 h, se era de Itens Enviados)")
         chave = ligacoes.chave_do_enviado(e)
         if bool(marcar) == (chave in self.ligacoes):
             return {"ok": True, "ligacao": bool(marcar)}

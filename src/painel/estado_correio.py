@@ -312,12 +312,13 @@ class CorreioMixin:
         with self.lock:
             entrada = list(getattr(self, "entrada_correio", []))
         por_de = {c["de"]: c for c in saida}
+        marcadas = self.ligacoes
         emails = [{**e, "pc_online": bool(pcs.get(e["pc"], {}).get("online")), "agente": pcs.get(e["pc"], {}).get("agente", ""),
                    "total_conversa": por_de.get(e["de"], {}).get("total", 1),
                    "prazo": por_de.get(e["de"], {}).get("prazo"),
                    "notas": self.notas_emails.get(e["id"], []),
-                   "solicitacao": por_de.get(e["de"], {}).get("solicitacao")} for e in entrada]
-        marcadas = self.ligacoes
+                   "solicitacao": por_de.get(e["de"], {}).get("solicitacao"),
+                   "ligacao": ligacoes.chave_do_enviado(e) in marcadas} for e in entrada]
         enviados = [{**e, "ligacao": ligacoes.chave_do_enviado(e) in marcadas} for e in enviados]
         return {"conversas": saida, "emails": emails, "enviados": enviados, "contagem": correio.contagem(convs, entrada),
                 "pcs": [{"pc": p["pc"], "agente": p["agente"], "online": p["online"], "espelho": espelhos.get(p["pc"], ""),

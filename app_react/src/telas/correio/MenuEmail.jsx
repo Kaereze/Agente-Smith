@@ -1,5 +1,6 @@
-// O menu do botão direito num e-mail (e o "⋯" da leitura): lido/não lido, urgência, tirar da caixa de entrada.
-// Em Itens Enviados: marcar ou tirar a marca de ligação. Shift+F10 ou a tecla de menu também abrem.
+// O menu do botão direito num e-mail (e o "⋯" da leitura): lido/não lido, urgência, marcar ligação, tirar da caixa de entrada.
+// Em Itens Enviados só tem a marca de ligação (09/12/2026: a Caixa de Entrada ganhou a mesma, o pedido às vezes já
+// chega por ligação, antes de qualquer resposta). Shift+F10 ou a tecla de menu também abrem.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Icone from "../../componentes/Icone.jsx";
@@ -41,6 +42,7 @@ export default function MenuEmail({ e, x, y, enviado, cinza, extra = [], aoEscol
             {item(e.lido === false ? "lido" : "naolido", "lido", e.lido === false ? "Marcar como lido" : "Marcar como não lido")}
             {item(e.urgente ? "normal" : "urgente", "bandeira", e.urgente ? "Tirar urgência" : "Marcar como urgente", e.urgente ? "" : "urg")}
             {e.urgente && e.motivo_urgencia && <div className="menu-n">{e.motivo_urgencia}</div>}
+            {item(e.ligacao ? "semlig" : "lig", "telefone", e.ligacao ? "Tirar marca de ligação" : "Marcar como ligação")}
             {extra.filter((x) => x[3] !== "perigo").map(([acao, icone, texto, cls]) => item(acao, icone, texto, cls))}
             {tirar}
             {extra.filter((x) => x[3] === "perigo").map(([acao, icone, texto, cls]) => item(acao, icone, texto, cls))}

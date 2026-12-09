@@ -60,6 +60,7 @@ function etiquetasDaLinha(e, fila, cinza) {
   if (horas >= HORAS_ATENCAO) l.unshift(<Etiqueta key="atraso" tipo="vermelho" titulo={`Sem resposta há ${Math.floor(horas)} horas`}>{HORAS_ATENCAO} h+ atenção</Etiqueta>);
   else if (horas >= HORAS_ATRASADO) l.unshift(<Etiqueta key="atraso" tipo="ambar" titulo={`Sem resposta há ${Math.floor(horas)} horas`}>{HORAS_ATRASADO} h+ atrasado</Etiqueta>);
   if ((e.classes || []).includes("formulario")) l.push(<Etiqueta key="form" tipo="cinza" icone="formulario">Formulário</Etiqueta>);
+  if (e.ligacao) l.push(<Etiqueta key="lig" tipo="azul" icone="telefone">Ligação</Etiqueta>);
   return l;
 }
 
