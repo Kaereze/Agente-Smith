@@ -7,6 +7,7 @@ import re
 import urllib.error
 
 from emails import envio_relatorio
+from emails import ligacoes
 from painel import demo
 from painel import relatorio_semana as rs
 from painel import rotas_api
@@ -45,6 +46,23 @@ def test_a_serie_de_28_dias_e_a_comparacao_com_o_mesmo_dia_da_semana_passada():
     assert rel["ini_anterior"] == "2026-11-24" and rel["total_anterior"]["recebidos"] == 17      # terça contra a terça passada, não contra a segunda
     assert rs.montar(dados, d(2026, 12, 2), 1, [], "dia")["ini_anterior"] == "2026-11-30"          # sem pedir, o dia anterior de sempre
     assert "mesmo dia da semana passada" in rel["texto"] and "terça-feira" in rel["texto"]
+
+
+def test_ligacao_marcada_no_painel_soma_em_cima_da_demarcada_no_email():
+    """09/12/2026 (relatório da Gerência, "somar as duas"): a ligação demarcada no e-mail (Mail Analytics, campo
+    "ligacoes" de _dados) e a marcada no Painel (botão direito / Ficha) contam as duas — não uma no lugar da outra."""
+    linhas = [ligacoes.CABECALHO,
+              ligacoes.evento("A", ligacoes.MARCAR, "Clara", quando=datetime.datetime(2026, 12, 1, 9, 0)),
+              ligacoes.evento("B", ligacoes.MARCAR, "Clara", quando=datetime.datetime(2026, 12, 2, 10, 0)),
+              ligacoes.evento("C", ligacoes.MARCAR, "Cristian", quando=datetime.datetime(2026, 12, 1, 11, 0)),
+              ligacoes.evento("D", ligacoes.MARCAR, "Clara", quando=datetime.datetime(2026, 11, 1, 9, 0))]   # mês anterior (mesmos dias decorridos: 01 a 02)
+    marcadas = ligacoes.dobrar(linhas)
+    rel = rs.montar(_dados(), HOJE, 0, [], "mes", marcadas=marcadas)
+    assert rel["por_agente"]["Clara"]["ligacoes"] == 2    # 0 do Mail Analytics (_dados) + 2 marcadas em dezembro
+    assert rel["por_agente"]["Cristian"]["ligacoes"] == 1
+    assert rel["total"]["ligacoes"] == 3
+    assert rel["anterior"]["Clara"]["ligacoes"] == 1      # a marca de novembro cai no período anterior (mês passado)
+    assert rs.montar(_dados(), HOJE, 0, [], "mes")["total"]["ligacoes"] == 0   # sem marcadas: nada muda (ligacoes=0 em _dados)
 
 
 def test_html_do_email_escapa_o_texto_e_mantem_os_topicos():

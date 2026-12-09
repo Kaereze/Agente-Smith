@@ -15,6 +15,7 @@ import re
 import threading
 import time
 import ajustes
+from emails import ligacoes
 
 logger = logging.getLogger(__name__)
 
@@ -218,9 +219,11 @@ def periodo(hoje, tipo="semana", deslocamento=0, contra="anterior"):
     return (ini, fim) + semana(hoje, deslocamento + 1)
 
 
-def montar(dados, hoje, deslocamento=0, pedidos=None, tipo="semana", painel=None, contra="anterior"):
+def montar(dados, hoje, deslocamento=0, pedidos=None, tipo="semana", painel=None, contra="anterior", marcadas=None):
     """dados: ler() (Mail Analytics). pedidos: [(data iso, agente)] dos formulários do Painel. tipo: "semana" | "dia".
-    painel: contagem do fim de semana do Painel (contagem_painel.ler_abas). -> dict pro Painel."""
+    painel: contagem do fim de semana do Painel (contagem_painel.ler_abas). marcadas: estado.ligacoes (marca de ligação
+    do Painel, 09/12/2026) — soma em cima do que o Mail Analytics já conta, não substitui (duas formas de marcar a
+    mesma ligação). -> dict pro Painel."""
     dados, contado_painel = juntar_fontes(dados, painel, tipo)
     if tipo == "dia" and deslocamento < 0:   # "auto": o último dia que o Mail Analytics já gravou
         ultimo = max((r["dia"] for regs in dados.values() for r in regs if r["dia"] <= hoje), default=hoje)
@@ -237,8 +240,12 @@ def montar(dados, hoje, deslocamento=0, pedidos=None, tipo="semana", painel=None
     por_agente, anterior = {}, {}
     for agente, regs in dados.items():
         a_ini, a_fim = faixas[agente] if bloco else (ini, fim)
+        a_ini_ant, a_fim_ant = (a_ini - sete, a_fim - sete) if bloco else (ini_ant, fim_ant)
         por_agente[agente] = _somar(regs, a_ini, a_fim)
-        anterior[agente] = _somar(regs, a_ini - sete, a_fim - sete) if bloco else _somar(regs, ini_ant, fim_ant)
+        anterior[agente] = _somar(regs, a_ini_ant, a_fim_ant)
+        if marcadas:
+            por_agente[agente]["ligacoes"] += ligacoes.contar_por_agente(marcadas, a_ini, a_fim).get(agente, 0)
+            anterior[agente]["ligacoes"] += ligacoes.contar_por_agente(marcadas, a_ini_ant, a_fim_ant).get(agente, 0)
     for agente, d in por_agente.items():
         d["pedidos"] = sum(1 for q, a in (pedidos or []) if a == agente and ini.isoformat() <= q <= fim.isoformat())
         anterior[agente]["pedidos"] = sum(1 for q, a in (pedidos or []) if a == agente and ini_ant.isoformat() <= q <= fim_ant.isoformat())

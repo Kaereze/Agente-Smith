@@ -60,6 +60,22 @@ def resumo(marcadas, envios_hoje=0, hoje=None):
             "por_hotel": ordem(por_hotel), "por_agente": ordem(por_agente)}
 
 
+def contar_por_agente(marcadas, ini, fim):
+    """09/12/2026 (relatório da Gerência, "somar as duas"): marcas do Painel dentro de [ini, fim] (datas, inclusive),
+    por agente -> {agente: n}. Soma em cima do que o Mail Analytics já conta (demarcação no e-mail): são dois jeitos
+    de marcar a mesma ligação, não um substituindo o outro."""
+    saida = {}
+    for m in marcadas.values():
+        try:
+            d = datetime.date.fromisoformat(m["quando"][:10])
+        except ValueError:
+            continue
+        if ini <= d <= fim:
+            a = m["agente"] or "Sem agente"
+            saida[a] = saida.get(a, 0) + 1
+    return saida
+
+
 def envios_falhos_a_desmarcar(marcadas, fila, pc):
     """Envio do Painel marcado como ligação que falhou: este PC (o que marcou) tira a marca, senão o reenvio conta 2 vezes."""
     return [c for c, m in marcadas.items()

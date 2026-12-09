@@ -480,14 +480,16 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
         return saida
 
     def relatorio_semana(self, deslocamento=0, tipo="semana", contra="anterior", _relido=False):
-        """Relatório do dia ou da semana: Mail Analytics (só leitura) + pedidos de formulário do Painel."""
+        """Relatório do dia ou da semana: Mail Analytics (só leitura) + pedidos de formulário do Painel + ligação
+        marcada no Painel (09/12/2026: soma em cima da ligação demarcada no e-mail, que o Mail Analytics já conta)."""
         planilha_ma = self.cfg.get("mail_analytics_planilha", relatorio_semana.PLANILHA_MAIL_ANALYTICS)
         dados_ma = relatorio_semana.ler_sem_esperar(self.backend, planilha_ma)   # o clique não espera o Google (07/12/2026)
         lido_ha = time.monotonic() - relatorio_semana._CACHE["em"]
         with self.lock:
             pedidos = [(s["data"], self.cadastro.dados(s["hotel"]).get("agente", "")) for s in self.solicitacoes if s.get("data")]
         rel = relatorio_semana.montar(dados_ma, datetime.date.today(), deslocamento, pedidos, tipo if tipo in ("dia", "mes") else "semana",
-                                      self._contagem_fim_de_semana(), "semana" if contra == "semana" else "anterior")
+                                      self._contagem_fim_de_semana(), "semana" if contra == "semana" else "anterior",
+                                      marcadas=self.ligacoes)
         try:
             pastas = self._nf_dropbox.dados()
             rel["nf_dropbox"] = notas_dropbox.resumo(pastas, rel)

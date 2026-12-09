@@ -46,6 +46,19 @@ def test_resumo_hoje_semana_mes_e_listas():
     assert r["por_agente"] == [("João", 2), ("Clara", 1)]
 
 
+def test_contar_por_agente_so_conta_dentro_do_periodo():
+    """09/12/2026 (relatório da Gerência, "somar as duas"): marca do Painel por agente, num período qualquer."""
+    linhas = [ligacoes.CABECALHO,
+              ev("2026-12-01T09:00:00", "A", ligacoes.MARCAR, agente="Clara"),
+              ev("2026-12-02T10:00:00", "B", ligacoes.MARCAR, agente="Clara"),
+              ev("2026-12-02T11:00:00", "C", ligacoes.MARCAR, agente="João"),
+              ev("2026-11-30T10:00:00", "D", ligacoes.MARCAR, agente="Clara")]   # fora do período: não conta
+    marcadas = ligacoes.dobrar(linhas)
+    r = ligacoes.contar_por_agente(marcadas, datetime.date(2026, 12, 1), datetime.date(2026, 12, 2))
+    assert r == {"Clara": 2, "João": 1}
+    assert ligacoes.contar_por_agente(marcadas, datetime.date(2026, 12, 3), datetime.date(2026, 12, 3)) == {}
+
+
 def test_chave_do_enviado_usa_o_id_do_envio_do_painel():
     assert ligacoes.chave_do_enviado({"id": "e1", "via": "painel|ENV-77"}) == "ENV-77"
     assert ligacoes.chave_do_enviado({"id": "e1", "via": "painel"}) == "e1"     # marca antiga, sem id
