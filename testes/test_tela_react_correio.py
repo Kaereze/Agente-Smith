@@ -5,6 +5,7 @@ excluir com Desfazer e a pesquisa nos 4 PCs.
 Dados 100% fictícios (demo.py) e o "enviar" da demonstração não manda nada (o Outlook é de mentira). Usa o Edge do Windows
 pelo Playwright; sem Playwright, sem Edge ou sem a tela montada (app_ui/v2) os testes são pulados em vez de falhar.
 """
+import datetime
 import threading
 from http.server import ThreadingHTTPServer
 
@@ -27,7 +28,10 @@ def painel_demo(tmp_path_factory):
         mp.setattr(app_servidor, nome, tmp / arq)
     from painel import registros
     (tmp / "logs").mkdir()
-    (tmp / "logs" / "painel.log").write_text("07/12/2026 10:00:00 ERROR [envio_nf] Envio 1 falhou: teste" + chr(10), encoding="utf-8")
+    # 09/12/2026 (achado): data fixa "expirava" sozinha — `registros.ler` só mostra as últimas 24 h; um dia fixo
+    # vira passado assim que o relógio de verdade passa dele, e o teste falha sem ninguém ter mexido em nada.
+    agora_de_mentira = (datetime.datetime.now() - datetime.timedelta(hours=1)).strftime("%d/%m/%Y %H:%M:%S")
+    (tmp / "logs" / "painel.log").write_text(f"{agora_de_mentira} ERROR [envio_nf] Envio 1 falhou: teste" + chr(10), encoding="utf-8")
     mp.setattr(registros, "PASTA_LOGS", tmp / "logs")   # o log real deste PC nunca aparece na tela de teste
     servidor = None
     try:
