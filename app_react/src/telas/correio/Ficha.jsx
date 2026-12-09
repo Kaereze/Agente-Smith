@@ -51,7 +51,7 @@ function Campo({ rot, valor, mono, selo, inteiro, longo }) {
   );
 }
 
-export default function Ficha({ d, emailId, emails, fila, hotel, soVer, voltar, abrirEmail, enviarNF, pedirFalta, pesquisar, abrirPedido }) {
+export default function Ficha({ d, emailId, emails, fila, hotel, soVer, ligacao, aoMarcarLigacao, voltar, abrirEmail, enviarNF, pedirFalta, pesquisar, abrirPedido }) {
   const [emissao, setEmissao] = useState(false);
   if (!d) return null;
   const c = (...t) => campoDoPedido(d, ...t);
@@ -95,6 +95,8 @@ export default function Ficha({ d, emailId, emails, fila, hotel, soVer, voltar, 
         <div className="hp-acoes">
           <Botao icone="copiar" onClick={() => setEmissao(true)}>Copiar tudo para a emissão</Botao>
           {emailId && <Botao icone="envelope" onClick={() => abrirEmail(emailId)}>Abrir e-mail do pedido</Botao>}
+          {emailId && !soVer && <Botao tipo={ligacao ? "contorno" : "fantasma"} icone="telefone" onClick={() => aoMarcarLigacao(!ligacao)}>
+            {ligacao ? "Tirar marca de ligação" : "Marcar como ligação"}</Botao>}
           {!soVer && (m.principal.acao === "pedir" && d.email ? <Botao tipo="principal" icone="envelope" onClick={() => pedirFalta(d)}>Pedir o que falta</Botao>
             : m.principal.acao === "nf" && emailId ? <BotaoEnviarNF hospede={nomeDoHospede(d)} aoClicar={() => enviarNF(emailId)} /> : null)}
         </div>

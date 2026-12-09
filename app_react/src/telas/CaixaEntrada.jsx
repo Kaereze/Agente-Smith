@@ -335,6 +335,7 @@ export default function CaixaEntrada({ correio, estado, classeInicial = "todas",
       {ficha ? (
         fichaDados ? (
           <Ficha d={fichaDados} emailId={fichaEmail} emails={entrada} fila={fila} hotel={todos.find((m) => m.id === fichaEmail)?.hotel} soVer={soVer}
+            ligacao={!!todos.find((m) => m.id === fichaEmail)?.ligacao} aoMarcarLigacao={(sim) => acoes.ligacao({ id: fichaEmail }, sim)}
             voltar={() => { setFicha(null); setAberto(null); }} abrirEmail={(id) => abrir(id, true)} enviarNF={(id) => escrever("nf", todos.find((m) => m.id === id))}
             pedirFalta={pedirFalta} pesquisar={(t) => { setFicha(null); setAberto(null); setBusca?.(t); }} abrirPedido={abrirPedido} />
         ) : (
