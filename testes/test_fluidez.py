@@ -282,6 +282,19 @@ def test_etapas_lentas_rodam_cada_uma_na_sua_linha():
         assert "etapa_lenta(" in fonte and f"estado.{etapa}, " in fonte, etapa
 
 
+def test_etapa_lenta_dobra_a_pausa_a_cada_erro_e_volta_ao_normal_no_primeiro_acerto():
+    """09/12/2026: servidor central lento (Windows Update + antivírus travaram o PC por horas numa madrugada) não
+    pode virar cada etapa batendo nele a cada 5 s sem parar; e um sucesso isolado no meio de uma lentidão não deve
+    fingir que já passou (só reseta quando dá certo de verdade)."""
+    f = app_servidor.proxima_pausa_da_etapa
+    assert f(5, 5, 40, ok=True) == 5                      # deu certo: pausa normal
+    assert f(5, 5, 40, ok=False) == 10                    # 1º erro: dobra
+    assert f(10, 5, 40, ok=False) == 20                   # 2º erro seguido: dobra de novo
+    assert f(20, 5, 40, ok=False) == 40                   # 3º: bateria no limite (40) exatamente
+    assert f(40, 5, 40, ok=False) == 40                   # continua no limite, nunca passa dele
+    assert f(40, 5, 40, ok=True) == 5                     # voltou a dar certo: pausa normal na hora
+
+
 # ---------- o nome do PC fixado na configuração (PC da Clara) ----------
 def test_nome_fixo_do_pc_vale_mais_que_a_escolha_na_tela(tmp_path, monkeypatch):
     monkeypatch.setattr(app_servidor, "_NOME_FIXO", ["", -1e9])

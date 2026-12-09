@@ -351,6 +351,14 @@ class Armazem:
         finally:
             destino.close()
 
+    def checkpoint(self):
+        """Devolve as páginas do WAL para o banco principal (09/12/2026, achado: o WAL só cresce, e toda leitura fica
+        um pouco mais pesada a cada dia; achado com 20 MB depois de só 9 dias no ar). PASSIVE: nunca espera leitor
+        nenhum (não é incompatível com ninguém usando o banco agora; só não termina o serviço se tiver gente lendo
+        bem naquele instante — a próxima chamada tenta nova). -> (travado?, páginas no WAL, páginas levadas)."""
+        with self._tranca:
+            return tuple(self._con.execute("PRAGMA wal_checkpoint(PASSIVE)").fetchone())
+
     def fechar(self):
         with self._tranca:
             self._con.close()

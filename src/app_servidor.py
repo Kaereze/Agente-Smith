@@ -1098,6 +1098,12 @@ def porta_livre():
         return s.connect_ex(("127.0.0.1", PORTA)) != 0
 
 
+def proxima_pausa_da_etapa(espera, pausa, limite, ok):
+    """A pausa da próxima volta de `etapa_lenta` (09/12/2026): deu certo, volta pro normal; deu erro, dobra (até
+    `limite`) — servidor central lento não vira cada PC batendo nele ainda mais forte, a cada `pausa` segundos."""
+    return pausa if ok else min(espera * 2, limite)
+
+
 def travar_instancia_unica():
     """Um servidor do Painel por PC (21/10/2026). Só olhar a porta deixava brecha: dois abertos quase juntos passavam os
     dois e, no Windows, os dois conseguem abrir a mesma porta. Dois Painéis vivos leem a mesma fila Envios_NF e podiam
@@ -1204,18 +1210,28 @@ def main():
             desempenho.MEDIDOR.talvez_resumir(logger)   # de tempos em tempos: as etapas mais pesadas, com média e p95
             esperar_proxima_volta(estado, ultimo_uso, em_uso, em_fundo)
 
-    def etapa_lenta(nome, trabalho, pausa):
+    def etapa_lenta(nome, trabalho, pausa, pausa_maxima=None):
         """Uma etapa lenta na sua própria linha (09/11/2026, fluidez): antes as 3 rodavam em fila dentro da volta (a volta chegava a
-        40-60 s e a novidade esperava). Cada uma já se limita sozinha (NOTAS_EMAILS_SEGUNDOS, fi_minutos, ATIVIDADE_CACHE_SEGUNDOS)."""
+        40-60 s e a novidade esperava). Cada uma já se limita sozinha (NOTAS_EMAILS_SEGUNDOS, fi_minutos, ATIVIDADE_CACHE_SEGUNDOS).
+
+        09/12/2026 (achado: Windows Update + varredura do antivírus deixaram o servidor central lento por horas numa
+        madrugada): erro em sequência dobra a pausa a cada volta, até `pausa_maxima` (padrão: 8x a pausa normal) —
+        servidor central lento não vira 1 pedido novo a cada `pausa` segundos de CADA PC batendo nele ainda mais
+        fraco; volta ao normal na primeira vez que der certo de novo."""
+        limite = pausa_maxima or pausa * 8
         def corre():
+            espera = pausa
             while True:
+                ok = True
                 try:
                     with desempenho.MEDIDOR.medir(nome, logger=logger):
                         trabalho()
                     estado.versao_tela += 1   # a tela busca de novo o que essa etapa trouxe
                 except Exception as e:   # a tela segue com o último valor guardado
                     logger.warning(f"⚠️ {nome}: {str(e)[:100]}")
-                time.sleep(pausa)
+                    ok = False
+                espera = proxima_pausa_da_etapa(espera, pausa, limite, ok)
+                time.sleep(espera)
         threading.Thread(target=corre, daemon=True, name=nome).start()
 
     threading.Thread(target=laco, daemon=True).start()

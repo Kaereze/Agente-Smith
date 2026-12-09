@@ -2,7 +2,10 @@
 import subprocess
 import sys
 import textwrap
+import threading
 from pathlib import Path
+
+from servidor_central import vigia
 
 RAIZ = Path(__file__).resolve().parent.parent
 
@@ -65,6 +68,57 @@ def test_religa_o_que_parou_depois_de_servir_e_desiste_do_que_nem_subiu():
 
     assert f.cuidar(["x"], rodar=rodar, relogio=lambda: relogio[0], dormir=lambda s: None, anotar=anotado.append) == "porta ocupada"
     assert len(anotado) == 2 and not saidas
+
+
+def test_vigia_devolve_o_wal_de_tempos_em_tempos(tmp_path):
+    """09/12/2026: sem isto o WAL só cresce (20 MB achados depois de só 9 dias) — toda leitura fica mais pesada."""
+    chamadas = []
+
+    class ArmazemFalso:
+        def planilhas(self):
+            return []
+
+        def checkpoint(self):
+            chamadas.append(1)
+
+    parar = threading.Event()
+    relogio = [0.0]
+
+    def tempo():
+        relogio[0] += 1
+        if relogio[0] > 25:
+            parar.set()
+        return relogio[0]
+
+    with open(tmp_path / "travamentos.log", "a", encoding="utf-8") as registro:
+        vigia.vigiar(ArmazemFalso(), registro, limite=1000, passo=0, parar=parar, checkpoint_a_cada=10, relogio=tempo)
+
+    assert len(chamadas) >= 2   # pelo menos em 10 e em 20 "segundos" simulados
+
+
+def test_vigia_segue_vivo_se_o_checkpoint_falhar(tmp_path):
+    """Erro no checkpoint (banco ocupado bem naquela hora, por exemplo) nunca derruba o vigia: tenta de novo depois."""
+    class ArmazemQuebrado:
+        def planilhas(self):
+            return []
+
+        def checkpoint(self):
+            raise RuntimeError("banco ocupado")
+
+    parar = threading.Event()
+    relogio = [0.0]
+
+    def tempo():
+        relogio[0] += 1
+        if relogio[0] > 15:
+            parar.set()
+        return relogio[0]
+
+    registro = tmp_path / "travamentos.log"
+    with open(registro, "a", encoding="utf-8") as f:
+        vigia.vigiar(ArmazemQuebrado(), f, limite=1000, passo=0, parar=parar, checkpoint_a_cada=10, relogio=tempo)   # não levanta
+
+    assert "checkpoint do WAL falhou" in registro.read_text(encoding="utf-8")
 
 
 def test_instalador_usa_prioridade_normal():
