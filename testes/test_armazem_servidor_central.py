@@ -1,5 +1,6 @@
 """servidor_central/armazem.py: devolver o WAL para o banco principal (09/12/2026, achado: o WAL só cresce sem isto,
-e toda leitura fica mais pesada a cada dia — 20 MB depois de só 9 dias no ar)."""
+e toda leitura fica mais pesada a cada dia — 20 MB depois de só 9 dias no ar). 10/12/2026: PASSIVE não encolhia de
+verdade com o servidor sempre tendo leitor (5 PCs + Painel); trocado por TRUNCATE."""
 from pathlib import Path
 
 from servidor_central.armazem import Armazem
@@ -18,10 +19,8 @@ def test_checkpoint_devolve_o_wal_ao_banco_principal(tmp_path):
     travado, no_wal, levadas = a.checkpoint()
 
     assert travado == 0   # ninguém segurava o banco: o checkpoint terminou de verdade (não só tentou)
-    assert no_wal > 0 and levadas == no_wal   # havia página para levar, e TODAS foram levadas ao banco principal
-    # PASSIVE não encolhe o arquivo do WAL no disco (para isso seria preciso TRUNCATE, que pode esperar um leitor) —
-    # o que importa é não sobrar página pendente (achado acima); o banco continua intacto e consultável depois
-    assert wal.exists()
+    assert no_wal == 0 and levadas == 0   # TRUNCATE que termina de verdade zera o arquivo: nada sobra para contar
+    assert wal.stat().st_size == 0   # e é isto que importa aqui: o WAL encolheu de verdade no disco
     assert a.ler_abas(P, ["Aba"])[0]["Aba"] == [["id"]] + [[str(i)] for i in range(500)]
     a.fechar()
 

@@ -352,12 +352,15 @@ class Armazem:
             destino.close()
 
     def checkpoint(self):
-        """Devolve as páginas do WAL para o banco principal (09/12/2026, achado: o WAL só cresce, e toda leitura fica
-        um pouco mais pesada a cada dia; achado com 20 MB depois de só 9 dias no ar). PASSIVE: nunca espera leitor
-        nenhum (não é incompatível com ninguém usando o banco agora; só não termina o serviço se tiver gente lendo
-        bem naquele instante — a próxima chamada tenta nova). -> (travado?, páginas no WAL, páginas levadas)."""
+        """Devolve as páginas do WAL para o banco principal e encolhe o arquivo do WAL (09/12/2026, achado: o WAL só
+        cresce, e toda leitura fica um pouco mais pesada a cada dia; achado com 20 MB depois de só 9 dias no ar).
+        10/12/2026: PASSIVE nunca encolheu de verdade este servidor — com 5 PCs + Painel sempre lendo, quase nunca dá
+        a janela sem leitor que o PASSIVE exige, e o WAL ficou nos mesmos 20 MB dias depois do conserto. TRUNCATE
+        espera os escritores (aqui dentro da própria trava do banco, então nunca há outro escritor Python) e, se
+        conseguir, zera o arquivo do WAL; só não termina se outro processo tiver uma leitura aberta bem naquele
+        instante (a próxima chamada, 10 min depois, tenta de novo). -> (travado?, páginas no WAL, páginas levadas)."""
         with self._tranca:
-            return tuple(self._con.execute("PRAGMA wal_checkpoint(PASSIVE)").fetchone())
+            return tuple(self._con.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone())
 
     def fechar(self):
         with self._tranca:
