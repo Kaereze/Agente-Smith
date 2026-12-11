@@ -1,0 +1,29 @@
+# Certificado digital e senhas: NUNCA sobem ao GitHub
+*.pfx
+*.p12
+*.pem
+*.key
+.env
+
+# Saída e dados de teste deste PC (têm CNPJ, IM e notas de teste do hotel)
+saida_nfse_teste/
+nfse/dados_teste.json
+nfse/dados_teste_*.json
+
+# NOTA REAL (ADR-14): notas emitidas, PDFs, lista do Excel e a liberação deste PC. Nunca sobem.
+saida_nfse_real/
+nfse/producao_liberada.json
+
+# Python e ferramentas
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+nfse/nota.json
+nfse/hoteis.json
+
+# Atalho deste PC para abrir a tela com o certificado (ADR-15)
+abrir_tela_*.cmd
+
+.venv/

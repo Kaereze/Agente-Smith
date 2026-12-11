@@ -105,4 +105,5 @@ def test_o_projeto_nao_guarda_pagina_html():
     fora = {"node_modules", ".venv", ".git", "estado", "logs", "__pycache__", "dist-exe", "saida_simulacao"}   # dist-exe (o .exe do Electron) e saida_simulacao: saídas fora do git
     achados = sorted(str(p.relative_to(raiz)).replace("\\", "/") for p in raiz.rglob("*.htm*")
                      if not fora.intersection(p.relative_to(raiz).parts))
-    assert achados == ["app_react/index.html", "app_ui/v2/index.html"], achados
+    # TESTE (branch teste-nfse-automatica, 11/12/2026): a tela da NFS-e automática ainda é uma página HTML; na versão final vira React.
+    assert achados == ["app_react/index.html", "app_ui/v2/index.html", "nfse_automatica/nfse/tela/index.html"], achados

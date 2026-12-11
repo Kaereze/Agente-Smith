@@ -40,6 +40,7 @@ Se você é o Claude: leia também `CLAUDE.md` e o índice `Segundo Cérebro (Ag
 | `ajustes.json` | Tempos, limites, textos e assinaturas (não sobe para o GitHub; fica em cada PC) | **Sim, sem código** |
 | `ferramentas/` | Programas de apoio: conferir antes do commit, pedido do titular, mapas gerados | Raramente |
 | `Automacoes/` | Scripts de instalação e das tarefas do Windows nos PCs | **Não renomear nem mover**: as tarefas dos 4 PCs apontam para eles |
+| `nfse_automatica/` | TESTE (branch `teste-nfse-automatica`): emissão automática de NFS-e, copiada do projeto NFS-E-AUTOMATIC; a página Notas fiscais mostra a tela dela | Só no teste |
 | `docker/` | Arquivos para colocar o servidor central no ar no PC "Servidor RA" (Dockerfile, compose, token de exemplo) | Só junto com o servidor; o `.env` com o token **nunca** sobe |
 | `Bat/` | Atalhos antigos (instalar, rodar testes, cópia agendada) | **Não renomear**: tarefas agendadas usam |
 | `apps_script/` | O código do Google Apps Script (formulários) | Só no Google |

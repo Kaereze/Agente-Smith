@@ -1,0 +1,1006 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conferência NFS-e</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%230b5d52'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='13' font-weight='700' fill='%23fff' text-anchor='middle'%3ENF%3C/text%3E%3C/svg%3E">
+<script>
+  // Tema escolhido neste PC (Sistema / Claro / Escuro). Antes do CSS pintar, para não piscar.
+  (function () { let t = "sistema"; try { t = localStorage.getItem("nfse-tema") || "sistema"; } catch (e) {}
+    const escuro = t === "escuro" || (t === "sistema" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.tema = escuro ? "escuro" : "claro"; document.documentElement.dataset.escolha = t; })();
+</script>
+<style>
+/* Tela de conferência da NFS-e. Identidade própria (não é o Painel Fiscal): superfícies sólidas, alto contraste, uma ação principal por tela.
+   Escala de espaço de 8 em 8 (--e1..--e6). Alvos de toque/clique com no mínimo 44 px. Contraste conferido para WCAG AA (4,5:1 em texto). */
+:root {
+  --e1: 4px; --e2: 8px; --e3: 16px; --e4: 24px; --e5: 32px; --e6: 48px;
+  --fundo: #f3f4f0; --papel: #ffffff; --papel2: #f7f8f4; --borda: #d3d8cf; --borda-forte: #9aa496;
+  --texto: #15201b; --texto2: #38453e; --apagado: #556058;
+  --prim: #0a6a5a; --prim-hover: #07544a; --sobre-prim: #ffffff; --prim-suave: #dff2ec; --prim-texto: #07594c;
+  --erro: #b3261e; --erro-suave: #fdebe9; --erro-texto: #8f1d17;
+  --aviso: #8a5a00; --aviso-suave: #fff2cf; --aviso-texto: #6b4500;
+  --ok-suave: #dff2ec; --ok-texto: #07594c;
+  --info-suave: #e4eef8; --info-texto: #1b4f7a;
+  --real: #9a3412; --real-hover: #7c2a0e; --real-suave: #fde8dc; --real-texto: #7c2a0e;
+  --sombra: 0 1px 2px rgba(20, 32, 27, .08), 0 4px 16px -8px rgba(20, 32, 27, .18);
+  --codigo: #f0f2ec;
+  color-scheme: light;
+}
+:root[data-tema="escuro"] {
+  --fundo: #0e1411; --papel: #171f1b; --papel2: #1c2621; --borda: #2e3b34; --borda-forte: #5b6a61;
+  --texto: #edf2ec; --texto2: #cdd7cd; --apagado: #a0ada3;
+  --prim: #46c2a3; --prim-hover: #62d0b4; --sobre-prim: #04231c; --prim-suave: #1a3a31; --prim-texto: #7fdcc2;
+  --erro: #ff8a80; --erro-suave: #3a1e1c; --erro-texto: #ffb3ac;
+  --aviso: #f2c76b; --aviso-suave: #3a2f13; --aviso-texto: #f4d58a;
+  --ok-suave: #1a3a31; --ok-texto: #8fe3c8;
+  --info-suave: #1b2c3b; --info-texto: #a9d0f2;
+  --real: #f08a57; --real-hover: #f5a277; --real-suave: #3b2316; --real-texto: #ffc3a3;
+  --sombra: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px -12px rgba(0, 0, 0, .7);
+  --codigo: #111814;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+html { scroll-padding-top: 88px; }
+body { min-height: 100vh; font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--texto); background: var(--fundo); }
+::selection { background: var(--prim); color: var(--sobre-prim); }
+* { scrollbar-width: thin; scrollbar-color: var(--borda-forte) transparent; }
+[hidden] { display: none !important; }
+.ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+:is(button, input, textarea, summary, a, [tabindex], select):focus-visible { outline: 3px solid var(--prim); outline-offset: 2px; }
+.pular { position: absolute; left: var(--e3); top: -64px; z-index: 30; background: var(--prim); color: var(--sobre-prim); padding: var(--e2) var(--e3); border-radius: 8px; font-weight: 600; text-decoration: none; }
+.pular:focus { top: var(--e2); }
+
+/* ---------- aviso do ambiente (teste x nota real): sempre visível ---------- */
+.ambiente { display: flex; align-items: center; justify-content: center; gap: var(--e2); flex-wrap: wrap; padding: 7px var(--e3); font-size: 13px; font-weight: 600; text-align: center; background: var(--info-suave); color: var(--info-texto); border-bottom: 1px solid var(--borda); }
+.ambiente.real { background: var(--real); color: #fff; border-color: var(--real); }
+:root[data-tema="escuro"] .ambiente.real { color: #1c0b03; }
+.ambiente .ico { width: 16px; height: 16px; }
+
+/* ---------- casco e topo ---------- */
+.casco { max-width: 1280px; margin: 0 auto; padding: var(--e3) var(--e4) var(--e5); }
+.topo { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--e2) var(--e4); flex-wrap: wrap; padding: var(--e2) var(--e3); margin-bottom: var(--e3); background: var(--papel); border: 1px solid var(--borda); border-radius: 14px; box-shadow: var(--sombra); }
+.marca { width: 40px; height: 40px; border-radius: 10px; background: var(--prim); color: var(--sobre-prim); display: grid; place-items: center; font-weight: 700; font-size: 14px; letter-spacing: .02em; flex: none; }
+.titulo { display: flex; flex-direction: column; min-width: 0; margin-right: auto; }
+.titulo b { font-size: 16px; font-weight: 650; line-height: 1.25; }
+.titulo span { font-size: 13px; color: var(--apagado); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selo { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 4px 12px; border-radius: 999px; background: var(--aviso-suave); color: var(--aviso-texto); white-space: nowrap; }
+.selo.verde { background: var(--ok-suave); color: var(--ok-texto); }
+.selo.vermelho { background: var(--erro-suave); color: var(--erro-texto); }
+.selo .ico { width: 14px; height: 14px; }
+
+/* Etapas: mostram onde você está e o que já foi feito (visibilidade do estado) */
+.abas { display: flex; align-items: center; gap: var(--e1); margin: 0; padding: 0; }
+.abas button { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px var(--e3) 6px 8px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--texto2); font: inherit; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s; }
+.abas button + button { margin-left: var(--e3); position: relative; }
+.abas button + button::before { content: ""; position: absolute; left: calc(-1 * var(--e3) - 2px); top: 50%; width: var(--e3); height: 2px; background: var(--borda-forte); }
+.abas button:hover { background: var(--papel2); border-color: var(--borda); }
+.abas .n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--papel2); border: 2px solid var(--borda-forte); color: var(--texto2); flex: none; }
+.abas button[aria-selected="true"] { background: var(--prim-suave); border-color: var(--prim); color: var(--prim-texto); }
+.abas button[aria-selected="true"] .n { background: var(--prim); border-color: var(--prim); color: var(--sobre-prim); }
+.abas button[data-estado="feito"] .n { background: var(--prim-suave); border-color: var(--prim); color: var(--prim-texto); font-size: 0; }
+.abas button[data-estado="feito"] .n::before { content: "✓"; font-size: 15px; }
+.abas button[data-estado="feito"][aria-selected="true"] .n { background: var(--prim); color: var(--sobre-prim); }
+
+.cabeca { padding: var(--e2) var(--e1) var(--e3); }
+.cabeca h1 { font-size: 26px; line-height: 1.2; font-weight: 700; margin: 0 0 var(--e1); letter-spacing: -.01em; }
+.cabeca p { margin: 0; color: var(--texto2); max-width: 72ch; }
+
+.aba { display: none; } .aba.ativa { display: grid; animation: tela-entra .18s ease-out backwards; }
+@keyframes tela-entra { from { opacity: 0; transform: translateY(6px); } }
+.aba { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--e3); align-items: start; }
+@media (max-width: 1000px) { .aba { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .topo { position: static; } .rodape .atalho { display: none; } .casco { padding: var(--e2) var(--e2) var(--e4); } .abas { width: 100%; } .abas button { flex: 1; justify-content: center; } .cabeca h1 { font-size: 22px; } .titulo span { white-space: normal; } }
+
+/* ---------- blocos ---------- */
+.bloco { padding: var(--e4); background: var(--papel); border: 1px solid var(--borda); border-radius: 14px; box-shadow: var(--sombra); }
+.bloco + .bloco { margin-top: var(--e3); }
+.aba > .bloco + .bloco { margin-top: 0; }
+.bloco-cabeca { display: flex; align-items: center; gap: 10px; margin-bottom: var(--e3); flex-wrap: wrap; }
+.bloco-cabeca h2 { font-size: 17px; font-weight: 650; margin: 0; }
+.bloco-cabeca .selo { margin-left: auto; }
+.grupo + .grupo { margin-top: var(--e4); padding-top: var(--e3); border-top: 1px solid var(--borda); }
+.grupo > h3 { margin: 0 0 var(--e2); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--apagado); }
+.grade { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--e3) var(--e3); }
+.c1 { grid-column: span 1; } .c2 { grid-column: span 2; } .c3 { grid-column: span 3; } .c4 { grid-column: span 4; } .c6 { grid-column: span 6; }
+@media (max-width: 560px) { .c2, .c3, .c4 { grid-column: span 6; } .c1 { grid-column: span 3; } }
+label { display: block; font-size: 13px; font-weight: 600; color: var(--texto2); margin-bottom: 6px; }
+input, textarea { width: 100%; min-height: 44px; font: inherit; color: var(--texto); background: var(--papel); border: 1px solid var(--borda-forte); border-radius: 8px; padding: 10px 12px; transition: border-color .15s, box-shadow .15s; }
+input { font-variant-numeric: tabular-nums; }
+input:hover, textarea:hover { border-color: var(--texto2); }
+input:focus, textarea:focus { outline: none; border-color: var(--prim); box-shadow: 0 0 0 3px var(--prim-suave), 0 0 0 4px var(--prim); }
+input::placeholder, textarea::placeholder { color: var(--apagado); opacity: 1; }
+input[readonly] { color: var(--texto2); background: var(--papel2); border-style: dashed; }
+input.forte { font-size: 17px; font-weight: 600; min-height: 50px; }
+input[type="date"]::-webkit-calendar-picker-indicator { opacity: .7; cursor: pointer; }
+:root[data-tema="escuro"] input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); }
+.linha { display: flex; gap: var(--e2); }
+.dica { font-size: 13px; color: var(--apagado); margin-top: var(--e3); max-width: 72ch; }
+.dica-pequena { font-size: 13px; color: var(--apagado); margin: 6px 0 0; max-width: 72ch; }
+.msg { font-size: 13px; margin-top: 6px; min-height: 18px; color: var(--apagado); }
+.msg.erro { color: var(--erro-texto); font-weight: 600; } .msg.ok { color: var(--ok-texto); font-weight: 600; }
+.msg:empty { min-height: 0; margin: 0; }
+
+/* ---------- botões ---------- */
+button { font: inherit; color: inherit; cursor: pointer; }
+.bt { display: inline-flex; align-items: center; justify-content: center; gap: var(--e2); min-height: 44px; padding: 8px var(--e3); border-radius: 8px; border: 1px solid var(--borda-forte); background: var(--papel); color: var(--texto); font-weight: 600; white-space: nowrap; text-decoration: none; transition: background .15s, border-color .15s, transform .06s; }
+.bt:hover { background: var(--papel2); border-color: var(--texto2); }
+.bt.acao { background: var(--prim); border-color: var(--prim); color: var(--sobre-prim); padding: 8px var(--e4); font-size: 16px; min-height: 48px; }
+.bt.acao:hover { background: var(--prim-hover); border-color: var(--prim-hover); }
+.bt.leve { background: transparent; border-color: transparent; color: var(--texto2); }
+.bt.leve:hover { background: var(--papel2); border-color: var(--borda); }
+.bt:active:not(:disabled) { transform: scale(.98); }
+.bt:disabled { opacity: .55; cursor: wait; }
+.bt.emitir { background: var(--real); border-color: var(--real); color: #fff; padding: 8px var(--e4); font-size: 16px; min-height: 48px; }
+:root[data-tema="escuro"] .bt.emitir { color: #1c0b03; }
+.bt.emitir:hover { background: var(--real-hover); border-color: var(--real-hover); }
+
+/* Barra de ação fixa no fim do bloco: o total e o botão principal ficam juntos e sempre à vista */
+.acoes { display: flex; gap: var(--e2) var(--e3); flex-wrap: wrap; align-items: center; position: sticky; bottom: 0; margin: var(--e4) calc(-1 * var(--e4)) calc(-1 * var(--e4)); padding: var(--e3) var(--e4); background: var(--papel); border-top: 1px solid var(--borda); border-radius: 0 0 14px 14px; z-index: 2; }
+.total { margin-left: auto; display: flex; align-items: baseline; gap: var(--e2); color: var(--texto2); font-weight: 600; }
+.total b { font-size: 26px; font-weight: 700; color: var(--texto); }
+.itens { display: flex; flex-wrap: wrap; gap: var(--e2); }
+.item { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 8px var(--e3); border-radius: 8px; border: 1px solid var(--borda-forte); background: var(--papel); font-weight: 600; font-size: 14px; color: var(--texto); cursor: pointer; user-select: none; }
+.item:hover { background: var(--papel2); }
+.item input { width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; accent-color: var(--prim); }
+.item:has(input:checked) { background: var(--prim-suave); border-color: var(--prim); color: var(--prim-texto); }
+.item:has(input:focus-visible) { outline: 3px solid var(--prim); outline-offset: 2px; }
+label small { font-weight: 400; color: var(--apagado); }
+details + .grupo { margin-top: var(--e3); padding-top: var(--e3); border-top: 1px solid var(--borda); }
+.rascunho textarea { margin-top: 6px; min-height: 210px; overflow: hidden; resize: none; font-size: 13px; line-height: 1.6; white-space: pre-wrap; background: var(--codigo); }
+.rascunho .editado { margin: 6px 0 0; font-size: 13px; color: var(--aviso-texto); }
+
+/* ---------- colar o print ---------- */
+.colar { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; min-height: 240px; padding: var(--e4); border: 2px dashed var(--borda-forte); border-radius: 12px; background: var(--papel2); color: var(--texto2); cursor: pointer; transition: border-color .15s, background .15s; }
+.colar:hover, .colar.ativo { border-color: var(--prim); background: var(--prim-suave); }
+.colar .ico { width: 36px; height: 36px; color: var(--prim-texto); stroke-width: 1.5; }
+.colar b { color: var(--texto); font-size: 17px; }
+.tecla { display: inline-block; font: 600 12px/1 "Segoe UI", sans-serif; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--borda-forte); border-bottom-width: 3px; background: var(--papel); color: var(--texto); }
+.colar.compacto { min-height: 0; flex-direction: row; padding: var(--e2) var(--e3); gap: var(--e2); }
+.colar.compacto .ico { width: 22px; height: 22px; }
+.colar.compacto b { font-size: 14px; }
+.colar.compacto .so-grande { display: none; }
+.visor { margin-top: var(--e3); max-height: 620px; overflow: auto; border-radius: 10px; border: 1px solid var(--borda); background: #fff; display: none; }
+.visor img { display: block; max-width: 100%; }
+.visor.zoom img { max-width: none; }
+.barra { display: flex; gap: var(--e2); align-items: center; flex-wrap: wrap; margin-top: var(--e2); }
+.progresso { flex: 1; min-width: 140px; height: 8px; border-radius: 999px; background: var(--borda); overflow: hidden; }
+.progresso i { display: block; height: 100%; width: 0; background: var(--prim); border-radius: inherit; transition: width .2s; }
+details { margin-top: var(--e3); border-top: 1px solid var(--borda); padding-top: var(--e2); }
+summary { cursor: pointer; color: var(--texto2); font-size: 14px; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 6px; min-height: 36px; }
+summary::-webkit-details-marker { display: none; }
+summary .ico { width: 16px; height: 16px; transition: transform .15s; }
+details[open] summary .ico { transform: rotate(90deg); }
+textarea { min-height: 220px; margin-top: var(--e2); font: 13px/1.5 Consolas, "Cascadia Mono", monospace; resize: vertical; }
+
+/* ---------- dados lidos ---------- */
+.previa { padding: var(--e2) var(--e3); border-radius: 8px; background: var(--codigo); border: 1px solid var(--borda); font-size: 14px; line-height: 1.6; min-height: 48px; color: var(--texto); }
+.previa.vazia { color: var(--apagado); }
+.avisos { list-style: none; margin: var(--e3) 0 0; padding: 0; display: grid; gap: var(--e2); }
+.avisos:empty { display: none; }
+.avisos li { display: flex; gap: 10px; align-items: flex-start; padding: 10px var(--e3); border-radius: 8px; border-left: 4px solid var(--aviso); background: var(--aviso-suave); color: var(--aviso-texto); font-size: 14px; }
+.avisos li .ico { width: 18px; height: 18px; margin-top: 2px; }
+.avisos.conferidos li { background: var(--ok-suave); color: var(--ok-texto); border-left-color: var(--prim); }
+.avisos li.forte, .alerta-pag { background: var(--erro-suave); color: var(--erro-texto); font-weight: 600; border-left-color: var(--erro); }
+.alerta-pag { margin: 0 0 var(--e3); padding: 10px var(--e3); border-radius: 8px; font-size: 14px; border-left-width: 4px; border-left-style: solid; }
+.vazio { text-align: center; padding: var(--e5) var(--e3); color: var(--apagado); }
+.vazio b { display: block; color: var(--texto); font-size: 16px; margin-bottom: var(--e1); }
+
+/* ---------- resultado ---------- */
+#resultado { grid-column: 1 / -1; display: none; }
+.faixa { display: flex; gap: 12px; align-items: flex-start; padding: var(--e3); border-radius: 10px; margin-bottom: var(--e3); font-weight: 600; border-left: 4px solid transparent; }
+.faixa .ico { width: 22px; height: 22px; margin-top: 1px; }
+.faixa.ok { background: var(--ok-suave); color: var(--ok-texto); border-left-color: var(--prim); }
+.faixa.erro { background: var(--erro-suave); color: var(--erro-texto); border-left-color: var(--erro); }
+.faixa ul { margin: 6px 0 0; padding-left: 18px; font-weight: 400; }
+.resumo { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: var(--e3) var(--e5); align-items: start; margin-bottom: var(--e3); }
+@media (max-width: 700px) { .resumo { grid-template-columns: 1fr; } }
+.valor-nota { padding: var(--e3); border-radius: 10px; background: var(--papel2); border: 1px solid var(--borda); }
+.valor-nota small { display: block; font-size: 13px; font-weight: 600; color: var(--texto2); }
+.valor-nota b { font-size: 36px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--e2) var(--e3); margin: 0; }
+dt { color: var(--apagado); font-size: 14px; } dd { margin: 0; word-break: break-word; }
+.preparo { margin-top: var(--e3); padding: var(--e3) var(--e4); border-radius: 12px; border: 1px solid var(--borda-forte); background: var(--papel2); }
+.preparo p { margin: 0 0 var(--e2); font-size: 14px; color: var(--texto2); }
+.preparo .passos { margin: var(--e2) 0 0; padding-left: 22px; font-size: 14px; color: var(--texto2); }
+.preparo .passos li + li { margin-top: var(--e1); }
+.preparo pre { max-height: none; margin-top: var(--e2); }
+.preparo.real { border: 2px solid var(--real); background: var(--real-suave); }
+.preparo.real p { color: var(--real-texto); font-weight: 600; }
+dialog.confirma { border: 1px solid var(--borda-forte); border-radius: 14px; padding: 0; width: min(580px, calc(100vw - 32px)); background: var(--papel); color: var(--texto); box-shadow: 0 30px 80px rgba(0,0,0,.4); }
+dialog.confirma::backdrop { background: rgba(8, 16, 13, .6); }
+dialog.confirma .dentro { padding: var(--e4); }
+dialog.confirma h2 { margin: 0 0 var(--e1); font-size: 22px; }
+dialog.confirma .aviso-real { margin: 0 0 var(--e3); padding: 10px var(--e3); border-radius: 8px; background: var(--real-suave); color: var(--real-texto); font-weight: 600; font-size: 14px; border-left: 4px solid var(--real); }
+dialog.confirma dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--e2) var(--e3); margin: 0 0 var(--e4); font-size: 15px; }
+dialog.confirma dt { color: var(--texto2); }
+dialog.confirma dd { margin: 0; font-weight: 600; word-break: break-word; }
+dialog.confirma .valor { font-size: 30px; line-height: 1.2; }
+dialog.confirma .botoes { display: flex; gap: var(--e2); justify-content: flex-end; flex-wrap: wrap; }
+.emitida { margin-top: var(--e3); padding: var(--e3); border-radius: 10px; border-left: 4px solid transparent; }
+.emitida.ok { background: var(--ok-suave); color: var(--ok-texto); border-left-color: var(--prim); }
+.emitida.erro { background: var(--erro-suave); color: var(--erro-texto); border-left-color: var(--erro); }
+.emitida b { font-size: 17px; }
+.emitida .chave { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px; word-break: break-all; margin-top: var(--e1); }
+.emitida pre { max-height: 260px; color: var(--texto); }
+pre { margin: var(--e2) 0 0; padding: var(--e3); background: var(--codigo); border: 1px solid var(--borda); border-radius: 8px; overflow: auto; max-height: 420px; font: 13px/1.5 Consolas, "Cascadia Mono", monospace; white-space: pre-wrap; word-break: break-all; color: var(--texto); }
+
+/* ---------- rodapé (no fluxo da página: não cobre nenhum campo) ---------- */
+.rodape { display: flex; align-items: center; gap: var(--e3); flex-wrap: wrap; margin-top: var(--e4); padding: var(--e2) var(--e3); border-top: 1px solid var(--borda); color: var(--apagado); font-size: 13px; }
+.rodape .info { display: inline-flex; align-items: center; gap: var(--e2); margin-right: auto; }
+.rodape .info .ico { width: 16px; height: 16px; color: var(--prim-texto); }
+.rodape .atalho { display: inline-flex; align-items: center; gap: 6px; }
+.rodape button { border: 1px solid var(--borda-forte); background: var(--papel); color: var(--texto2); min-width: 44px; min-height: 44px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 var(--e2); font-size: 13px; font-weight: 600; }
+.rodape button:hover { background: var(--papel2); color: var(--texto); }
+.rodape button .ico { width: 18px; height: 18px; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@media print { .topo, .rodape, .ambiente, .acoes { display: none; } }
+</style>
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-colar" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="M9 13l2 2 4-4"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></symbol>
+  <symbol id="i-aviso" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-erro" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
+  <symbol id="i-seta" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-direita" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+  <symbol id="i-ler" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><path d="M20 5v6h-6"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-baixar" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-limpar" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-tema" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-reserva" viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/></symbol>
+  <symbol id="i-nota" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+</svg>
+
+<div class="ambiente" id="faixaAmbiente" role="status" hidden><svg class="ico" aria-hidden="true"><use href="#i-escudo"/></svg><span id="ambienteTexto"></span></div>
+
+<div class="casco">
+  <header class="topo">
+    <span class="marca" aria-hidden="true">NF</span>
+    <div class="titulo">
+      <b>Conferência da NFS-e</b>
+      <span id="hotel">Carregando dados do hotel…</span>
+    </div>
+    <span class="selo" id="perfil">…</span>
+    <nav class="abas" role="tablist" aria-label="Etapas da emissão">
+      <button type="button" role="tab" id="tabConferente" aria-selected="true" aria-controls="abaConferente" data-aba="abaConferente"><span class="n" aria-hidden="true">1</span>Reserva</button>
+      <button type="button" role="tab" id="tabNota" aria-selected="false" aria-controls="abaNota" data-aba="abaNota"><span class="n" aria-hidden="true">2</span>Nota</button>
+    </nav>
+  </header>
+
+  <div class="cabeca" id="cabeca">
+    <h1 id="cabecaTitulo">Cole o print da reserva</h1>
+    <p id="cabecaTexto">O robô lê a Nota de Hospedagem, preenche os dados e avisa o que não bateu. Você confere com os olhos e leva para a nota.</p>
+  </div>
+
+  <main id="conteudo" tabindex="-1">
+  <!-- ===================== ABA CONFERENTE ===================== -->
+  <div class="aba ativa" id="abaConferente" role="tabpanel" aria-labelledby="tabConferente">
+    <section class="bloco">
+      <div class="bloco-cabeca"><h2>Print da reserva</h2><span class="selo verde" id="seloOcr" hidden></span></div>
+      <div class="colar" id="colar" tabindex="0" role="button" aria-label="Colar ou escolher o print da reserva">
+        <svg class="ico" aria-hidden="true"><use href="#i-colar"/></svg>
+        <b>Aperte <span class="tecla">Ctrl</span> + <span class="tecla">V</span> para colar o print</b>
+        <span class="so-grande">ou arraste o arquivo aqui, ou clique para escolher</span>
+      </div>
+      <input type="file" id="arquivo" accept="image/*" hidden>
+      <div class="visor" id="visor"><img id="imagem" alt="Print da reserva colado"></div>
+      <div class="barra" id="barraImagem" hidden>
+        <button type="button" class="bt" id="zoom"><svg class="ico" aria-hidden="true"><use href="#i-zoom"/></svg>Tamanho real</button>
+        <button type="button" class="bt" id="lerDeNovo"><svg class="ico" aria-hidden="true"><use href="#i-ler"/></svg>Ler de novo</button>
+        <div class="progresso" id="progresso" hidden role="progressbar" aria-label="Leitura do print"><i id="progressoBarra"></i></div>
+        <span class="msg" id="msgOcr" role="status"></span>
+      </div>
+      <details>
+        <summary><svg class="ico" aria-hidden="true"><use href="#i-direita"/></svg>Texto lido pelo OCR (para corrigir, se o robô errou)</summary>
+        <textarea id="textoOcr" spellcheck="false" aria-label="Texto lido pelo OCR" placeholder="O texto da imagem aparece aqui. Se o OCR errar, corrija e clique em Conferir o texto."></textarea>
+        <div class="barra"><button type="button" class="bt" id="relerTexto"><svg class="ico" aria-hidden="true"><use href="#i-lupa"/></svg>Conferir o texto</button></div>
+      </details>
+      <div class="grupo rascunho">
+        <h3 id="rotuloRascunho">Rascunho da nota</h3>
+        <textarea id="r_rascunho" spellcheck="false" aria-labelledby="rotuloRascunho" aria-describedby="dicaRascunho" placeholder="O rascunho aparece aqui depois de ler o print."></textarea>
+        <p class="dica-pequena" id="dicaRascunho">Dá para escrever direto aqui (ex.: o valor do consumo do comprovante). O que você digitar vale para a nota.</p>
+        <p class="editado" id="avisoEditado" role="status" hidden>Rascunho editado à mão: as caixinhas e os valores abaixo continuam atualizando as linhas dos itens; datas e diárias ficam como você escreveu.</p>
+        <div class="barra"><button type="button" class="bt" id="refazerRascunho" hidden><svg class="ico" aria-hidden="true"><use href="#i-ler"/></svg>Refazer pelos campos</button><button type="button" class="bt" id="copiarRascunho"><svg class="ico" aria-hidden="true"><use href="#i-copiar"/></svg>Copiar rascunho</button><span class="msg" id="msgRascunho" role="status"></span></div>
+      </div>
+      <div class="dica">O OCR roda no navegador: a imagem não sai deste computador. Na primeira leitura ele baixa o leitor (precisa de internet).</div>
+    </section>
+
+    <section class="bloco">
+      <div class="bloco-cabeca"><h2>Dados lidos da reserva</h2><span class="selo" id="seloReserva" role="status">Esperando o print</span></div>
+      <div class="grupo">
+        <h3>Hóspede</h3>
+        <div class="grade">
+          <div class="c6"><label for="r_referencia">Hóspede - Estada</label><input id="r_referencia" class="forte" autocomplete="off" placeholder="NOME DO HÓSPEDE - Nº DA ESTADA"></div>
+          <div class="c4"><label for="r_nome">Nome do hóspede (vai na nota)</label><input id="r_nome" autocomplete="off"></div>
+          <div class="c2"><label for="r_cpf">CPF</label><input id="r_cpf" class="num" autocomplete="off" inputmode="numeric" placeholder="000.000.000-00"></div>
+        </div>
+      </div>
+      <div class="grupo">
+        <h3>Estadia</h3>
+        <div class="grade">
+          <div class="c2"><label for="r_checkin">Check-in</label><input type="date" id="r_checkin"></div>
+          <div class="c2"><label for="r_checkout">Check-out</label><input type="date" id="r_checkout"></div>
+          <div class="c1"><label for="r_diarias">Diárias</label><input id="r_diarias" inputmode="numeric" title="Noites (datas diferentes)"></div>
+          <div class="c1"><label for="r_apartamentos">Aptos</label><input id="r_apartamentos" inputmode="numeric" title="Apartamentos na mesma noite"></div>
+        </div>
+      </div>
+      <div class="grupo">
+        <h3>Valores (R$)</h3>
+        <div class="grade">
+          <div class="c2"><label for="r_valor_diaria">Valor da diária</label><input id="r_valor_diaria" inputmode="decimal" placeholder="0,00"></div>
+          <div class="c2"><label for="r_valor_consumo">Consumo</label><input id="r_valor_consumo" inputmode="decimal" placeholder="0,00"></div>
+          <div class="c2"><label for="r_valor_estacionamento">Estacionamento</label><input id="r_valor_estacionamento" inputmode="decimal" placeholder="0,00"></div>
+          <div class="c2"><label for="r_valor_despesas">Despesas</label><input id="r_valor_despesas" inputmode="decimal" placeholder="0,00"></div>
+          <input type="hidden" id="r_valor_total_diarias">
+        </div>
+      </div>
+      <div class="grupo">
+        <h3 id="rotuloQuer">O que o hóspede quer na nota</h3>
+        <div class="itens" role="group" aria-labelledby="rotuloQuer">
+          <label class="item"><input type="checkbox" id="r_inc_diarias" checked><span>Diárias</span></label>
+          <label class="item"><input type="checkbox" id="r_inc_consumo" checked><span>Consumo</span></label>
+          <label class="item"><input type="checkbox" id="r_inc_estacionamento"><span>Estacionamento</span></label>
+          <label class="item"><input type="checkbox" id="r_inc_despesas"><span>Despesas de hospedagem</span></label>
+        </div>
+      </div>
+      <div class="grupo">
+        <h3 id="rotuloDescricao">Descrição que vai na nota</h3>
+        <div class="previa vazia" id="r_descricao" role="status" aria-labelledby="rotuloDescricao">Aparece aqui quando houver algum valor marcado.</div>
+        <ul class="avisos conferidos" id="r_conferido"></ul>
+        <ul class="avisos" id="r_avisos"></ul>
+        <div class="dica">Check-out = última data da tabela de diárias + 1 dia. Referência = nome + nº da estada, sem o "/999".</div>
+      </div>
+      <div class="acoes">
+        <button type="button" class="bt acao" id="levar">Levar para a nota e conferir<svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
+        <span class="total">Total <b class="num" id="r_total">R$ 0,00</b></span>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================== ABA NOTA ===================== -->
+  <div class="aba" id="abaNota" role="tabpanel" aria-labelledby="tabNota">
+    <div>
+      <section class="bloco">
+        <div class="bloco-cabeca"><h2>Hóspede (tomador)</h2></div>
+        <div class="grade">
+          <div class="c6"><label for="referencia">Hóspede - Estada <small>(não vai no XML; dá nome ao arquivo)</small></label><input id="referencia" class="forte" autocomplete="off"></div>
+          <div class="c2"><label for="tomador_doc">CPF ou CNPJ</label><input id="tomador_doc" class="num" autocomplete="off" inputmode="numeric" placeholder="000.000.000-00"></div>
+          <div class="c4"><label for="tomador_nome">Nome</label><input id="tomador_nome" autocomplete="off" placeholder="Como está no documento"></div>
+        </div>
+        <div class="dica">Sem CPF/CNPJ e nome, a nota sai com tomador não identificado. O governo só aceita documento que existe na Receita.</div>
+      </section>
+
+      <section class="bloco">
+        <div class="bloco-cabeca"><h2>Endereço do hóspede</h2><span class="selo verde">Opcional</span></div>
+        <div class="grade">
+          <div class="c2"><label for="tomador_cep">CEP</label>
+            <div class="linha"><input id="tomador_cep" class="num" autocomplete="off" inputmode="numeric" placeholder="00000-000"><button type="button" class="bt" id="buscarCep" aria-label="Buscar CEP"><svg class="ico" aria-hidden="true"><use href="#i-lupa"/></svg></button></div>
+            <div class="msg" id="msgCep" role="status"></div></div>
+          <div class="c4"><label for="tomador_logradouro">Logradouro</label><input id="tomador_logradouro" autocomplete="off"></div>
+          <div class="c2"><label for="tomador_numero">Número</label><input id="tomador_numero" autocomplete="off" placeholder="S/N"></div>
+          <div class="c4"><label for="tomador_complemento">Complemento</label><input id="tomador_complemento" autocomplete="off"></div>
+          <div class="c3"><label for="tomador_bairro">Bairro</label><input id="tomador_bairro" autocomplete="off"></div>
+          <div class="c3"><label for="municipio">Município</label><input id="municipio" readonly placeholder="Vem do CEP"></div>
+        </div>
+        <input type="hidden" id="tomador_cmun">
+        <div class="dica">A nota do Cecomtur não leva endereço. Só preencha se o hóspede pedir; para tirar, apague o CEP.</div>
+      </section>
+    </div>
+
+    <section class="bloco">
+      <div class="bloco-cabeca"><h2>O que entra na nota</h2></div>
+      <div class="grupo">
+        <h3 id="rotuloEntra">Itens</h3>
+        <div class="itens" role="group" aria-labelledby="rotuloEntra">
+          <label class="item"><input type="checkbox" id="inc_diarias" checked><span>Diárias</span></label>
+          <label class="item"><input type="checkbox" id="inc_consumo" checked><span>Consumo</span></label>
+          <label class="item"><input type="checkbox" id="inc_estacionamento"><span>Estacionamento</span></label>
+          <label class="item"><input type="checkbox" id="inc_despesas"><span>Despesas de hospedagem</span></label>
+        </div>
+      </div>
+      <div class="grupo">
+        <h3>Estadia e valores</h3>
+        <div class="grade">
+          <div class="c3"><label for="checkin">Check-in <small>(opcional sem diárias)</small></label><input type="date" id="checkin"></div>
+          <div class="c3"><label for="checkout">Check-out <small>(opcional sem diárias)</small></label><input type="date" id="checkout"></div>
+          <div class="c2"><label for="diarias">Diárias <small>(noites)</small></label><input id="diarias" inputmode="numeric" placeholder="automático"></div>
+          <div class="c2"><label for="apartamentos">Apartamentos</label><input id="apartamentos" inputmode="numeric" placeholder="1"></div>
+          <div class="c2" data-item="diarias"><label for="valor_diaria">Valor da diária (R$)</label><input id="valor_diaria" inputmode="decimal" placeholder="0,00"></div>
+          <div class="c2" data-item="consumo"><label for="valor_consumo">Consumo (R$)</label><input id="valor_consumo" inputmode="decimal" placeholder="0,00"></div>
+          <div class="c2" data-item="estacionamento"><label for="valor_estacionamento">Estacionamento (R$)</label><input id="valor_estacionamento" inputmode="decimal" placeholder="0,00"></div>
+          <div class="c2" data-item="despesas"><label for="valor_despesas">Despesas (R$)</label><input id="valor_despesas" inputmode="decimal" placeholder="0,00"></div>
+          <input type="hidden" id="valor_total_diarias">
+          <input type="hidden" id="descricao_manual">
+        </div>
+        <div class="dica">Enter em qualquer campo também confere.</div>
+      </div>
+      <div class="acoes">
+        <button type="button" class="bt acao" id="conferir"><svg class="ico" aria-hidden="true"><use href="#i-escudo"/></svg>Conferir nota</button>
+        <button type="button" class="bt leve" id="limpar"><svg class="ico" aria-hidden="true"><use href="#i-limpar"/></svg>Próxima reserva</button>
+        <span class="total">Total <b class="num" id="total">R$ 0,00</b></span>
+      </div>
+    </section>
+
+    <section class="bloco" id="resultado" aria-live="polite">
+      <div class="bloco-cabeca"><h2>Resultado da conferência</h2></div>
+      <div id="faixa" class="faixa"></div>
+      <div class="resumo">
+        <div class="valor-nota"><small>Valor da nota</small><b class="num" id="valorNota">—</b></div>
+        <dl id="resumo"></dl>
+      </div>
+      <div class="preparo" id="preparo" hidden>
+        <p id="preparoTexto">Conferiu tudo? Prepare a nota para o comando de emissão. Nada é enviado daqui.</p>
+        <div class="barra">
+          <button type="button" class="bt emitir" id="emitirAgora" hidden><svg class="ico" aria-hidden="true"><use href="#i-escudo"/></svg>Emitir agora</button>
+          <button type="button" class="bt acao" id="preparar"><svg class="ico" aria-hidden="true"><use href="#i-baixar"/></svg>Preparar para emitir</button>
+          <span class="msg" id="msgPreparo" role="status"></span>
+        </div>
+        <div class="emitida" id="emitida" hidden role="status"></div>
+        <div id="preparoPronto" hidden>
+          <ol class="passos">
+            <li>Abra o PowerShell na pasta do projeto e rode o comando abaixo (troque o caminho do certificado).</li>
+            <li>Digite a senha do certificado quando ele pedir.</li>
+            <li>Confira o resumo na tela preta e, se estiver certo, digite <b id="frase"></b>.</li>
+          </ol>
+          <pre id="comando"></pre>
+          <div class="barra"><button type="button" class="bt" id="copiarComando"><svg class="ico" aria-hidden="true"><use href="#i-copiar"/></svg>Copiar comando</button><span class="msg" id="msgComando" role="status"></span></div>
+        </div>
+      </div>
+      <details id="detalhesXml">
+        <summary><svg class="ico" aria-hidden="true"><use href="#i-direita"/></svg>XML do DPS (para quem quer ver os detalhes)</summary>
+        <div class="barra">
+          <button type="button" class="bt" id="copiarXml"><svg class="ico" aria-hidden="true"><use href="#i-copiar"/></svg>Copiar XML</button>
+          <button type="button" class="bt" id="baixarXml"><svg class="ico" aria-hidden="true"><use href="#i-baixar"/></svg>Baixar XML</button>
+          <span class="msg" id="msgXml" role="status"></span>
+        </div>
+        <pre id="xml"></pre>
+      </details>
+    </section>
+  </div>
+  </main>
+
+  <footer class="rodape" role="contentinfo">
+    <span class="info"><svg class="ico" aria-hidden="true"><use href="#i-escudo"/></svg><span id="rodapeTexto">Nada sai daqui<span class="longo">: a tela não envia nada ao governo; quem emite é você, no PowerShell</span></span></span>
+    <span class="atalho"><span class="tecla">Ctrl</span> + <span class="tecla">Enter</span> confere e avança</span>
+    <button type="button" id="tema" title="Tema: Sistema" aria-label="Trocar o tema (Sistema, Claro, Escuro)"><svg class="ico" aria-hidden="true"><use href="#i-tema"/></svg><span id="temaNome">Sistema</span></button>
+  </footer>
+</div>
+
+<dialog class="confirma" id="confirma" aria-labelledby="confirmaTitulo">
+  <form method="dialog" class="dentro">
+    <h2 id="confirmaTitulo">Emitir esta nota?</h2>
+    <p class="aviso-real" id="confirmaAviso">NOTA REAL, com valor fiscal. Depois de emitida, só sai por cancelamento.</p>
+    <dl>
+      <dt>Valor</dt><dd class="valor num" id="cValor"></dd>
+      <dt>Hóspede</dt><dd id="cTomador"></dd>
+      <dt>Reserva</dt><dd id="cRef"></dd>
+      <dt>Descrição</dt><dd id="cDesc"></dd>
+    </dl>
+    <p class="aviso-real" id="cRepetida" hidden></p>
+    <p class="alerta-pag" id="cPagamento" hidden></p>
+    <div class="botoes">
+      <button type="submit" class="bt" value="nao" autofocus>Cancelar</button>
+      <button type="submit" class="bt emitir" value="sim" id="cSim"><svg class="ico" aria-hidden="true"><use href="#i-escudo"/></svg>Emitir agora</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const so = (t) => String(t || "").replace(/\D/g, "");
+const brl = (n) => "R$ " + Number(n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const virgula = (n) => Number(n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const numero = (t) => { const s = String(t || "").trim().replace(/\s|R\$/g, ""); if (!s) return 0;
+  const n = s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s; const v = Number(n); return isFinite(v) ? v : NaN; };
+const dataBR = (iso) => iso ? iso.split("-").reverse().join("/") : "";
+let TOKEN = "";              // só existe quando a tela foi aberta com --pfx (emissão ligada)
+async function postar(caminho, corpo) {
+  const cab = { "Content-Type": "application/json" };
+  if (TOKEN) cab["X-Tela-Token"] = TOKEN;
+  const r = await fetch(caminho, { method: "POST", headers: cab, body: JSON.stringify(corpo) });
+  return r.json();
+}
+
+// ---------- abas ----------
+const CABECA = {
+  abaConferente: ["Cole o print da reserva", "O robô lê a Nota de Hospedagem, preenche os dados e avisa o que não bateu. Você confere com os olhos e leva para a nota."],
+  abaNota: ["Confira a nota", "Os dados do hotel vêm do nfse/nota.json. Aqui você confere hóspede, endereço e estadia; o robô monta o XML e testa no esquema oficial."],
+};
+function abrirAba(id) {
+  document.querySelectorAll(".aba").forEach((a) => a.classList.toggle("ativa", a.id === id));
+  document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === id)));
+  $("cabecaTitulo").textContent = CABECA[id][0]; $("cabecaTexto").textContent = CABECA[id][1];
+}
+
+// ---------- tema (Sistema / Claro / Escuro), guardado só neste PC ----------
+const TEMAS = ["sistema", "claro", "escuro"], NOME_TEMA = { sistema: "Sistema", claro: "Claro", escuro: "Escuro" };
+function aplicarTema(t) {
+  const escuro = t === "escuro" || (t === "sistema" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.tema = escuro ? "escuro" : "claro"; document.documentElement.dataset.escolha = t;
+  $("tema").title = "Tema: " + NOME_TEMA[t]; $("temaNome").textContent = NOME_TEMA[t];
+  $("tema").setAttribute("aria-label", `Tema ${NOME_TEMA[t]}. Clique para trocar entre Sistema, Claro e Escuro`);
+}
+// Etapas com ✓: mostra o que já foi feito (visibilidade do estado do sistema)
+function marcarEtapa(idAba, feito) { document.querySelector(`nav button[data-aba="${idAba}"]`).dataset.estado = feito ? "feito" : ""; }
+// Atalho: Ctrl+Enter confere e avança (na aba da reserva leva para a nota; na nota confere)
+document.addEventListener("keydown", (e) => {
+  if (!(e.ctrlKey && e.key === "Enter")) return;
+  e.preventDefault();
+  if ($("abaConferente").classList.contains("ativa")) $("levar").click(); else conferirNota();
+});
+$("tema").addEventListener("click", () => {
+  const atual = document.documentElement.dataset.escolha || "sistema"; const prox = TEMAS[(TEMAS.indexOf(atual) + 1) % 3];
+  try { localStorage.setItem("nfse-tema", prox); } catch (e) {}
+  aplicarTema(prox);
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => aplicarTema(document.documentElement.dataset.escolha || "sistema"));
+aplicarTema(document.documentElement.dataset.escolha || "sistema");
+const icone = (nome) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("class", "ico");
+  const u = document.createElementNS("http://www.w3.org/2000/svg", "use"); u.setAttribute("href", "#i-" + nome); s.append(u); return s; };
+function selo(id, texto, tom) { const el = $(id); el.hidden = !texto; el.className = "selo" + (tom ? " " + tom : ""); el.textContent = texto || ""; }
+document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => abrirAba(b.dataset.aba)));
+
+// ---------- dados do hotel ----------
+fetch("/api/base").then((r) => r.json()).then((b) => {
+  if (b.erro) { selo("perfil", "Sem dados do hotel", "vermelho"); $("hotel").textContent = b.erro; return; }
+  selo("perfil", b.perfil === "producao" ? "Formato da nota real" : "Produção restrita (teste)", b.perfil === "producao" ? "" : "verde");
+  const real = b.perfil === "producao";   // faixa fixa no alto: ninguém emite achando que é teste (ou o contrário)
+  $("faixaAmbiente").hidden = false; $("faixaAmbiente").classList.toggle("real", real);
+  $("ambienteTexto").textContent = real ? "NOTA REAL: tem valor fiscal. Cada nota pede a sua confirmação." : "MODO TESTE: nada aqui vale como nota fiscal.";
+  const cnpj = so(b.prestador_cnpj).replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
+  $("hotel").textContent = `${cnpj} · ${b.municipio} · série ${b.serie} · tributos aprox. ${b.p_tot_trib.map((x) => x ?? "-").join(" / ")}%`;
+  if (b.emissao) {
+    TOKEN = b.token; $("emitirAgora").hidden = false;
+    $("rodapeTexto").textContent = "Emissão ligada: " + b.certificado + ". Cada nota pede confirmação.";
+  }
+}).catch(() => { selo("perfil", "Sem dados do hotel", "vermelho"); $("hotel").textContent = "Não consegui ler os dados do hotel (nfse/nota.json)."; });
+
+// ---------- máscaras ----------
+function formatarDoc(v) { const d = so(v);
+  if (d.length === 11) return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+  if (d.length === 14) return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
+  return v; }
+["tomador_doc", "r_cpf"].forEach((id) => $(id).addEventListener("blur", (e) => { e.target.value = formatarDoc(e.target.value); }));
+
+// =============================================================
+// CONFERENTE: print da reserva -> OCR -> nfse/reserva.py
+// =============================================================
+let imagemAtual = null;
+const tecla = (t) => { const k = document.createElement("span"); k.className = "tecla"; k.textContent = t; return k; };
+function receberImagem(arquivo) {
+  if (!arquivo || !arquivo.type.startsWith("image/")) return;
+  abrirAba("abaConferente");
+  imagemAtual = arquivo; const img = $("imagem");
+  if (img.src) URL.revokeObjectURL(img.src);
+  img.src = URL.createObjectURL(arquivo); $("visor").style.display = "block"; $("barraImagem").hidden = false;
+  zona.classList.add("compacto"); zona.querySelector("b").replaceChildren("Colar outro print (", tecla("Ctrl"), " + ", tecla("V"), ")");
+  lerImagem();
+}
+document.addEventListener("paste", (e) => {
+  const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+  if (item) { e.preventDefault(); receberImagem(item.getAsFile()); }
+});
+const zona = $("colar");
+zona.addEventListener("click", () => $("arquivo").click());
+zona.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("arquivo").click(); } });
+$("arquivo").addEventListener("change", (e) => receberImagem(e.target.files[0]));
+zona.addEventListener("dragover", (e) => { e.preventDefault(); zona.classList.add("ativo"); });
+zona.addEventListener("dragleave", () => zona.classList.remove("ativo"));
+zona.addEventListener("drop", (e) => { e.preventDefault(); zona.classList.remove("ativo"); receberImagem(e.dataTransfer.files[0]); });
+$("zoom").addEventListener("click", () => { const v = $("visor"); v.classList.toggle("zoom"); $("zoom").textContent = v.classList.contains("zoom") ? "Caber na tela" : "Tamanho real"; });
+$("lerDeNovo").addEventListener("click", lerImagem);
+
+// O print do sistema tem letra pequena: amplia 3x e passa para tons de cinza antes do OCR.
+async function prepararImagem(arquivo) {
+  const bmp = await createImageBitmap(arquivo); const escala = Math.max(1, Math.min(3, 3000 / bmp.width));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * escala); c.height = Math.round(bmp.height * escala);
+  const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.filter = "grayscale(1) contrast(1.4)"; g.drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise((ok) => c.toBlob(ok, "image/png"));
+}
+async function recortarCanto(blob) {
+  const bmp = await createImageBitmap(blob); const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * 0.22); c.height = Math.round(bmp.height * 0.25);
+  c.getContext("2d").drawImage(bmp, 0, 0);
+  return new Promise((ok) => c.toBlob(ok, "image/png"));
+}
+// ---------- leitura POR SEÇÕES (layout fixo do print) ----------
+// O print sempre tem as mesmas três barras cinza (DIÁRIAS, CONSUMOS, CRÉDITOS/ADIANTAMENTOS). Ler a página inteira de uma vez
+// perdia blocos inteiros (o OCR se confunde com as barras cinza e a linha amarela do estacionamento). Então a imagem é cortada
+// nas barras, cada seção é lida sozinha e o texto é montado com os títulos no lugar certo (o leitor de texto, nfse/reserva.py,
+// só precisa saber em que seção cada linha está). Se não achar exatamente 3 barras, volta para a leitura da página inteira.
+async function faixasDoPrint(arquivo) {
+  const bmp = await createImageBitmap(arquivo); const W = bmp.width, H = bmp.height;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(bmp, 0, 0);
+  const d = g.getImageData(0, 0, W, H).data, barras = [], minimo = Math.max(4, H * 0.012); let ini = -1;
+  for (let y = 0; y <= H; y++) {
+    let cinza = 0;
+    if (y < H) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, r = d[i], v = d[i + 1], b = d[i + 2], l = .299 * r + .587 * v + .114 * b;
+      if (Math.max(r, v, b) - Math.min(r, v, b) < 18 && l > 150 && l < 225) cinza++; }
+    const barra = y < H && cinza / W > 0.55;
+    if (barra && ini < 0) ini = y;
+    else if (!barra && ini >= 0) { if (y - ini >= minimo) barras.push([ini, y - 1]); ini = -1; }
+  }
+  if (barras.length !== 3) return null;
+  const [b1, b2, b3] = barras;
+  return { bmp, W, faixas: [[0, b1[0] - 1], [b1[1] + 1, b2[0] - 1], [b2[1] + 1, b3[0] - 1], [b3[1] + 1, H - 1]] };   // cabeçalho, diárias, consumos, créditos+rodapé
+}
+async function lerFaixa(worker, sec, y0, y1) {
+  const h = y1 - y0 + 1; if (h < 4) return { texto: "", conf: null };
+  const esc = Math.max(1, Math.min(3, 3000 / sec.W)), pad = 20, c = document.createElement("canvas");
+  c.width = Math.round(sec.W * esc) + 2 * pad; c.height = Math.round(h * esc) + 2 * pad;
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high";
+  g.drawImage(sec.bmp, 0, y0, sec.W, h, pad, pad, Math.round(sec.W * esc), Math.round(h * esc));
+  const r = await worker.recognize(await new Promise((ok) => c.toBlob(ok, "image/png")));
+  return { texto: r.data.text.trim(), conf: r.data.confidence };
+}
+async function lerImagem() {
+  if (!imagemAtual) return;
+  const msg = $("msgOcr"), barra = $("progresso");
+  if (!window.Tesseract) { msg.className = "msg erro"; msg.textContent = "O leitor de OCR não carregou (precisa de internet na primeira vez)."; return; }
+  msg.className = "msg"; msg.textContent = "Lendo a reserva…"; barra.hidden = false; $("progressoBarra").style.width = "0"; $("lerDeNovo").disabled = true;
+  selo("seloOcr", ""); selo("seloReserva", "Lendo o print…");
+  try {
+    const worker = await Tesseract.createWorker("por", 1, { logger: (m) => { if (m.status === "recognizing text") $("progressoBarra").style.width = Math.round(m.progress * 100) + "%"; } });
+    await worker.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" });   // 6 = bloco único: mantém cada linha da tabela inteira
+    const imagem = await prepararImagem(imagemAtual);
+    let texto, conf;
+    const sec = await faixasDoPrint(imagemAtual);
+    if (sec) {
+      msg.textContent = "Lendo por seções: cabeçalho, diárias, consumos e créditos…";
+      const partes = []; for (const [a, z] of sec.faixas) partes.push(await lerFaixa(worker, sec, a, z));
+      texto = [partes[0].texto, "DIÁRIAS", partes[1].texto, "CONSUMOS", partes[2].texto, "CRÉDITOS/ ADIANTAMENTOS", partes[3].texto].join("\n");
+      const confs = partes.map((p) => p.conf).filter((v) => v != null); conf = Math.round(confs.reduce((a, v) => a + v, 0) / (confs.length || 1));
+    } else {
+      msg.textContent = "Não achei as barras do print: lendo a página inteira…";
+      const r = await worker.recognize(imagem); texto = r.data.text.trim(); conf = Math.round(r.data.confidence);
+    }
+    // O quadro "ESTADA Nº …/999" do canto se perde na leitura: lê o canto superior esquerdo à parte.
+    msg.textContent = "Lendo o canto da estada…";
+    const canto = await worker.recognize(await recortarCanto(imagem));
+    await worker.terminate();
+    $("textoOcr").value = texto + "\n--- canto da estada ---\n" + canto.data.text.trim();
+    msg.className = "msg"; msg.textContent = "";
+    selo("seloOcr", `Lido · confiança ${conf}%`, conf >= 80 ? "verde" : "");
+    await conferirTexto();
+  } catch (e) { msg.className = "msg erro"; msg.textContent = "Falhou a leitura: " + e.message; selo("seloReserva", "Não consegui ler", "vermelho"); }
+  finally { barra.hidden = true; $("lerDeNovo").disabled = false; }
+}
+$("relerTexto").addEventListener("click", conferirTexto);
+
+let alertaPagamento = { ref: "", texto: "" };     // da última reserva lida; volta na confirmação da mesma reserva
+async function conferirTexto() {
+  const r = await postar("/api/ler_reserva", { texto: $("textoOcr").value });
+  $("r_referencia").value = r.referencia || ""; $("r_nome").value = r.nome || ""; $("r_cpf").value = formatarDoc(r.cpf || "");
+  $("r_checkin").value = r.checkin || ""; $("r_checkout").value = r.checkout || ""; $("r_diarias").value = r.diarias || "";
+  $("r_apartamentos").value = r.apartamentos || 1;
+  $("r_valor_diaria").value = r.valor_diaria ? virgula(r.valor_diaria) : ""; $("r_valor_consumo").value = virgula(r.valor_consumo || 0);
+  $("r_valor_estacionamento").value = virgula(r.valor_estacionamento || 0); $("r_valor_despesas").value = virgula(r.valor_despesas || 0);
+  // marca sozinho o que existe na reserva; a pessoa desmarca o que o hóspede não quer na nota
+  setarManual(false);   // print novo: o rascunho volta a ser montado pelos campos
+  $("r_inc_diarias").checked = !!r.valor_diaria; $("r_inc_consumo").checked = Number(r.valor_consumo) > 0;
+  $("r_inc_estacionamento").checked = Number(r.valor_estacionamento) > 0; $("r_inc_despesas").checked = Number(r.valor_despesas) > 0;
+  $("r_valor_total_diarias").value = r.valor_total_diarias || "";
+  const lista = $("r_avisos"); lista.replaceChildren();
+  (r.avisos || []).forEach((a) => { const li = document.createElement("li"); const t = document.createElement("span"); t.textContent = a;
+    if (a === r.alerta_pagamento) li.className = "forte"; li.append(icone("aviso"), t); lista.append(li); });
+  alertaPagamento = { ref: r.referencia || "", texto: r.alerta_pagamento || "" };
+  const okLista = $("r_conferido"); okLista.replaceChildren();
+  (r.conferido || []).forEach((a) => { const li = document.createElement("li"); const t = document.createElement("span"); t.textContent = a; li.append(icone("ok"), t); okLista.append(li); });
+  const n = (r.avisos || []).length;
+  selo("seloReserva", n ? `${n} ${n === 1 ? "ponto" : "pontos"} para conferir` : "Tudo bateu com a reserva", n ? "" : "verde");
+  marcarEtapa("abaConferente", !!(r.referencia || r.cpf || r.valor_diaria));
+  previaReserva();
+}
+
+// Prévia montada com os campos (se a pessoa corrigir algo, a descrição e o total acompanham). Mesmo formato do robô (dps.descricao_hospedagem).
+// Mesmas regras de dps.linhas_hospedagem (Python): uma linha por informação; a descrição da nota é a mesma coisa numa linha só.
+// No rascunho da tela, item marcado SEM valor aparece como "VALOR DO CONSUMO:" (vazio, para digitar); a nota não sai assim
+// (o robô recusa rótulo sem valor). `extras` = [valor, rótulo, marcado].
+function linhasDaNota({ ci, co, n, aptos, diaria, extras }) {
+  const linhas = [];
+  if (ci) linhas.push(`DATA DE CHECK-IN : ${dataBR(ci)}`);
+  if (co) linhas.push(`DATA DE CHECK-OUT : ${dataBR(co)}`);
+  if (n > 0) linhas.push(`QUANTIDADE DE DIÁRIAS : ${n}` + (aptos > 1 ? ` (${aptos} APT)` : "") + (diaria > 0 ? ` VALOR DA DIARIA: R$ ${virgula(diaria)}` : ""));
+  extras.forEach(([v, rotulo, marcado]) => { if (v > 0) linhas.push(`${rotulo}: R$ ${virgula(v)}`); else if (marcado) linhas.push(`${rotulo}:`); });
+  return linhas;
+}
+const EXTRAS_RASCUNHO = [["consumo", "VALOR DO CONSUMO"], ["estacionamento", "VALOR DO ESTACIONAMENTO"], ["despesas", "VALOR DAS DESPESAS DE HOSPEDAGEM"]];
+let rascunhoManual = false;      // true = a pessoa escreveu no rascunho; os campos não o sobrescrevem mais
+function descricaoDoRascunho() {   // tudo o que está no rascunho vai na descrição da nota (o total e o nome do hóspede não ficam nele)
+  return $("r_rascunho").value.split("\n").map((l) => l.trim()).filter(Boolean).join(" ");
+}
+// Com o rascunho editado à mão, as caixinhas (e os valores dos campos) continuam mandando nas linhas dos itens:
+// marcou = a linha volta (vazia, se não há valor); desmarcou = a linha some. O resto do texto da pessoa fica como está.
+function aplicarNoRascunho(linhas, diaria, extras) {
+  const rasc = $("r_rascunho");
+  const L = rasc.value.split("\n").map((l) => l.trim()).filter(Boolean);
+  if (!L.length) { setarManual(false); return; }             // apagou tudo: volta a montar pelos campos
+  const achar = (re) => L.findIndex((l) => re.test(l));
+  const qtd = achar(/^QUANTIDADE DE DI[ÁA]RIAS/i);
+  if (qtd >= 0) {
+    L[qtd] = L[qtd].replace(/\s*VALOR DA DIARIA\s*:.*$/i, "") + (diaria > 0 ? ` VALOR DA DIARIA: R$ ${virgula(diaria)}` : "");
+  } else {
+    const nova = linhas.find((l) => l.startsWith("QUANTIDADE DE DIÁRIAS"));
+    if (nova) { let p = 0; L.forEach((l, i) => { if (/^DATA DE CHECK/i.test(l)) p = i + 1; }); L.splice(p, 0, nova); }
+  }
+  extras.forEach(([v, rotulo, marcado], k) => {
+    const re = new RegExp("^" + rotulo + "\\s*:", "i"), i = achar(re);
+    const nova = `${rotulo}:` + (v > 0 ? ` R$ ${virgula(v)}` : "");
+    if (!marcado) { if (i >= 0) L.splice(i, 1); return; }
+    if (i >= 0) {                                               // já existe: só troca se o valor do campo for outro
+      const m = L[i].match(/(\d[\d.,]*)/);
+      if ((m ? numero(m[1]) : 0) !== v) L[i] = nova;
+      return;
+    }
+    const depois = extras.slice(k + 1).map(([, r]) => achar(new RegExp("^" + r + "\\s*:", "i"))).filter((x) => x >= 0);
+    L.splice(depois.length ? Math.min(...depois) : L.length, 0, nova);
+  });
+  rasc.value = L.join("\n");
+}
+// O que foi digitado no rascunho vira valor nos campos (o total acompanha). Linha apagada = item desmarcado.
+function sincronizarDoRascunho() {
+  const texto = $("r_rascunho").value;
+  EXTRAS_RASCUNHO.forEach(([item, rotulo]) => {
+    const m = texto.match(new RegExp(rotulo + "\\s*:\\s*(?:R\\$\\s*)?(\\d[\\d.,]*)?", "i"));
+    $("r_inc_" + item).checked = !!m;
+    if (m) $("r_valor_" + item).value = m[1] ? m[1] : "";
+  });
+}
+function setarManual(sim) { rascunhoManual = sim; $("avisoEditado").hidden = !sim; $("refazerRascunho").hidden = !sim; }
+// Mesma regra de dps.total_das_diarias (Python): diárias divididas com diferença de centavos usam o total da reserva.
+function totalDiarias(diaria, n, aptos, totalReserva) {
+  const base = Math.round(diaria * n * aptos * 100) / 100;
+  const t = Number(totalReserva);
+  if (diaria > 0 && t > 0 && Math.abs(t - base) <= 0.01 * n * aptos + 1e-9) return t;
+  return base;
+}
+function previaReserva(origem) {
+  const ci = $("r_checkin").value, co = $("r_checkout").value, n = Number(so($("r_diarias").value)) || 0;
+  const aptos = Math.max(1, Number(so($("r_apartamentos").value)) || 1);
+  const val = (id) => { const t = $(id).value.trim(); return t === "" ? 0 : numero(t); };
+  const marcado = (item) => $("r_inc_" + item).checked;
+  const prev = $("r_descricao"), rasc = $("r_rascunho");
+  const diaria = marcado("diarias") ? val("r_valor_diaria") : 0;
+  const extras = EXTRAS_RASCUNHO.map(([item, rotulo]) => [marcado(item) ? val("r_valor_" + item) : 0, rotulo, marcado(item)]);
+  const vazio = (msg) => { prev.classList.add("vazia"); prev.textContent = msg; if (!rascunhoManual) rasc.value = ""; $("r_total").textContent = "—"; };
+  if (isNaN(diaria) || extras.some(([v]) => isNaN(v)) || (diaria > 0 && !n)) return vazio("Confira os valores e o número de diárias.");
+  const total = totalDiarias(diaria, n, aptos, $("r_valor_total_diarias").value) + extras.reduce((a, [v]) => a + v, 0);
+  const linhas = linhasDaNota({ ci, co, n, aptos, diaria, extras });
+  const temAlgo = ci || co || n > 0 || total > 0;
+  if (!temAlgo && !rascunhoManual) return vazio("Aparece aqui quando houver algum valor marcado.");
+  if (rascunhoManual && origem !== "rascunho") aplicarNoRascunho(linhas, diaria, extras);   // digitando no rascunho, não mexe no texto
+  if (!rascunhoManual) rasc.value = linhas.join("\n");
+  const texto = rascunhoManual ? descricaoDoRascunho() : linhas.join(" ");
+  prev.classList.toggle("vazia", !texto); prev.textContent = texto || "Aparece aqui quando houver algum valor marcado.";
+  $("r_total").textContent = total > 0 ? brl(total) : "—";
+  rasc.style.height = "auto"; rasc.style.height = rasc.scrollHeight + 2 + "px";   // cresce com o texto: sem barra de rolagem
+}
+$("copiarRascunho").addEventListener("click", async () => { const m = $("msgRascunho");
+  if (!$("r_rascunho").value.trim()) return;
+  try { await navigator.clipboard.writeText($("r_rascunho").value); m.className = "msg ok"; m.textContent = "Copiado."; } catch { m.textContent = "Não consegui copiar."; } });
+["r_checkin", "r_checkout", "r_diarias", "r_apartamentos", "r_referencia", "r_valor_diaria", "r_valor_consumo", "r_valor_estacionamento", "r_valor_despesas"].forEach((id) => $(id).addEventListener("input", previaReserva));
+["diarias", "consumo", "estacionamento", "despesas"].forEach((item) => $("r_inc_" + item).addEventListener("change", previaReserva));
+// Todo valor do rascunho leva "R$": se a pessoa digita só o número depois de "VALOR ...:", o "R$ " é posto na hora (o cursor não pula).
+function garantirCifrao() {
+  const ta = $("r_rascunho"), pos = ta.selectionStart; let delta = 0;
+  const novo = ta.value.replace(/(VALOR [A-ZÀ-Ú ]+?\s*:)[ \t]*(?=\d)/gi, (m, rotulo, off) => {
+    const subst = rotulo + " R$ "; if (off + m.length <= pos) delta += subst.length - m.length; return subst; });
+  if (novo !== ta.value) { ta.value = novo; ta.setSelectionRange(pos + delta, pos + delta); }
+}
+$("r_rascunho").addEventListener("input", () => { garantirCifrao(); setarManual(true); sincronizarDoRascunho(); previaReserva("rascunho"); });
+$("refazerRascunho").addEventListener("click", () => { setarManual(false); previaReserva(); $("r_rascunho").focus(); });
+$("r_referencia").addEventListener("input", () => { const m = $("r_referencia").value.match(/^(.*?)\s*-\s*\d+\s*$/); if (m) $("r_nome").value = m[1].trim(); });
+
+$("levar").addEventListener("click", () => {
+  const p = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event("input")); };
+  p("referencia", $("r_referencia").value.trim()); p("tomador_doc", formatarDoc($("r_cpf").value)); p("tomador_nome", $("r_nome").value.trim().toUpperCase());
+  p("checkin", $("r_checkin").value); p("checkout", $("r_checkout").value); p("diarias", so($("r_diarias").value)); p("apartamentos", so($("r_apartamentos").value));
+  p("valor_diaria", $("r_valor_diaria").value); p("valor_consumo", $("r_valor_consumo").value);
+  p("valor_estacionamento", $("r_valor_estacionamento").value); p("valor_despesas", $("r_valor_despesas").value);
+  $("valor_total_diarias").value = $("r_valor_total_diarias").value;
+  ["diarias", "consumo", "estacionamento", "despesas"].forEach((item) => $("inc_" + item).checked = $("r_inc_" + item).checked);
+  mostrarItens();
+  $("descricao_manual").value = rascunhoManual ? descricaoDoRascunho() : "";   // texto escrito à mão no rascunho vale para a nota
+  abrirAba("abaNota"); conferirNota();
+});
+
+// =============================================================
+// NOTA
+// =============================================================
+$("tomador_cep").addEventListener("input", (e) => { const d = so(e.target.value).slice(0, 8);
+  e.target.value = d.length > 5 ? d.slice(0, 5) + "-" + d.slice(5) : d;
+  if (d.length === 8) buscarCep(); else if (!d) limparEndereco(); });
+function limparEndereco() { ["tomador_logradouro", "tomador_bairro", "tomador_cmun", "municipio"].forEach((id) => $(id).value = ""); $("msgCep").textContent = ""; }
+let ultimoCep = "";
+async function buscarCep() {
+  const cep = so($("tomador_cep").value); const msg = $("msgCep");
+  if (cep.length !== 8) { msg.className = "msg erro"; msg.textContent = "CEP precisa de 8 números."; return; }
+  if (cep === ultimoCep && $("tomador_cmun").value) return;
+  msg.className = "msg"; msg.textContent = "Buscando…";
+  try {
+    const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`); const j = await r.json();
+    if (j.erro) throw new Error("CEP não encontrado");
+    ultimoCep = cep;
+    $("tomador_logradouro").value = j.logradouro || ""; $("tomador_bairro").value = j.bairro || "";
+    $("tomador_cmun").value = j.ibge || ""; $("municipio").value = `${j.localidade} / ${j.uf} (IBGE ${j.ibge})`;
+    msg.className = "msg ok"; msg.textContent = j.logradouro ? "Endereço preenchido. Confira e ponha o número." : "CEP geral da cidade: escreva a rua e o bairro.";
+    $(j.logradouro ? "tomador_numero" : "tomador_logradouro").focus();
+  } catch (e) { msg.className = "msg erro"; msg.textContent = (e.message === "CEP não encontrado" ? e.message : "Não consegui consultar o CEP (internet?)") + ". Preencha à mão."; }
+}
+$("buscarCep").addEventListener("click", buscarCep);
+
+function noites() { const a = $("checkin").value, b = $("checkout").value; if (!a || !b) return null;
+  return Math.round((new Date(b + "T12:00") - new Date(a + "T12:00")) / 864e5); }
+const ITENS = { diarias: ["valor_diaria"], consumo: ["valor_consumo"], estacionamento: ["valor_estacionamento"], despesas: ["valor_despesas"] };
+const incluido = (item) => $("inc_" + item).checked;
+function mostrarItens() {
+  document.querySelectorAll("[data-item]").forEach((el) => { el.hidden = !incluido(el.dataset.item); });
+  atualizarTotal();
+}
+Object.keys(ITENS).forEach((item) => $("inc_" + item).addEventListener("change", () => {
+  mostrarItens(); if (incluido(item)) $(ITENS[item][ITENS[item].length - 1]).focus();
+}));
+function valorDe(id) { const t = $(id).value.trim(); return t === "" ? 0 : numero(t); }
+function atualizarTotal() {
+  const n = so($("diarias").value) ? Number(so($("diarias").value)) : noites();
+  $("diarias").placeholder = n != null && n >= 0 ? `automático: ${n}` : "automático";
+  let total = 0, ok = true;
+  const aptos = Math.max(1, Number(so($("apartamentos").value)) || 1);
+  if (incluido("diarias") && $("valor_diaria").value.trim()) { const d = valorDe("valor_diaria"); if (isNaN(d) || n == null) ok = false; else total += totalDiarias(d, n, aptos, $("valor_total_diarias").value); }
+  ["consumo", "estacionamento", "despesas"].forEach((item) => { if (!incluido(item)) return; const v = valorDe(ITENS[item][0]); if (isNaN(v)) ok = false; else total += v; });
+  $("total").textContent = ok ? brl(total) : "—";
+}
+["checkin", "checkout", "diarias", "apartamentos", "valor_diaria", "valor_consumo", "valor_estacionamento", "valor_despesas"].forEach((id) => $(id).addEventListener("input", atualizarTotal));
+
+const CAMPOS = ["tomador_doc", "tomador_nome", "tomador_cep", "tomador_cmun", "tomador_logradouro", "tomador_numero",
+  "tomador_complemento", "tomador_bairro", "checkin", "checkout", "diarias", "valor_diaria", "valor_consumo",
+  "valor_estacionamento", "valor_despesas", "apartamentos", "valor_total_diarias", "descricao_manual"];
+// Mexer nos campos da própria aba Nota tira o texto escrito à mão no rascunho: a descrição volta a seguir os campos.
+["checkin", "checkout", "diarias", "apartamentos", "valor_diaria", "valor_consumo", "valor_estacionamento", "valor_despesas"].forEach((id) => $(id).addEventListener("input", () => { $("descricao_manual").value = ""; }));
+Object.keys(ITENS).forEach((item) => $("inc_" + item).addEventListener("change", () => { $("descricao_manual").value = ""; }));
+function dinheiroParaEnvio(t) { const v = numero(t); return String(t).trim() === "" ? "" : (isNaN(v) ? t : v.toFixed(2)); }
+async function conferirNota() {
+  const corpo = corpoDaNota();
+  $("conferir").disabled = true;
+  try { mostrar(await postar("/api/conferir", corpo)); }
+  catch (e) { mostrar({ ok: false, problemas: ["Não consegui falar com a tela (o programa foi fechado?)"] }); }
+  finally { $("conferir").disabled = false; }
+}
+$("conferir").addEventListener("click", conferirNota);
+function corpoDaNota() {
+  const corpo = {}; CAMPOS.forEach((c) => corpo[c] = $(c).value);
+  ["valor_diaria", "valor_consumo", "valor_estacionamento", "valor_despesas"].forEach((c) => corpo[c] = dinheiroParaEnvio(corpo[c]));
+  Object.keys(ITENS).forEach((item) => { if (!incluido(item)) ITENS[item].forEach((c) => corpo[c] = ""); });   // desmarcado = fora da nota
+  if (!incluido("diarias")) corpo.valor_total_diarias = "";
+  if (!so(corpo.diarias)) corpo.diarias = "auto";
+  if (!so(corpo.tomador_cep)) ["tomador_cep", "tomador_cmun", "tomador_logradouro", "tomador_numero", "tomador_complemento", "tomador_bairro"].forEach((c) => corpo[c] = "");
+  corpo.referencia = $("referencia").value;
+  return corpo;
+}
+$("preparar").addEventListener("click", async () => {
+  const msg = $("msgPreparo"); $("preparar").disabled = true;
+  try {
+    const r = await postar("/api/preparar", corpoDaNota());
+    if (!r.preparado) { mostrar(r); msg.className = "msg erro"; msg.textContent = "Não preparei: os dados mudaram e há algo para ajustar."; return; }
+    msg.className = "msg ok"; msg.textContent = "Pronta em " + r.arquivo;
+    $("comando").textContent = r.comando; $("frase").textContent = r.frase; $("preparoPronto").hidden = false;
+  } catch (e) { msg.className = "msg erro"; msg.textContent = "Não consegui falar com a tela (o programa foi fechado?)"; }
+  finally { $("preparar").disabled = false; }
+});
+const emitidasNestaSessao = new Set();
+let notaEmitidaAgora = false;      // depois de emitir, "Próxima reserva" não precisa perguntar nada
+let ultimaConferencia = null;
+$("emitirAgora").addEventListener("click", () => {
+  if (!ultimaConferencia || !ultimaConferencia.ok) return;
+  const ref = $("referencia").value.trim();
+  $("cValor").textContent = brl(ultimaConferencia.valor);
+  $("cTomador").textContent = $("tomador_nome").value.trim() ? `${$("tomador_nome").value.trim()} (${$("tomador_doc").value.trim()})` : "NÃO IDENTIFICADO";
+  $("cRef").textContent = ref || "—"; $("cDesc").textContent = ultimaConferencia.descricao || "";
+  $("confirmaAviso").textContent = ultimaConferencia.perfil === "producao"
+    ? "NOTA REAL, com valor fiscal. Depois de emitida, só sai por cancelamento." : "Nota de TESTE (produção restrita), sem valor fiscal.";
+  $("cRepetida").hidden = !(ref && emitidasNestaSessao.has(ref));
+  $("cRepetida").textContent = "Atenção: já emiti uma nota para esta reserva agora há pouco. Emitir de novo cria OUTRA nota.";
+  const pag = alertaPagamento.texto && ref && ref === alertaPagamento.ref ? alertaPagamento.texto : "";
+  $("cPagamento").hidden = !pag; $("cPagamento").textContent = pag ? "Pagamento: " + pag : "";
+  $("confirma").returnValue = ""; $("confirma").showModal();
+});
+$("confirma").addEventListener("close", async () => {
+  if ($("confirma").returnValue !== "sim") return;
+  const caixa = $("emitida"), bt = $("emitirAgora"), ref = $("referencia").value.trim();
+  bt.disabled = true; $("preparar").disabled = true;
+  caixa.hidden = false; caixa.className = "emitida"; caixa.textContent = "Enviando ao governo…";
+  let r;
+  try { r = await postar("/api/emitir", corpoDaNota()); }
+  catch (e) { r = { emitida: false, relatorio: "Não consegui falar com a tela (o programa foi fechado?). NÃO sei se a nota saiu: consulte antes de tentar de novo." }; }
+  finally { bt.disabled = false; $("preparar").disabled = false; }
+  caixa.replaceChildren(); caixa.className = "emitida " + (r.emitida ? "ok" : "erro");
+  const titulo = document.createElement("b");
+  titulo.textContent = r.emitida ? `Nota emitida · Nº da DPS ${r.n_dps} · ${brl(r.valor)}` : (r.erro || "A nota NÃO foi emitida. Veja o motivo abaixo.");
+  caixa.append(titulo);
+  if (r.emitida) {
+    emitidasNestaSessao.add(ref); notaEmitidaAgora = true; marcarEtapa("abaNota", true);
+    const ch = document.createElement("div"); ch.className = "chave"; ch.textContent = "Chave de acesso: " + r.chave; caixa.append(ch);
+    const barra = document.createElement("div"); barra.className = "barra";
+    if (r.pdf) { const a = document.createElement("a"); a.className = "bt acao"; a.href = r.pdf; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Abrir o PDF da nota"; barra.append(a); }
+    const cp = document.createElement("button"); cp.type = "button"; cp.className = "bt"; cp.textContent = "Copiar chave";
+    cp.addEventListener("click", () => navigator.clipboard.writeText(r.chave).then(() => { cp.textContent = "Copiada"; }));
+    barra.append(cp); caixa.append(barra);
+  }
+  if (r.relatorio || (r.problemas || []).length) {
+    const det = document.createElement("details"); if (!r.emitida) det.open = true;
+    const sm = document.createElement("summary"); sm.textContent = "Relatório da emissão";
+    const pre = document.createElement("pre"); pre.textContent = [r.relatorio || "", ...(r.problemas || [])].join("\n");
+    det.append(sm, pre); caixa.append(det);
+  }
+  caixa.scrollIntoView({ behavior: "smooth", block: "center" });
+});
+$("copiarComando").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("comando").textContent); $("msgComando").className = "msg ok"; $("msgComando").textContent = "Copiado."; }
+  catch { $("msgComando").textContent = "Não consegui copiar."; } });
+function mostrar(r) {
+  $("resultado").style.display = "block";
+  const faixa = $("faixa"); faixa.replaceChildren();
+  const erros = (r.problemas || []).concat((r.erros_xsd || []).map((e) => "XSD: " + e)).concat(r.erro ? [r.erro] : []);
+  faixa.className = "faixa " + (r.ok ? "ok" : "erro");
+  const corpoFaixa = document.createElement("div");
+  corpoFaixa.append(r.ok ? `XML válido no esquema oficial (${r.xsd}). Confira os dados abaixo; nada foi enviado.` : `${erros.length} ${erros.length === 1 ? "coisa precisa" : "coisas precisam"} de ajuste antes da nota:`);
+  if (erros.length) { const ul = document.createElement("ul"); erros.forEach((e) => { const li = document.createElement("li"); li.textContent = e; ul.append(li); }); corpoFaixa.append(ul); }
+  faixa.append(icone(r.ok ? "ok" : "erro"), corpoFaixa);
+  $("valorNota").textContent = r.valor ? brl(r.valor) : "—";
+  const dl = $("resumo"); dl.replaceChildren();
+  [["Hóspede - Estada", $("referencia").value], ["Descrição", r.descricao], ["Nº da DPS (previsto)", r.n_dps], ["Id da DPS", r.id],
+   ["Atenção", (r.avisos || []).join(" ")]]
+    .forEach(([k, v]) => { if (v == null || v === "") return; const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; dl.append(dt, dd); });
+  $("xml").textContent = r.xml ? r.xml.replace(/></g, ">\n<") : "(o XML aparece quando os dados estiverem certos)";
+  $("xml").dataset.cru = r.xml || "";
+  $("preparo").hidden = !r.ok; $("preparoPronto").hidden = true; $("msgPreparo").textContent = "";
+  ultimaConferencia = r; $("emitida").hidden = true;
+  $("preparo").classList.toggle("real", r.perfil === "producao");
+  $("preparoTexto").textContent = r.perfil === "producao"
+    ? "Esta é uma NOTA REAL, com valor fiscal. Conferiu tudo? Prepare a nota para o comando de emissão. Nada é enviado daqui."
+    : "Conferiu tudo? Prepare a nota de teste para o comando de emissão. Nada é enviado daqui.";
+  $("resultado").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("copiarXml").addEventListener("click", async () => { const x = $("xml").dataset.cru; if (!x) return;
+  try { await navigator.clipboard.writeText(x); $("msgXml").className = "msg ok"; $("msgXml").textContent = "Copiado."; } catch { $("msgXml").textContent = "Não consegui copiar."; } });
+$("baixarXml").addEventListener("click", () => { const x = $("xml").dataset.cru; if (!x) return;
+  const nome = ($("referencia").value.trim() || "dps").replace(/[\\/:*?"<>|]/g, "");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([x], { type: "application/xml" }));
+  a.download = nome + ".xml"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+$("limpar").addEventListener("click", () => {
+  // Prevenção de erro: não apaga uma reserva em andamento (com dados e sem nota emitida) sem perguntar
+  const temDados = ["referencia", "tomador_doc", "tomador_nome", "valor_diaria", "valor_consumo", "valor_estacionamento", "valor_despesas", "r_referencia"].some((c) => $(c).value.trim());
+  if (temDados && !notaEmitidaAgora && !confirm("Apagar os dados desta reserva e começar a próxima? A nota ainda não foi emitida.")) return;
+  notaEmitidaAgora = false; marcarEtapa("abaConferente", false); marcarEtapa("abaNota", false);
+  $("inc_diarias").checked = true; $("inc_consumo").checked = true; $("inc_estacionamento").checked = false; $("inc_despesas").checked = false; mostrarItens();
+  CAMPOS.concat(["referencia", "r_referencia", "r_nome", "r_cpf", "r_checkin", "r_checkout", "r_diarias", "r_valor_diaria", "r_valor_consumo", "r_valor_estacionamento", "r_valor_despesas", "r_apartamentos", "r_valor_total_diarias", "textoOcr", "r_rascunho"]).forEach((c) => $(c).value = "");
+  setarManual(false);
+  $("r_inc_diarias").checked = true; $("r_inc_consumo").checked = true; $("r_inc_estacionamento").checked = false; $("r_inc_despesas").checked = false;
+  $("municipio").value = ""; ultimoCep = ""; $("msgCep").textContent = ""; $("resultado").style.display = "none"; $("r_avisos").replaceChildren(); $("r_conferido").replaceChildren();
+  imagemAtual = null; const img = $("imagem"); if (img.src) { URL.revokeObjectURL(img.src); img.removeAttribute("src"); }
+  $("visor").style.display = "none"; $("barraImagem").hidden = true; zona.classList.remove("compacto");
+  zona.querySelector("b").replaceChildren("Aperte ", tecla("Ctrl"), " + ", tecla("V"), " para colar o print");
+  selo("seloOcr", ""); selo("seloReserva", "Esperando o print"); previaReserva(); atualizarTotal(); abrirAba("abaConferente"); zona.focus();
+});
+// Enter em qualquer campo da aba Nota confere
+$("abaNota").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.ctrlKey && e.target.tagName === "INPUT" && e.target.id !== "tomador_cep") { e.preventDefault(); conferirNota(); } });
+mostrarItens(); previaReserva();
+</script>
+</body>
+</html>
