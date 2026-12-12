@@ -11,7 +11,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicado] — 2026-12-12 (Outlook travando)
 
-- **Corrigido:** o conferente perguntava ao Outlook a lista de contas uma vez para **cada** e-mail esperando o selo ✅ (1.640 no PC do João, 19 contas): cerca de 65 s de Outlook ocupado por volta, e a volta repetia a cada 60 s. Agora pergunta uma vez por volta.
+- **Corrigido:** o conferente perguntava ao Outlook a lista de contas uma vez para **cada** e-mail esperando o selo ✅ (1.640 no PC do João, 19 contas): cerca de 65 s de Outlook ocupado por volta, e a volta repetia a cada 60 s. Agora pergunta uma vez por volta. Medido no PC do João depois de aplicar: a volta caiu de cerca de 48 s para 4,5 s em média e o uso de processador do Outlook de 42% para 19% de um núcleo.
 
 ## [Não publicado] — 2026-12-12 (como a nota vai ficar)
 
