@@ -92,7 +92,7 @@ export default function Emitir({ base, aoDesligar }) {
   const resultado = emissao && !enviando && (emissao.chave === chave || incertaDe(emissao.r)) ? emissao.r : null;
   const jaFoi = !!emissao?.r && emissao.chave === chave && (emissao.r.emitida || incertaDe(emissao.r));
 
-  const lista = jaFoi ? [] : conferencia({ form: f, leitura, historico, resposta: atual, hoje: new Date().toLocaleDateString("sv-SE"), empresa });
+  const lista = jaFoi ? [] : conferencia({ form: f, leitura, historico, resposta: atual, hoje: new Date().toLocaleDateString("sv-SE"), empresa, base });
   if (!jaFoi && f.referencia.trim() && emitidas.includes(f.referencia.trim())) {
     lista.unshift({ tom: "grave", texto: "Já emiti uma nota para esta reserva desde que o Painel abriu. Emitir de novo cria OUTRA nota." });
   }

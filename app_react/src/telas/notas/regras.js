@@ -288,9 +288,14 @@ export function parecidas(f, total, historico) {
 }
 
 // Lista do que a pessoa olha antes de emitir. tom: erro (o projeto não deixa emitir) · grave · aviso · ok.
-export function conferencia({ form: f, leitura, historico, resposta, hoje, empresa }) {
+// O Painel se atualiza sozinho; o projeto de NFS-e (que lê o print e monta a nota) não vem junto. Um projeto antigo não manda
+// "ultima_nota" nos dados do hotel: aí a leitura é a antiga, que pode somar o ISS, e a tela avisa antes de emitir.
+export const PROJETO_ANTIGO = "O projeto de NFS-e deste computador está desatualizado: a leitura do print é a antiga e pode somar o ISS. Atualize antes de emitir.";
+
+export function conferencia({ form: f, leitura, historico, resposta, hoje, empresa, base }) {
   const c = contas(f), itens = [];
   const por = (tom, texto) => itens.push({ tom, texto });
+  if (base && !("ultima_nota" in base)) por("grave", PROJETO_ANTIGO);
 
   if (resposta) {
     [...(resposta.problemas || []), ...(resposta.erros_xsd || []).map((e) => "Esquema oficial: " + e), ...(resposta.erro ? [resposta.erro] : [])]

@@ -11,6 +11,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicado] — 2026-12-12 (como a nota vai ficar)
 
+- **Adicionado:** a emissão avisa quando o projeto NFS-e Automática do PC ficou para trás (o botão Atualizar do Painel não o atualiza).
 - **Adicionado (pedido do João):** botão **Ver como fica a nota**: uma folha com os mesmos blocos do DANFSe, montada do XML que vai ser enviado, antes de emitir. Marcada como pré-visualização sem valor fiscal (marca d'água, sem logomarca, número, chave ou QR Code; não baixa nem imprime). Nome, endereço e alíquota do hotel vêm da última nota emitida (precisa do projeto NFS-e Automática atualizado).
 
 ## [Não publicado] — 2026-12-12 (conferente com a prévia da nota)

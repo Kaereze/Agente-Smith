@@ -172,3 +172,10 @@ def test_previa_da_nfse_sai_da_dps_sem_inventar_o_que_o_governo_cria():
     assert sem["ISSQN Apurado"][1] == "depois" and sem["BC ISSQN"][1] == "depois" and sem["Endereço"][0] == "-"
     assert com["Código de Tributação Nacional/Municipal"][0] == "09.01.01 / -" and com["Código da NBS"][0] == "1.0303.11.00"
     assert informacoes.endswith("Federais: 11,33 %; Estaduais: 0,00 %; Municipais: 5,00 %;") and do_outro_hotel is False and avisos == 3
+
+
+def test_avisa_quando_o_projeto_de_nfse_do_pc_ficou_para_tras():
+    r = _node('const f = r.daReserva(r.formVazio(), RESERVA);'
+              'const c = (base) => r.conferencia({ form: f, leitura: null, historico: [], resposta: null, hoje: "2026-12-13", base }).filter((x) => x.texto === r.PROJETO_ANTIGO).map((x) => x.tom);'
+              'console.log(JSON.stringify([c({ perfil: "producao" }), c({ perfil: "producao", ultima_nota: null }), c(undefined)]))')
+    assert r == [["grave"], [], []]
