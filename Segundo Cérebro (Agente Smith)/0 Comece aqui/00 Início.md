@@ -18,6 +18,7 @@ r# Segundo Cérebro — Projeto Notas Fiscais
 5. Ao terminar: [[Como entregar]] e atualizar o cofre ([[Como usar este cérebro]]).
 
 ## Onde paramos (12/12/2026)
+- **12/12, depois:** a emissão ganhou o conferente com a prévia da nota ([[ADR-19 Todo print passa por um conferente com a prévia da nota]]). No PC do João; **não enviada** ao GitHub nem ao Servidor RA. Falta o João ver com uma reserva real.
 - **12/12:** a aba Notas fiscais virou tela do próprio Painel, com histórico das notas emitidas ([[ADR-18 Notas fiscais vira tela do próprio Painel, com histórico]]). Aplicada no PC do João; **não enviada** ao GitHub. Ver [[2026-12-12]].
 
 ## Antes (30/11/2026)

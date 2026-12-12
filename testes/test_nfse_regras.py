@@ -79,3 +79,40 @@ def test_conferencia_avisa_nota_repetida_envio_sem_resposta_e_total_diferente():
     assert not [x for x in outras if x.startswith("grave")]                       # cancelada e de outra pessoa não contam
     assert any("só uma parte da reserva: R$ 286,10 de R$ 299,90" in x for x in parte)
     assert any("ainda não terminou" in x for x in futura) and any("as datas dão 14 noite(s)" in x for x in futura)
+
+
+# DPS de exemplo, como o projeto de NFS-e monta (dados inventados)
+XML = ('<DPS xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02"><infDPS Id="DPS1"><tpAmb>1</tpAmb><serie>1</serie><nDPS>6</nDPS><dCompet>2026-12-13</dCompet>'
+       '<prest><CNPJ>11222333000181</CNPJ><fone>8133334444</fone></prest><toma><CNPJ>11222333000181</CNPJ><xNome>EMPRESA DE EXEMPLO &amp; CIA</xNome>'
+       '<end><endNac><cMun>4205407</cMun><CEP>88010530</CEP></endNac><xLgr>RUA EXEMPLO</xLgr><nro>10</nro><xBairro>CENTRO</xBairro></end></toma>'
+       '<serv><cServ><cTribNac>090101</cTribNac><cNBS>103031100</cNBS><xDescServ>DIARIA: R$ 250,00 &lt;TESTE&gt;</xDescServ></cServ></serv>'
+       '<valores><vServPrest><vServ>538.50</vServ></vServPrest><trib><totTrib><pTotTrib><pTotTribFed>13.45</pTotTribFed><pTotTribEst>0.00</pTotTribEst>'
+       '<pTotTribMun>5.00</pTotTribMun></pTotTrib></totTrib></trib></valores></infDPS></DPS>')
+
+
+def test_a_previa_mostra_o_que_esta_no_xml_que_vai():
+    previa = REGRAS.replace("regras.js", "previa.js")
+    m = _node(f"const p = await import('{previa}');\nconsole.log(JSON.stringify(p.modeloDaNota({json.dumps(XML)})))")
+    assert m["tomador"]["nome"] == "EMPRESA DE EXEMPLO & CIA" and m["tomador"]["doc"] == "11222333000181"
+    assert m["tomador"]["endereco"] == {"cep": "88010530", "cmun": "4205407", "rua": "RUA EXEMPLO", "numero": "10", "complemento": "", "bairro": "CENTRO"}
+    assert m["descricao"] == "DIARIA: R$ 250,00 <TESTE>" and m["valor"] == 538.5 and m["tributos"] == ["13.45", "0.00", "5.00"]
+    assert (m["numero"], m["serie"], m["competencia"], m["prestador"]["doc"]) == ("6", "1", "2026-12-13", "11222333000181")
+
+
+def test_cnpj_exige_endereco_e_cpf_nao():
+    r = _node('const conf = (f) => r.conferencia({ form: f, leitura: null, historico: [], resposta: { problemas: [] }, hoje: "2026-12-13" }).filter((x) => x.tom === "erro").map((x) => x.texto);'
+              'const f = { ...r.formVazio(), tomador_nome: "EMPRESA DE EXEMPLO", tomador_doc: "11.222.333/0001-81" };'
+              'const cheio = { ...f, tomador_cep: "88010-530", tomador_cmun: "4205407", tomador_logradouro: "RUA EXEMPLO", tomador_numero: "10", tomador_bairro: "CENTRO" };'
+              'const repetido = r.conferencia({ form: f, leitura: null, historico: [], resposta: { problemas: [r.ENDERECO_DE_CNPJ] }, hoje: "2026-12-13" }).filter((x) => x.tom === "erro").length;'
+              'console.log(JSON.stringify([conf(f), conf(cheio), conf({ ...f, tomador_doc: "111.444.777-35" }), repetido]))')
+    assert r[0] == ["Tomador com CNPJ: o endereço é obrigatório (CEP, rua, número e bairro)"]
+    assert r[1] == [] and r[2] == [] and r[3] == 1                     # a mesma frase vinda do projeto não aparece duas vezes
+
+
+def test_estada_forma_a_referencia_e_mudar_um_dado_pede_nova_confirmacao():
+    r = _node('const f = r.daReserva(r.formVazio(), { ...RESERVA, estada: "9001" });'
+              'const marcas = Object.fromEntries(r.GRUPOS.map((g) => [g.id, r.marcaDoGrupo(f, g)]));'
+              'const faltam = (x) => r.faltaConfirmar(x, marcas).map((g) => g.id);'
+              'console.log(JSON.stringify([f.estada, r.referenciaDe("Fulano de Teste", "9001"), r.referenciaDe("", ""), r.faltaConfirmar(f, {}).length, faltam(f),'
+              ' faltam({ ...f, tomador_nome: "OUTRO" }), faltam({ ...f, checkout: "09/12/2026" }), faltam({ ...f, valor_consumo: "1,00" })]))')
+    assert r == ["9001", "FULANO DE TESTE - 9001", "", 3, [], ["hospede"], ["estadia"], ["valores"]]

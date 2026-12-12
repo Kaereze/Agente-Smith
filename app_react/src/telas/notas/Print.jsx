@@ -14,7 +14,7 @@ let vez = 0;   // um segundo print colado no meio da leitura vale mais que o pri
 async function conferirTexto(texto, minhaVez) {
   const r = await pedir("api/ler_reserva", { texto });
   if (minhaVez !== vez) return;
-  mudar((e) => ({ form: daReserva(e.form, r), leitura: r, emissao: null, resposta: null }));
+  mudar((e) => ({ form: daReserva(e.form, r), leitura: r, emissao: null, resposta: null, conferidos: {}, etapa: "conferente" }));
 }
 
 async function receber(arquivo, aoDesligar) {
@@ -78,7 +78,7 @@ export default function Print({ aoDesligar }) {
       {!print ? (
         <button type="button" className="nf-solta" onClick={escolher}>
           <Icone nome="colar" tamanho={30} />
-          <b>Cole o print da reserva <kbd>Ctrl</kbd> + <kbd>V</kbd></b>
+          <b>Cole o print da reserva <span className="nf-atalho"><kbd>Ctrl</kbd> + <kbd>V</kbd></span></b>
           <span>ou arraste o arquivo, ou clique para escolher. A imagem não sai deste computador.</span>
         </button>
       ) : (
@@ -90,7 +90,7 @@ export default function Print({ aoDesligar }) {
             )}
             {print.lendo
               ? <span className="nf-barra" role="progressbar" aria-label="Leitura do print"><i style={{ width: `${Math.round(print.progresso * 100)}%` }} /></span>
-              : <span>{leitura ? "Os campos abaixo foram preenchidos. Confira com o print." : "Preencha os campos à mão."}</span>}
+              : <span>{leitura ? "Confira os dados com o print." : "Preencha os dados à mão."}</span>}
           </div>
           <div className="nf-lido-acoes">
             <Botao pequeno onClick={() => setAmpliado(true)}>Ampliar</Botao>

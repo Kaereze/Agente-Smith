@@ -9,6 +9,12 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicado] — 2026-12-12 (conferente com a prévia da nota)
+
+- **Mudou (pedido do João):** depois do print abre um conferente: os dados em três blocos que se confirmam um a um e, ao lado, a prévia da nota como vai (ou o print, para comparar). Só emite com os três confirmados, e ainda pede a confirmação na janela.
+- **Mudou:** endereço e CEP obrigatórios para tomador com CNPJ (continuam opcionais para CPF).
+- **Adicionado:** campo do nº da estada.
+
 ## [Não publicado] — 2026-12-12 (Notas fiscais vira tela do Painel)
 
 - **Mudou (pedido do João):** a aba Notas fiscais deixou de ser uma página dentro de um quadro e virou tela do próprio Painel, com a conferência dos dados ao lado do botão e confirmação antes de emitir.

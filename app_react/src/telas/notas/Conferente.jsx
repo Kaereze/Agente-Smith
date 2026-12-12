@@ -1,0 +1,240 @@
+// O conferente: abre depois de ler o print. À esquerda os dados, em três blocos que se confirmam um a um; à direita a nota
+// como vai (ou o print, para comparar). Embaixo, sempre à vista, o que falta e o botão de emitir.
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Botao from "../../componentes/Botao.jsx";
+import Icone from "../../componentes/Icone.jsx";
+import Janela from "../../componentes/Janela.jsx";
+import { AbasPilula } from "../../componentes/Bloco.jsx";
+import { useAvisos } from "../../componentes/Avisos.jsx";
+import { Campo, Texto, Data, Documento, Dinheiro, Marca } from "./Campos.jsx";
+import Print from "./Print.jsx";
+import Previa from "./Previa.jsx";
+import { composicao, modeloDaNota, modeloDoForm } from "./previa.js";
+import { copiar } from "./acoes.js";
+import { mudar, useLoja } from "./loja.js";
+import { ITENS, ENDERECO, GRUPOS, so, brl, numero, aposMudarCampo, garantirCifrao, doRascunho, textoDoRascunho, referenciaDe,
+  ehCnpj, marcaDoGrupo } from "./regras.js";
+
+const ICONE_DO_TOM = { erro: "fechar", grave: "alerta", aviso: "alerta", ok: "check" };
+const NOME_DO_TOM = { erro: "Ajustar", grave: "Atenção", aviso: "Conferir", ok: "Certo" };
+const escreverForm = (muda) => mudar((e) => ({ form: aposMudarCampo(muda(e.form)) }));
+const definir = (campo) => (valor) => escreverForm((f) => ({ ...f, [campo]: valor }));
+// nome e nº da estada formam a referência (o nome do arquivo)
+const definirQuem = (campo) => (valor) => escreverForm((f) => {
+  const g = { ...f, [campo]: valor };
+  return { ...g, referencia: referenciaDe(g.tomador_nome, g.estada) };
+});
+
+export function Lista({ itens }) {
+  return (
+    <ul className="nf-lista" aria-label="O que conferir">
+      {itens.map((x, i) => (
+        <li key={i + x.texto} className={`t-${x.tom}`}>
+          <span><Icone nome={ICONE_DO_TOM[x.tom]} tamanho={13} titulo={NOME_DO_TOM[x.tom]} /></span>
+          <p>{x.texto}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Grupo({ grupo, titulo, f, conferidos, travado, children }) {
+  const marca = marcaDoGrupo(f, grupo);
+  const ok = conferidos[grupo.id] === marca;
+  return (
+    <section className={`bloco vidro entra nf-grupo${ok ? " ok" : ""}`} aria-label={grupo.nome}>
+      <div className="nf-grupo-topo">
+        <h3 className="nf-titulo">{titulo}</h3>
+        <Botao pequeno tipo={ok ? "contorno" : "principal"} icone={ok ? "check" : undefined} desligado={travado}
+          titulo={ok ? `${grupo.nome}: conferido. Toque para desmarcar` : `Confirmar: ${grupo.nome.toLowerCase()}`}
+          onClick={() => mudar((e) => ({ conferidos: { ...e.conferidos, [grupo.id]: ok ? "" : marca } }))}>
+          {ok ? "Conferido" : "Confirmar"}
+        </Botao>
+      </div>
+      <fieldset disabled={travado}>{children}</fieldset>
+    </section>
+  );
+}
+
+function Endereco({ f }) {
+  const obrigatorio = ehCnpj(f.tomador_doc);
+  const [aberto, setAberto] = useState(() => !!so(f.tomador_cep));
+  const [recado, setRecado] = useState({ texto: "", ruim: false });
+  const buscando = useRef("");
+
+  async function buscar(cep) {
+    buscando.current = cep;
+    setRecado({ texto: "Buscando o endereço…", ruim: false });
+    try {
+      const j = await (await fetch(`https://viacep.com.br/ws/${cep}/json/`)).json();
+      if (buscando.current !== cep) return;
+      if (j.erro) { setRecado({ texto: "CEP não encontrado. Preencha à mão.", ruim: true }); return; }
+      escreverForm((a) => ({ ...a, tomador_logradouro: j.logradouro || "", tomador_bairro: j.bairro || "", tomador_cmun: j.ibge || "", municipio: `${j.localidade} / ${j.uf}` }));
+      setRecado({ texto: j.logradouro ? "Endereço preenchido. Confira e ponha o número." : "CEP geral da cidade: escreva a rua e o bairro.", ruim: false });
+    } catch { setRecado({ texto: "Não consegui consultar o CEP (internet?). Preencha à mão.", ruim: true }); }
+  }
+  function mudarCep(v) {
+    const d = so(v).slice(0, 8);
+    escreverForm((a) => ({ ...a, tomador_cep: d.length > 5 ? d.slice(0, 5) + "-" + d.slice(5) : d,
+      ...(d ? {} : { tomador_logradouro: "", tomador_bairro: "", tomador_cmun: "", municipio: "" }) }));
+    if (d.length === 8) buscar(d); else { buscando.current = ""; setRecado({ texto: "", ruim: false }); }
+  }
+
+  if (!obrigatorio && !aberto && !so(f.tomador_cep)) {
+    return <button type="button" className="nf-ligacao" onClick={() => setAberto(true)}>Adicionar endereço <span>(opcional para CPF)</span></button>;
+  }
+  return (
+    <div className="nf-endereco">
+      <p className={`nf-endereco-titulo${obrigatorio ? " obrigatorio" : ""}`}>{obrigatorio ? "Endereço (obrigatório para CNPJ)" : "Endereço (opcional)"}</p>
+      <div className="nf-campos">
+        <Campo id="nf-cep" rotulo="CEP" col={3}>
+          <Texto id="nf-cep" valor={f.tomador_cep} aoMudar={mudarCep} inputMode="numeric" placeholder="00000-000" />
+        </Campo>
+        <Campo id="nf-logradouro" rotulo="Rua" col={6}><Texto id="nf-logradouro" valor={f.tomador_logradouro} aoMudar={definir("tomador_logradouro")} /></Campo>
+        <Campo id="nf-numero" rotulo="Número" col={3}><Texto id="nf-numero" valor={f.tomador_numero} aoMudar={definir("tomador_numero")} placeholder="S/N" /></Campo>
+        <Campo id="nf-complemento" rotulo="Complemento" col={4}><Texto id="nf-complemento" valor={f.tomador_complemento} aoMudar={definir("tomador_complemento")} /></Campo>
+        <Campo id="nf-bairro" rotulo="Bairro" col={4}><Texto id="nf-bairro" valor={f.tomador_bairro} aoMudar={definir("tomador_bairro")} /></Campo>
+        <Campo id="nf-municipio" rotulo="Cidade" col={4}><input id="nf-municipio" className="campo" readOnly value={f.municipio} placeholder="Vem do CEP" /></Campo>
+      </div>
+      {recado.texto && <p className={`nf-dica nf-recado${recado.ruim ? " ruim" : ""}`} role="status">{recado.texto}</p>}
+      {!obrigatorio && (
+        <button type="button" className="nf-ligacao" onClick={() => { escreverForm((a) => ({ ...a, ...Object.fromEntries([...ENDERECO, "municipio"].map((c) => [c, ""])) })); setAberto(false); }}>
+          Tirar o endereço da nota
+        </button>
+      )}
+    </div>
+  );
+}
+
+// A descrição cresce com o texto (sem barra de rolagem) e o cursor fica onde estava.
+function Descricao({ f, travado }) {
+  const { recado } = useAvisos();
+  const area = useRef(null), cursor = useRef(null);
+  const texto = textoDoRascunho(f);
+  useLayoutEffect(() => {
+    const t = area.current;
+    if (!t) return;
+    t.style.height = "auto";
+    t.style.height = t.scrollHeight + 2 + "px";
+    if (cursor.current !== null) { t.setSelectionRange(cursor.current, cursor.current); cursor.current = null; }
+  });
+  function escrever(ev) {
+    const g = garantirCifrao(ev.target.value, ev.target.selectionStart);
+    if (g.texto !== ev.target.value) cursor.current = g.cursor;
+    mudar((e) => ({ form: doRascunho(e.form, g.texto) }));
+  }
+  return (
+    <div className="nf-escrever">
+      <label className="campo-rot" htmlFor="nf-descricao">Descrição do serviço (dá para escrever aqui)</label>
+      <textarea id="nf-descricao" ref={area} className="nf-descricao" rows={3} spellCheck={false} value={texto} disabled={travado}
+        placeholder="Monta sozinha a partir dos campos." onChange={escrever} />
+      <div className="nf-botoes">
+        {f.manual && <Botao pequeno icone="atualizar" desligado={travado} onClick={() => mudar((e) => ({ form: { ...e.form, manual: false, rascunho: "" } }))}>Refazer pelos campos</Botao>}
+        {texto.trim() && <Botao pequeno tipo="fantasma" icone="copiar" onClick={() => copiar(texto, "Descrição copiada", recado)}>Copiar</Botao>}
+      </div>
+    </div>
+  );
+}
+
+export default function Conferente({ base, c, atual, lista, travado, emitida, conferindo, aviso, barra, aoDesligar }) {
+  const { form: f, conferidos, print } = useLoja();
+  const { recado } = useAvisos();
+  const [lado, setLado] = useState("nota");          // o que aparece à direita: a nota ou o print
+  const [vista, setVista] = useState("dados");       // tela estreita: um de cada vez
+  const [ampliada, setAmpliada] = useState(false);
+  const [verXml, setVerXml] = useState(false);
+  useEffect(() => { if (!print) setLado("nota"); }, [print]);
+
+  // Igual ao que será enviado só quando a conferência passou; antes disso é rascunho, e a folha diz isso.
+  const modelo = atual?.xml ? modeloDaNota(atual.xml) : modeloDoForm(f, base);
+  const selo = emitida ? { tipo: "verde", texto: "Emitida" }
+    : atual?.ok ? { tipo: "verde", texto: "É isto que vai ser enviado" }
+      : conferindo ? { tipo: "cinza", texto: "Conferindo…" } : { tipo: "ambar", texto: "Rascunho: ainda não passou" };
+  const cidade = modelo.tomador?.endereco && so(f.tomador_cep) === modelo.tomador.endereco.cep ? f.municipio : "";
+  const folha = <Previa modelo={modelo} itens={composicao(f)} base={base} cidade={cidade} estada={so(f.estada)} selo={selo} emitida={emitida} />;
+  const grupo = Object.fromEntries(GRUPOS.map((g) => [g.id, g]));
+  const comum = { f, conferidos, travado };
+
+  return (
+    <div className={`nf-conf vista-${vista}`}>
+      <div className="nf-vista">
+        <AbasPilula rotulo="Dados ou nota" valor={vista} aoEscolher={setVista} opcoes={[["dados", "Dados"], ["nota", "Nota"]]} />
+      </div>
+
+      <div className="nf-dados">
+        <Print aoDesligar={aoDesligar} />
+        {aviso}
+        {lista.length > 0 && <div className="bloco vidro nf-olhar"><h3 className="nf-titulo">Pontos para olhar</h3><Lista itens={lista} /></div>}
+
+        <Grupo grupo={grupo.hospede} titulo="Para quem é a nota?" {...comum}>
+          <div className="nf-campos">
+            <Campo id="nf-nome" rotulo="Nome do hóspede ou empresa" col={12}><Texto id="nf-nome" valor={f.tomador_nome} aoMudar={definirQuem("tomador_nome")} placeholder="Como está no documento" /></Campo>
+            <Campo id="nf-doc" rotulo="CPF ou CNPJ" col={6}><Documento id="nf-doc" valor={f.tomador_doc} aoMudar={definir("tomador_doc")} /></Campo>
+            <Campo id="nf-estada" rotulo="Nº da estada" col={6}><Texto id="nf-estada" inputMode="numeric" valor={f.estada} aoMudar={(v) => definirQuem("estada")(so(v).slice(0, 12))} placeholder="Do canto do print" /></Campo>
+          </div>
+          <Endereco key={print?.url || "sem-print"} f={f} />
+        </Grupo>
+
+        <Grupo grupo={grupo.estadia} titulo="Quando foi a estadia?" {...comum}>
+          <div className="nf-campos">
+            <Campo id="nf-checkin" rotulo="Check-in" col={3}><Data id="nf-checkin" valor={f.checkin} aoMudar={definir("checkin")} /></Campo>
+            <Campo id="nf-checkout" rotulo="Check-out" col={3}><Data id="nf-checkout" valor={f.checkout} aoMudar={definir("checkout")} /></Campo>
+            <Campo id="nf-diarias" rotulo="Diárias (noites)" col={3}>
+              <Texto id="nf-diarias" inputMode="numeric" valor={f.diarias} aoMudar={(v) => definir("diarias")(so(v).slice(0, 3))} placeholder={c.pelasDatas >= 0 && c.pelasDatas !== null ? `pelas datas: ${c.pelasDatas}` : "pelas datas"} />
+            </Campo>
+            <Campo id="nf-aptos" rotulo="Apartamentos" col={3}><Texto id="nf-aptos" inputMode="numeric" valor={f.apartamentos} aoMudar={(v) => definir("apartamentos")(so(v).slice(0, 2))} placeholder="1" /></Campo>
+          </div>
+        </Grupo>
+
+        <Grupo grupo={grupo.valores} titulo="O que entra na nota?" {...comum}>
+          <div className="nf-itens">
+            {ITENS.map(({ item, campo, nome }) => (
+              <div key={item} className={`nf-item${f.inc[item] ? "" : " fora"}`}>
+                <div>
+                  <Marca marcado={f.inc[item]} rotulo={nome} aoMudar={(sim) => escreverForm((a) => ({ ...a, inc: { ...a.inc, [item]: sim } }))} />
+                  {item === "diarias" && (
+                    <small>{f.inc.diarias && c.valido && c.diaria > 0
+                      ? `${c.n} ${c.n === 1 ? "diária" : "diárias"}${c.aptos > 1 ? ` × ${c.aptos} apartamentos` : ""} × ${brl(c.diaria)} = ${brl(c.diarias)}`
+                      : "Escreva o valor de uma diária"}</small>
+                  )}
+                  {Number.isNaN(numero(f[campo])) && <small className="ruim">Valor não entendido: use 0,00</small>}
+                </div>
+                <Dinheiro id={`nf-${campo}`} rotulo={item === "diarias" ? "Valor de uma diária" : nome} valor={f[campo]}
+                  aoDigitar={(v) => escreverForm((a) => ({ ...a, [campo]: v, inc: { ...a.inc, [item]: v.trim() ? true : a.inc[item] } }))}
+                  aoArrumar={definir(campo)} />
+              </div>
+            ))}
+          </div>
+          <Descricao f={f} travado={travado} />
+        </Grupo>
+      </div>
+
+      <aside className="nf-nota" aria-label="Prévia da nota">
+        <div className="nf-nota-topo">
+          {print ? <AbasPilula rotulo="Ver a nota ou o print" valor={lado} aoEscolher={setLado} opcoes={[["nota", "Nota"], ["print", "Print da reserva"]]} /> : <span />}
+          <Botao pequeno tipo="fantasma" icone="busca" onClick={() => setAmpliada(true)}>Ver grande</Botao>
+        </div>
+        {lado === "print" && print ? <img className="nf-comparar" src={print.url} alt="Print da reserva colado" /> : folha}
+        {atual?.xml && lado === "nota" && (
+          <>
+            <button type="button" className="nf-ligacao" aria-expanded={verXml} onClick={() => setVerXml((v) => !v)}>{verXml ? "Esconder o XML" : "Ver o XML (detalhe técnico)"}</button>
+            {verXml && (
+              <>
+                <pre>{atual.xml.replace(/></g, ">\n<")}</pre>
+                <div className="nf-botoes"><Botao pequeno icone="copiar" onClick={() => copiar(atual.xml, "XML copiado", recado)}>Copiar XML</Botao></div>
+              </>
+            )}
+          </>
+        )}
+      </aside>
+
+      {barra}
+
+      {ampliada && (
+        <Janela titulo={lado === "print" && print ? "Print da reserva" : "Prévia da nota"} largura={lado === "print" && print ? 1200 : 760} aoFechar={() => setAmpliada(false)}>
+          {lado === "print" && print ? <img className="nf-ampliado" src={print.url} alt="Print da reserva colado" /> : <div className="nf-grande">{folha}</div>}
+        </Janela>
+      )}
+    </div>
+  );
+}

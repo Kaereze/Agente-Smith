@@ -64,7 +64,7 @@ const EXTRAS = ITENS.slice(1);
 export const ENDERECO = ["tomador_cep", "tomador_cmun", "tomador_logradouro", "tomador_numero", "tomador_complemento", "tomador_bairro"];
 
 export const formVazio = () => ({
-  referencia: "", tomador_nome: "", tomador_doc: "",
+  referencia: "", tomador_nome: "", tomador_doc: "", estada: "",
   tomador_cep: "", tomador_cmun: "", tomador_logradouro: "", tomador_numero: "", tomador_complemento: "", tomador_bairro: "", municipio: "",
   checkin: "", checkout: "",                 // como digitado: dd/mm/aaaa
   diarias: "", apartamentos: "",
@@ -204,7 +204,7 @@ export function daReserva(anterior, r) {
   const f = {
     ...formVazio(),
     ...(mesmoHospede ? Object.fromEntries([...ENDERECO, "municipio"].map((c) => [c, anterior[c]])) : {}),   // endereço é da pessoa
-    referencia: r.referencia || "", tomador_nome: String(r.nome || "").trim().toUpperCase(), tomador_doc: formatarDoc(r.cpf || ""),
+    referencia: r.referencia || "", estada: so(r.estada || ""), tomador_nome: String(r.nome || "").trim().toUpperCase(), tomador_doc: formatarDoc(r.cpf || ""),
     checkin: dataBR(r.checkin || ""), checkout: dataBR(r.checkout || ""), diarias: so(r.diarias || ""), apartamentos: String(r.apartamentos || 1),
     valor_diaria: r.valor_diaria ? virgula(r.valor_diaria) : "", valor_consumo: virgula(r.valor_consumo || 0),
     valor_estacionamento: virgula(r.valor_estacionamento || 0), valor_despesas: virgula(r.valor_despesas || 0),
@@ -213,6 +213,25 @@ export function daReserva(anterior, r) {
   };
   return f;
 }
+
+// "NOME - Nº DA ESTADA" não vai na nota: é o nome do arquivo e o que evita emitir a mesma reserva duas vezes.
+export const referenciaDe = (nome, estada) => [String(nome || "").trim().toUpperCase(), so(estada)].filter(Boolean).join(" - ");
+
+// Empresa (CNPJ, 14 letras ou números) sai sempre com endereço (pedido do João); para pessoa (CPF) ele é opcional.
+// A frase é a mesma que o projeto de NFS-e devolve (nfse/tela.py), para não aparecer duas vezes.
+export const ehCnpj = (doc) => String(doc || "").replace(/[^0-9A-Za-z]/g, "").length === 14;
+export const ENDERECO_DE_CNPJ = "tomador com CNPJ: o endereço é obrigatório (CEP, rua, número e bairro)";
+export const faltaEndereco = (f) => so(f.tomador_cep).length !== 8 || !so(f.tomador_cmun) || !String(f.tomador_logradouro).trim()
+  || !String(f.tomador_numero).trim() || !String(f.tomador_bairro).trim();
+
+// O conferente: cada bloco é confirmado à parte, e mudar qualquer dado dele pede a confirmação de novo.
+export const GRUPOS = [
+  { id: "hospede", nome: "Hóspede", campos: ["tomador_nome", "tomador_doc", "estada", ...ENDERECO] },
+  { id: "estadia", nome: "Estadia", campos: ["checkin", "checkout", "diarias", "apartamentos"] },
+  { id: "valores", nome: "Valores", campos: ["inc", ...ITENS.map((i) => i.campo), "manual", "rascunho"] },
+];
+export const marcaDoGrupo = (f, grupo) => JSON.stringify(grupo.campos.map((c) => f[c]));
+export const faltaConfirmar = (f, conferidos) => GRUPOS.filter((g) => conferidos[g.id] !== marcaDoGrupo(f, g));
 
 // ---------------------------------------------------------------- conferência dos dados
 const centavos = (v) => Math.round(Number(v) * 100);
@@ -243,6 +262,7 @@ export function conferencia({ form: f, leitura, historico, resposta, hoje }) {
     [...(resposta.problemas || []), ...(resposta.erros_xsd || []).map((e) => "Esquema oficial: " + e), ...(resposta.erro ? [resposta.erro] : [])]
       .forEach((t) => por("erro", t));
   }
+  if (ehCnpj(f.tomador_doc) && faltaEndereco(f)) por("erro", ENDERECO_DE_CNPJ);
   if (dataIncompleta(f.checkin)) por("erro", "A data de check-in está incompleta ou não existe.");
   if (dataIncompleta(f.checkout)) por("erro", "A data de check-out está incompleta ou não existe.");
 
@@ -253,7 +273,7 @@ export function conferencia({ form: f, leitura, historico, resposta, hoje }) {
     else por("grave", `Já existe nota para este documento com o mesmo check-in (${qual}).`);
   }
 
-  const lida = leitura && leitura.referencia === f.referencia ? leitura : null;
+  const lida = leitura || null;          // um print novo ou "Próxima reserva" trocam a leitura junto com os campos
   if (lida?.alerta_pagamento) por("grave", "Pagamento: " + lida.alerta_pagamento);
 
   if (c.ci && c.co && c.co <= c.ci) por("aviso", "O check-out não é depois do check-in.");
@@ -294,5 +314,6 @@ export function conferencia({ form: f, leitura, historico, resposta, hoje }) {
 
   const ordem = { erro: 0, grave: 1, aviso: 2, ok: 3 };
   const frase = (t) => t.charAt(0).toUpperCase() + t.slice(1).replace(/\.\.$/, ".");
-  return itens.map((x) => ({ ...x, texto: frase(x.texto) })).sort((a, b) => ordem[a.tom] - ordem[b.tom]);
+  const unicos = new Map(itens.map((x) => [frase(x.texto), x.tom]));
+  return [...unicos].map(([texto, tom]) => ({ tom, texto })).sort((a, b) => ordem[a.tom] - ordem[b.tom]);
 }
