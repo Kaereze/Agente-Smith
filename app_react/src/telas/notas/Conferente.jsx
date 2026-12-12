@@ -11,6 +11,7 @@ import Print from "./Print.jsx";
 import Previa from "./Previa.jsx";
 import { composicao, modeloDaNota, modeloDoForm } from "./previa.js";
 import { copiar } from "./acoes.js";
+import { buscarEmpresa, useCadastroDaEmpresa } from "./cnpj.js";
 import { mudar, useLoja } from "./loja.js";
 import { ITENS, ENDERECO, so, brl, numero, aposMudarCampo, garantirCifrao, doRascunho, textoDoRascunho, referenciaDe,
   ehCnpj, marcaDaNota } from "./regras.js";
@@ -44,6 +45,19 @@ function Grupo({ titulo, ok, travado, children }) {
       <h3 className="nf-titulo">{titulo}</h3>
       <fieldset disabled={travado}>{children}</fieldset>
     </section>
+  );
+}
+
+// Embaixo do CNPJ: o que aconteceu com a consulta na Receita.
+function DaReceita({ empresa }) {
+  if (!empresa) return null;
+  const texto = { buscando: "Buscando nome e endereço na Receita…", nao: "Não achei este CNPJ na Receita. Preencha à mão.",
+    falhou: "Não consegui consultar a Receita agora.",
+    ok: empresa.dados?.endereco.tomador_cep ? "Nome e endereço vieram da Receita. Confira." : "O nome veio da Receita; o endereço não." }[empresa.estado];
+  return (
+    <p className="nf-dica" role="status">
+      {texto}{empresa.estado === "falhou" && <> <button type="button" className="nf-ligacao" onClick={() => buscarEmpresa(empresa.doc)}>Tentar de novo</button></>}
+    </p>
   );
 }
 
@@ -130,6 +144,7 @@ function Descricao({ f, travado }) {
 export default function Conferente({ base, c, atual, lista, travado, emitida, conferindo, aviso, barra, aoDesligar }) {
   const { form: f, conferido, print } = useLoja();
   const { recado } = useAvisos();
+  const empresa = useCadastroDaEmpresa();
   const [lado, setLado] = useState("nota");          // o que aparece à direita: a nota ou o print
   const [vista, setVista] = useState("dados");       // tela estreita: um de cada vez
   const [ampliada, setAmpliada] = useState(false);
@@ -159,7 +174,7 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
         <Grupo titulo="Para quem é a nota?" {...comum}>
           <div className="nf-campos">
             <Campo id="nf-nome" rotulo="Nome do hóspede ou empresa" col={12}><Texto id="nf-nome" valor={f.tomador_nome} aoMudar={definirQuem("tomador_nome")} placeholder="Como está no documento" /></Campo>
-            <Campo id="nf-doc" rotulo="CPF ou CNPJ" col={6}><Documento id="nf-doc" valor={f.tomador_doc} aoMudar={definir("tomador_doc")} /></Campo>
+            <Campo id="nf-doc" rotulo="CPF ou CNPJ" col={6} dica={<DaReceita empresa={empresa} />}><Documento id="nf-doc" valor={f.tomador_doc} aoMudar={definir("tomador_doc")} /></Campo>
             <Campo id="nf-estada" rotulo="Nº da estada" col={6}><Texto id="nf-estada" inputMode="numeric" valor={f.estada} aoMudar={(v) => definirQuem("estada")(so(v).slice(0, 12))} placeholder="Do canto do print" /></Campo>
           </div>
           <Endereco key={print?.url || "sem-print"} f={f} />

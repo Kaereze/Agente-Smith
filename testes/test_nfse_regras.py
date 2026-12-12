@@ -117,3 +117,19 @@ def test_estada_forma_a_referencia_e_mudar_um_dado_pede_conferir_de_novo():
               ' vale({ ...f, tomador_nome: "OUTRO" }), vale({ ...f, checkout: "09/12/2026" }), vale({ ...f, valor_consumo: "1,00" }),'
               ' vale({ ...f, tomador_cep: "88010-530" })]))')
     assert r == ["9001", "FULANO DE TESTE - 9001", "", True, False, False, False, False]
+
+
+# resposta INVENTADA no formato da BrasilAPI
+EMPRESA = {"razao_social": "Empresa  de Exemplo Ltda", "descricao_situacao_cadastral": "BAIXADA", "descricao_tipo_de_logradouro": "RUA", "logradouro": "DAS FLORES", "numero": "SN", "complemento": "SALA   2", "bairro": "CENTRO", "municipio": "FLORIANOPOLIS", "uf": "SC", "cep": "88010530", "codigo_municipio_ibge": 4205407}
+
+
+def test_cnpj_preenche_nome_e_endereco_da_receita_e_tira_quando_o_documento_muda():
+    r = _node(f'const e = r.empresaDaReceita({json.dumps(EMPRESA)});'
+              'const f = r.preencherEmpresa({ ...r.formVazio(), tomador_doc: "11.222.333/0001-81", estada: "9001" }, e);'
+              'const g = r.tirarEmpresa(f, e);'
+              'const avisos = r.conferencia({ form: f, empresa: { doc: "11222333000181", dados: e }, historico: [], hoje: "2026-12-12" });'
+              'console.log(JSON.stringify([f.tomador_nome, f.referencia, f.tomador_cep, f.tomador_logradouro, f.tomador_numero,'
+              ' f.tomador_complemento, f.tomador_cmun, f.municipio, r.faltaEndereco(f), g.tomador_nome, g.tomador_cep, g.municipio,'
+              ' avisos.some((x) => x.texto.includes("BAIXADA"))]))')
+    assert r == ["EMPRESA DE EXEMPLO LTDA", "EMPRESA DE EXEMPLO LTDA - 9001", "88010-530", "RUA DAS FLORES", "S/N", "SALA 2",
+                 "4205407", "FLORIANOPOLIS / SC", False, "", "", "", True]

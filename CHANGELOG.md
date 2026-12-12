@@ -13,6 +13,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 - **Mudou (pedido do João):** depois do print abre um conferente: os dados e, ao lado, a prévia da nota como vai (ou o print, para comparar). Um botão **Conferir** confirma tudo de uma vez; só emite depois dele, e ainda pede a confirmação na janela.
 - **Mudou:** endereço e CEP obrigatórios para tomador com CNPJ (continuam opcionais para CPF).
+- **Adicionado:** o CNPJ preenche sozinho a razão social e o endereço, pelos dados abertos da Receita Federal (BrasilAPI e Minha Receita; só o CNPJ é enviado).
 - **Adicionado:** campo do nº da estada.
 
 ## [Não publicado] — 2026-12-12 (Notas fiscais vira tela do Painel)

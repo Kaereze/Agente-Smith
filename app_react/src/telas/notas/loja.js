@@ -6,7 +6,8 @@ import { formVazio } from "./regras.js";
 const inicial = () => ({
   aba: "emitir",
   etapa: "reserva",    // "reserva" (o print) ou "conferente" (dados + prévia da nota)
-  conferido: "",      // bloco -> retrato dos dados quando foi confirmado (mudou o dado, pede de novo)
+  conferido: "",       // retrato da nota quando ele tocou em Conferir (mudou um dado, pede de novo)
+  empresa: null,       // { doc, estado, dados }: o CNPJ consultado na Receita
   form: formVazio(),
   leitura: null,       // resposta de /api/ler_reserva
   print: null,         // { url, arquivo, lendo, etapa, progresso, confianca, texto, erro }

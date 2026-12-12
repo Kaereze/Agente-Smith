@@ -229,6 +229,37 @@ const CAMPOS_DA_NOTA = ["tomador_nome", "tomador_doc", "estada", ...ENDERECO, "c
   "inc", ...ITENS.map((i) => i.campo), "manual", "rascunho"];
 export const marcaDaNota = (f) => JSON.stringify(CAMPOS_DA_NOTA.map((c) => f[c]));
 
+// Cadastro da empresa na Receita (a BrasilAPI e a Minha Receita respondem no mesmo formato).
+export function empresaDaReceita(j) {
+  const limpa = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  const tipo = limpa(j.descricao_tipo_de_logradouro, 30), rua = limpa(j.logradouro, 255);
+  const comTipo = tipo && !new RegExp(`\\b${tipo}\\b`, "i").test(rua) ? `${tipo} ${rua}` : rua;
+  const numero = limpa(j.numero, 60), cep = so(j.cep), cmun = so(j.codigo_municipio_ibge);
+  return {
+    nome: limpa(j.razao_social, 300).toUpperCase(),
+    situacao: limpa(j.descricao_situacao_cadastral, 40).toUpperCase(),
+    endereco: {
+      tomador_cep: cep.length === 8 ? `${cep.slice(0, 5)}-${cep.slice(5)}` : "",
+      tomador_logradouro: comTipo.slice(0, 255),
+      tomador_numero: /^s\.?\/?n\.?$/i.test(numero) ? "S/N" : numero,
+      tomador_complemento: limpa(j.complemento, 156),
+      tomador_bairro: limpa(j.bairro, 60),
+      tomador_cmun: cmun.length === 7 ? cmun : "",
+      municipio: j.municipio && j.uf ? `${limpa(j.municipio, 60)} / ${limpa(j.uf, 2)}` : "",
+    },
+  };
+}
+export const preencherEmpresa = (f, e) => ({
+  ...f, tomador_nome: e.nome, referencia: referenciaDe(e.nome, f.estada), ...(e.endereco.tomador_cep ? e.endereco : {}),
+});
+// Tira só o que ainda está igual ao que a Receita preencheu.
+export function tirarEmpresa(f, e) {
+  const g = { ...f };
+  if (g.tomador_nome === e.nome) { g.tomador_nome = ""; g.referencia = referenciaDe("", g.estada); }
+  if (e.endereco.tomador_cep && g.tomador_cep === e.endereco.tomador_cep) Object.keys(e.endereco).forEach((c) => { g[c] = ""; });
+  return g;
+}
+
 // ---------------------------------------------------------------- conferência dos dados
 const centavos = (v) => Math.round(Number(v) * 100);
 const quando = (iso) => (iso ? `${dataBR(iso.slice(0, 10))}` : "");
@@ -250,7 +281,7 @@ export function parecidas(f, total, historico) {
 }
 
 // Lista do que a pessoa olha antes de emitir. tom: erro (o projeto não deixa emitir) · grave · aviso · ok.
-export function conferencia({ form: f, leitura, historico, resposta, hoje }) {
+export function conferencia({ form: f, leitura, historico, resposta, hoje, empresa }) {
   const c = contas(f), itens = [];
   const por = (tom, texto) => itens.push({ tom, texto });
 
@@ -259,6 +290,8 @@ export function conferencia({ form: f, leitura, historico, resposta, hoje }) {
       .forEach((t) => por("erro", t));
   }
   if (ehCnpj(f.tomador_doc) && faltaEndereco(f)) por("erro", ENDERECO_DE_CNPJ);
+  const situacao = empresa?.doc === so(f.tomador_doc) ? empresa.dados?.situacao : "";
+  if (situacao && situacao !== "ATIVA") por("grave", `Na Receita, este CNPJ está como ${situacao}: confira antes de emitir.`);
   if (dataIncompleta(f.checkin)) por("erro", "A data de check-in está incompleta ou não existe.");
   if (dataIncompleta(f.checkout)) por("erro", "A data de check-out está incompleta ou não existe.");
 

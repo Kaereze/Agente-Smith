@@ -80,5 +80,6 @@ A partir de 27/10/2026 as decisões grandes ganham uma nota cada, na pasta `Deci
 - [[ADR-17 Tela de emissão ligada pelo Painel, com a senha na aba]]
 - [[ADR-18 Notas fiscais vira tela do próprio Painel, com histórico]]
 - [[ADR-19 Todo print passa por um conferente com a prévia da nota]]
+- [[ADR-20 CNPJ preenche nome e endereço pela Receita]]
 
 Incidentes (o que deu errado e o que mudou): [[Incidentes]].
