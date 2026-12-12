@@ -9,6 +9,7 @@ import { useAvisos } from "../../componentes/Avisos.jsx";
 import { Campo, Texto, Data, Documento, Dinheiro, Marca } from "./Campos.jsx";
 import Print from "./Print.jsx";
 import Previa from "./Previa.jsx";
+import NotaPrevista from "./NotaPrevista.jsx";
 import { composicao, modeloDaNota, modeloDoForm } from "./previa.js";
 import { copiar } from "./acoes.js";
 import { buscarEmpresa, useCadastroDaEmpresa } from "./cnpj.js";
@@ -147,7 +148,8 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
   const empresa = useCadastroDaEmpresa();
   const [lado, setLado] = useState("nota");          // o que aparece à direita: a nota ou o print
   const [vista, setVista] = useState("dados");       // tela estreita: um de cada vez
-  const [ampliada, setAmpliada] = useState(false);
+  const [ampliada, setAmpliada] = useState(false);   // o print em tamanho grande
+  const [prevista, setPrevista] = useState(false);   // "como fica a nota"
   const [verXml, setVerXml] = useState(false);
   useEffect(() => { if (!print) setLado("nota"); }, [print]);
 
@@ -158,6 +160,8 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
       : conferindo ? { tipo: "cinza", texto: "Conferindo…" } : { tipo: "ambar", texto: "Rascunho: ainda não passou" };
   const cidade = modelo.tomador?.endereco && so(f.tomador_cep) === modelo.tomador.endereco.cep ? f.municipio : "";
   const folha = <Previa modelo={modelo} itens={composicao(f)} base={base} cidade={cidade} estada={so(f.estada)} selo={selo} emitida={emitida} />;
+  const verPrint = lado === "print" && !!print;
+  const podeVer = !!(atual?.ok && atual.xml);        // a pré-visualização sai do XML que passou na conferência
   const comum = { ok: conferido === marcaDaNota(f), travado };
 
   return (
@@ -217,9 +221,13 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
       <aside className="nf-nota" aria-label="Prévia da nota">
         <div className="nf-nota-topo">
           {print ? <AbasPilula rotulo="Ver a nota ou o print" valor={lado} aoEscolher={setLado} opcoes={[["nota", "Nota"], ["print", "Print da reserva"]]} /> : <span />}
-          <Botao pequeno tipo="fantasma" icone="busca" onClick={() => setAmpliada(true)}>Ver grande</Botao>
+          {verPrint && <Botao pequeno tipo="fantasma" icone="busca" onClick={() => setAmpliada(true)}>Ver grande</Botao>}
+          {!verPrint && !emitida && (
+            <Botao pequeno tipo="contorno" icone="nota" desligado={!podeVer} onClick={() => setPrevista(true)}
+              titulo={podeVer ? "Pré-visualização, sem valor fiscal" : "Aparece quando os dados passarem na conferência"}>Ver como fica a nota</Botao>
+          )}
         </div>
-        {lado === "print" && print ? <img className="nf-comparar" src={print.url} alt="Print da reserva colado" /> : folha}
+        {verPrint ? <img className="nf-comparar" src={print.url} alt="Print da reserva colado" /> : folha}
         {atual?.xml && lado === "nota" && (
           <>
             <button type="button" className="nf-ligacao" aria-expanded={verXml} onClick={() => setVerXml((v) => !v)}>{verXml ? "Esconder o XML" : "Ver o XML (detalhe técnico)"}</button>
@@ -235,11 +243,12 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
 
       {barra}
 
-      {ampliada && (
-        <Janela titulo={lado === "print" && print ? "Print da reserva" : "Prévia da nota"} largura={lado === "print" && print ? 1200 : 760} aoFechar={() => setAmpliada(false)}>
-          {lado === "print" && print ? <img className="nf-ampliado" src={print.url} alt="Print da reserva colado" /> : <div className="nf-grande">{folha}</div>}
+      {ampliada && print && (
+        <Janela titulo="Print da reserva" largura={1200} aoFechar={() => setAmpliada(false)}>
+          <img className="nf-ampliado" src={print.url} alt="Print da reserva colado" />
         </Janela>
       )}
+      {prevista && podeVer && <NotaPrevista xml={atual.xml} base={base} cidade={cidade} aoFechar={() => setPrevista(false)} />}
     </div>
   );
 }

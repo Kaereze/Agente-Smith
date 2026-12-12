@@ -3,8 +3,8 @@
 import { detalheDasDiarias, ITENS, brl, contas, descricaoDoRascunho, numero, so, textoDoRascunho } from "./regras.js";
 
 const desfaz = (t) => t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;|&#x27;/g, "'").replace(/&amp;/g, "&");
-const dentro = (xml, nome) => (new RegExp(`<${nome}(?:\\s[^>]*)?>([\\s\\S]*?)</${nome}>`).exec(xml || "") || ["", ""])[1];
-const campo = (xml, nome) => desfaz(dentro(xml, nome));
+export const dentro = (xml, nome) => (new RegExp(`<${nome}(?:\\s[^>]*)?>([\\s\\S]*?)</${nome}>`).exec(xml || "") || ["", ""])[1];
+export const campo = (xml, nome) => desfaz(dentro(xml, nome));
 
 export function modeloDaNota(xml) {
   const prest = dentro(xml, "prest"), toma = dentro(xml, "toma"), end = dentro(toma, "end");

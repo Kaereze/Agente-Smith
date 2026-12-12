@@ -15,7 +15,8 @@
 .nf-dados, .nf-nota { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; align-content: start; }
 .nf-dados { grid-column: 1; grid-row: 1; }
 .nf-nota { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 0; gap: 10px; }
-.nf-nota-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.nf-nota-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nf-nota-topo > :last-child:not(:first-child) { margin-left: auto; }
 .nf-grupo fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; border: 0; padding: 0; margin: 0; }
 .nf .bloco.nf-grupo.ok, .nf .bloco.nf-grupo.ok:hover { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--verde) 60%, transparent); }
 .nf-endereco { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -106,7 +107,6 @@
 .nf-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 6px; padding-top: 6px; border-top: 2px dashed var(--linha); }
 .nf-total span { font-size: 13px; font-weight: 600; color: var(--texto2); }
 .nf-total b { font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
-.nf-grande .nf-folha { border: 0; box-shadow: none; padding: 0; background: transparent; }
 
 .nf-descricao { display: block; width: 100%; resize: none; overflow: hidden; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--linha);
   background: var(--vidro); color: var(--texto); font: 13px/1.6 inherit; font-family: inherit; font-variant-numeric: tabular-nums; }

@@ -144,3 +144,31 @@ def test_diarias_com_centavos_nao_mostram_conta_que_nao_fecha_e_nota_acima_do_pa
               'console.log(JSON.stringify([c.total, r.detalheDasDiarias(c), r.detalheDasDiarias(r.contas({ ...f, valor_total_diarias: "" })),'
               ' avisos(f), avisos({ ...f, inc: { ...f.inc, consumo: true }, valor_consumo: "10,00" })]))')
     assert r == [784.7, "4 diárias, total da reserva", "4 diárias × R$ 196,17", 0, 1]
+
+
+def test_previa_da_nfse_sai_da_dps_sem_inventar_o_que_o_governo_cria():
+    modulo = REGRAS.replace("regras.js", "previaNota.js")
+    dps = ("<DPS><infDPS><tpAmb>1</tpAmb><serie>1</serie><nDPS>12</nDPS><dCompet>2026-12-12</dCompet><finNFSe>0</finNFSe><cLocEmi>4205407</cLocEmi>"
+           "<prest><CNPJ>11222333000181</CNPJ><fone>4832220000</fone><regTrib><opSimpNac>1</opSimpNac></regTrib></prest>"
+           "<toma><CPF>11144477735</CPF><xNome>HOSPEDE FICTICIO &amp; CIA</xNome></toma>"
+           "<serv><cServ><cTribNac>090101</cTribNac><cNBS>103031100</cNBS><xDescServ>HOSPEDAGEM TESTE</xDescServ></cServ></serv>"
+           "<valores><vServPrest><vServ>784.70</vServ></vServPrest><trib><tribMun><tribISSQN>1</tribISSQN><tpRetISSQN>1</tpRetISSQN></tribMun>"
+           "<totTrib><pTotTrib><pTotTribFed>11.33</pTotTribFed><pTotTribEst>0.00</pTotTribEst><pTotTribMun>5.00</pTotTribMun></pTotTrib></totTrib>"
+           "</trib></valores></infDPS></DPS>")
+    hotel = {"cnpj": "11222333000181", "nome": "HOTEL EXEMPLO LTDA", "im": "123", "fone": "-", "email": "-", "mun": "Florianópolis / SC",
+             "ibge_cep": "42.05407 / 88.000-000", "end": "RUA A, 1, CENTRO", "cod_trib_nac": "090101", "x_trib_nac": "Hospedagem", "aliq_issqn": "2.50"}
+    codigo = (f"import {{ notaPrevista }} from '{modulo}';"
+              f"const dps = {json.dumps(dps)}, base = {{ municipio: 'Florianópolis / SC' }}, hotel = {json.dumps(hotel)};"
+              "const celulas = (n) => Object.fromEntries([...n.identificacao, ...n.blocos.flatMap((b) => b.linhas || [])].flat().map((x) => [x.rotulo, [x.valor, x.tipo]]));"
+              "const com = notaPrevista(dps, { ...base, ultima_nota: hotel }), sem = notaPrevista(dps, base),"
+              " outro = notaPrevista(dps, { ...base, ultima_nota: { ...hotel, cnpj: '99999999000190' } });"
+              "console.log(JSON.stringify([celulas(com), celulas(sem), com.informacoes, outro.comUltimaNota, com.blocos.filter((b) => b.aviso).length]))")
+    com, sem, informacoes, do_outro_hotel, avisos = _node(codigo)
+    for campo in ("CHAVE DE ACESSO DA NFS-e", "NÚMERO DA NFS-e", "DATA E HORA DA EMISSÃO DA NFS-e"):
+        assert com[campo][1] == "depois" and not any(ch.isdigit() for ch in com[campo][0])
+    assert com["SITUAÇÃO DA NFS-e"] == ["Ainda não emitida", "alerta"] and com["NÚMERO DA DPS"] == ["12", "previsto"]
+    assert com["VALOR DA OPERAÇÃO / SERVIÇO"][0] == "R$ 784,70" and com["VALOR LÍQUIDO DA NFS-e"][0] == "R$ 784,70"
+    assert com["ISSQN Apurado"] == ["R$ 19,62", "previsto"] and com["Alíquota Aplicada"] == ["2,50 %", "previsto"]
+    assert sem["ISSQN Apurado"][1] == "depois" and sem["BC ISSQN"][1] == "depois" and sem["Endereço"][0] == "-"
+    assert com["Código de Tributação Nacional/Municipal"][0] == "09.01.01 / -" and com["Código da NBS"][0] == "1.0303.11.00"
+    assert informacoes.endswith("Federais: 11,33 %; Estaduais: 0,00 %; Municipais: 5,00 %;") and do_outro_hotel is False and avisos == 3

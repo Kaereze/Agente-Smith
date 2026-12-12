@@ -9,6 +9,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicado] — 2026-12-12 (como a nota vai ficar)
+
+- **Adicionado (pedido do João):** botão **Ver como fica a nota**: uma folha com os mesmos blocos do DANFSe, montada do XML que vai ser enviado, antes de emitir. Marcada como pré-visualização sem valor fiscal (marca d'água, sem logomarca, número, chave ou QR Code; não baixa nem imprime). Nome, endereço e alíquota do hotel vêm da última nota emitida (precisa do projeto NFS-e Automática atualizado).
+
 ## [Não publicado] — 2026-12-12 (conferente com a prévia da nota)
 
 - **Mudou (pedido do João):** depois do print abre um conferente: os dados e, ao lado, a prévia da nota como vai (ou o print, para comparar). Um botão **Conferir** confirma tudo de uma vez; só emite depois dele, e ainda pede a confirmação na janela.
