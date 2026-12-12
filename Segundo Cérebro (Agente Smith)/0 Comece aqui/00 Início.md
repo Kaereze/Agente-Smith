@@ -17,7 +17,10 @@ r# Segundo Cérebro — Projeto Notas Fiscais
 4. [[Onde mexer]] → a tarefa aponta o arquivo e a função. **Só então** abrir o código.
 5. Ao terminar: [[Como entregar]] e atualizar o cofre ([[Como usar este cérebro]]).
 
-## Onde paramos (30/11/2026)
+## Onde paramos (12/12/2026)
+- **12/12:** a aba Notas fiscais virou tela do próprio Painel, com histórico das notas emitidas ([[ADR-18 Notas fiscais vira tela do próprio Painel, com histórico]]). Aplicada no PC do João; **não enviada** ao GitHub. Ver [[2026-12-12]].
+
+## Antes (30/11/2026)
 - **30/11:** visibilidade do Painel (Leis da UX e Nielsen) enviada ao GitHub **sem etiqueta** e aplicada só no PC onde foi feita. Falta conferir com dados reais e decidir a etiqueta para os outros PCs. Ver [[2026-11-30]].
 
 ## Antes (05/11/2026)

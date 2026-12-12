@@ -9,6 +9,12 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicado] — 2026-12-12 (Notas fiscais vira tela do Painel)
+
+- **Mudou (pedido do João):** a aba Notas fiscais deixou de ser uma página dentro de um quadro e virou tela do próprio Painel, com a conferência dos dados ao lado do botão e confirmação antes de emitir.
+- **Adicionado:** aba **Histórico** com as notas reais emitidas por este PC (total do mês, busca, PDF e detalhes).
+- **Corrigido:** "1.234" num valor era lido como R$ 1,23; nota sem resposta do governo aparecia como "NÃO foi emitida".
+
 ## [Não publicado] — 2026-12-12 (NFS-e sem janela preta)
 
 - **Mudou (pedido do João):** a aba Notas fiscais pede a senha do certificado e o Painel liga a tela de emissão por trás, sem janela. Botão "Sair do certificado". A senha não é gravada. Só no PC que tem `nfse.pasta` e `nfse.pfx` no `config.local.json` e o projeto NFS-e Automática com o modo `--pelo-painel`.

@@ -1,0 +1,81 @@
+"""As regras da emissão de NFS-e na tela em React (app_react/src/telas/notas/regras.js), rodadas no Node: o que vai para o
+projeto de NFS-e, o rascunho da descrição e a conferência dos dados. Dados INVENTADOS. Sem Node, os testes são pulados."""
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+REGRAS = (Path(__file__).resolve().parents[1] / "app_react" / "src" / "telas" / "notas" / "regras.js").as_uri()
+# os campos que o projeto de NFS-e lê (nfse/tela.py, CAMPOS_FORMULARIO) + a referência, que dá nome ao arquivo
+CAMPOS = ["apartamentos", "checkin", "checkout", "descricao_manual", "diarias", "referencia", "tomador_bairro", "tomador_cep", "tomador_cmun",
+          "tomador_complemento", "tomador_doc", "tomador_logradouro", "tomador_nome", "tomador_numero", "valor_consumo", "valor_despesas",
+          "valor_diaria", "valor_estacionamento", "valor_total_diarias"]
+RESERVA = {"referencia": "FULANO DE TESTE - 1234", "nome": "Fulano de Teste", "cpf": "11144477735", "checkin": "2026-12-06", "checkout": "2026-12-08",
+           "diarias": 2, "apartamentos": 1, "valor_diaria": "143.05", "valor_consumo": "13.80", "valor_estacionamento": "0.00",
+           "valor_despesas": "0.00", "valor_total_diarias": "", "valor_total": "299.90", "avisos": [], "conferido": [], "alerta_pagamento": ""}
+
+
+def _node(codigo):
+    if not shutil.which("node"):
+        pytest.skip("Node não instalado")
+    programa = f"import * as r from '{REGRAS}';\nconst RESERVA = {json.dumps(RESERVA)};\n{codigo}"
+    saida = subprocess.run(["node", "--input-type=module", "-e", programa], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert saida.returncode == 0, saida.stderr
+    return json.loads(saida.stdout)
+
+
+def test_o_que_vai_para_o_projeto_depois_de_ler_a_reserva():
+    corpo = _node("console.log(JSON.stringify(r.corpoDaNota(r.daReserva(r.formVazio(), RESERVA))))")
+    assert sorted(corpo) == CAMPOS
+    assert corpo["tomador_nome"] == "FULANO DE TESTE" and corpo["tomador_doc"] == "111.444.777-35" and corpo["referencia"] == "FULANO DE TESTE - 1234"
+    assert (corpo["checkin"], corpo["checkout"], corpo["diarias"], corpo["apartamentos"]) == ("2026-12-06", "2026-12-08", "2", "1")
+    assert (corpo["valor_diaria"], corpo["valor_consumo"]) == ("143.05", "13.80")
+    assert corpo["valor_estacionamento"] == "" and corpo["valor_despesas"] == ""          # desmarcado: fora da nota
+    assert corpo["descricao_manual"] == "" and all(corpo[c] == "" for c in CAMPOS if c.startswith("tomador_c") or c == "tomador_bairro")
+
+
+def test_dinheiro_e_datas_digitados():
+    r = _node('console.log(JSON.stringify([["1.234,56","R$ 13,80","143.05","1.234","12.345.678",""].map(r.numero), Number.isNaN(r.numero("abc")),'
+              ' r.isoDe("06/12/2026"), r.isoDe("31/02/2026"), r.isoDe("6/12/26"), r.mascaraData("06122026"), r.dataIncompleta("06/12")]))')
+    assert r == [[1234.56, 13.8, 143.05, 1234, 12345678, 0], True, "2026-12-06", "", "", "06/12/2026", True]
+
+
+def test_sem_diarias_digitadas_vai_automatico_e_as_datas_contam():
+    r = _node('const f = { ...r.formVazio(), checkin: "06/12/2026", checkout: "09/12/2026", valor_diaria: "100,00" };'
+              'console.log(JSON.stringify([r.corpoDaNota(f).diarias, r.contas(f).n, r.contas(f).total, r.textoDoRascunho(f).split("\\n")]))')
+    assert r[:3] == ["auto", 3, 300]
+    assert r[3] == ["DATA DE CHECK-IN : 06/12/2026", "DATA DE CHECK-OUT : 09/12/2026", "QUANTIDADE DE DIÁRIAS : 3 VALOR DA DIARIA: R$ 100,00", "VALOR DO CONSUMO:"]
+
+
+def test_diarias_divididas_com_diferenca_de_centavo_usam_o_total_da_reserva():
+    assert _node('console.log(JSON.stringify([r.totalDiarias(172.13, 2, 1, "344.25"), r.totalDiarias(172.13, 2, 1, "300"), r.totalDiarias(172.13, 2, 1, "")]))') == [344.25, 344.26, 344.26]
+
+
+def test_rascunho_a_mao_ganha_o_cifrao_vale_como_descricao_e_segue_as_caixinhas():
+    r = _node('const base = r.daReserva(r.formVazio(), RESERVA);'
+              'const g = r.garantirCifrao("VALOR DO CONSUMO: 25,00", 23);'
+              'const f = r.doRascunho(base, "DATA DE CHECK-IN : 06/12/2026\\nOBS DO TESTE\\nVALOR DO CONSUMO: R$ 25,00");'
+              'const sem = r.aposMudarCampo({ ...f, inc: { ...f.inc, consumo: false } });'
+              'const com = r.aposMudarCampo({ ...f, valor_estacionamento: "20,00", inc: { ...f.inc, estacionamento: true } });'
+              'console.log(JSON.stringify([g, f.valor_consumo, r.corpoDaNota(f).descricao_manual, sem.rascunho, com.rascunho.split("\\n")]))')
+    assert r[0] == {"texto": "VALOR DO CONSUMO: R$ 25,00", "cursor": 26} and r[1] == "25,00"
+    assert r[2] == "DATA DE CHECK-IN : 06/12/2026 OBS DO TESTE VALOR DO CONSUMO: R$ 25,00"
+    assert "CONSUMO" not in r[3] and "OBS DO TESTE" in r[3] and r[4][-1] == "VALOR DO ESTACIONAMENTO: R$ 20,00"
+
+
+def test_conferencia_avisa_nota_repetida_envio_sem_resposta_e_total_diferente():
+    codigo = ('const f = r.daReserva(r.formVazio(), RESERVA);'
+              'const nota = (extra) => ({ n_dps: "7", emitida_em: "2026-12-08T11:00:00-03:00", documento: "111.444.777-35", valor: "1,00", descricao: "", situacao: "emitida", ...extra });'
+              'const conf = (historico, form = f) => r.conferencia({ form, leitura: RESERVA, historico, resposta: null, hoje: "2026-12-13" }).map((x) => x.tom + " " + x.texto);'
+              'console.log(JSON.stringify([conf([]), conf([nota({ valor: "299,90" })]), conf([nota({ descricao: "DATA DE CHECK-IN : 06/12/2026" })]),'
+              ' conf([nota({ situacao: "consultar" })]), conf([nota({ situacao: "cancelada", valor: "299,90" }), nota({ documento: "529.982.247-25", valor: "299,90" })]),'
+              ' conf([], { ...f, inc: { ...f.inc, consumo: false } }), conf([], { ...f, checkout: "20/12/2026", diarias: "2" })]))')
+    limpa, mesmo_valor, mesmo_checkin, sem_resposta, outras, parte, futura = _node(codigo)
+    assert not [x for x in limpa if not x.startswith("ok")] and any("O total bate" in x for x in limpa)
+    assert mesmo_valor[0].startswith("grave") and "mesmo valor (DPS 7, de 08/12/2026)" in mesmo_valor[0]
+    assert "mesmo check-in" in mesmo_checkin[0] and "sem resposta" in sem_resposta[0]
+    assert not [x for x in outras if x.startswith("grave")]                       # cancelada e de outra pessoa não contam
+    assert any("só uma parte da reserva: R$ 286,10 de R$ 299,90" in x for x in parte)
+    assert any("ainda não terminou" in x for x in futura) and any("as datas dão 14 noite(s)" in x for x in futura)

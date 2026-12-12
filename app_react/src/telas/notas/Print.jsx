@@ -1,0 +1,117 @@
+// O print da reserva: colar (Ctrl+V), arrastar ou escolher. Depois de lido vira uma faixa pequena com a miniatura,
+// para conferir com os olhos ("Ampliar") e corrigir o texto se o leitor errou.
+import { useEffect, useRef, useState } from "react";
+import Botao from "../../componentes/Botao.jsx";
+import Icone from "../../componentes/Icone.jsx";
+import Janela from "../../componentes/Janela.jsx";
+import { pedir, TelaDesligada } from "./conversa.js";
+import { lerPrint } from "./ocr.js";
+import { daReserva } from "./regras.js";
+import { ler, mudar, useLoja } from "./loja.js";
+
+let vez = 0;   // um segundo print colado no meio da leitura vale mais que o primeiro
+
+async function conferirTexto(texto, minhaVez) {
+  const r = await pedir("api/ler_reserva", { texto });
+  if (minhaVez !== vez) return;
+  mudar((e) => ({ form: daReserva(e.form, r), leitura: r, emissao: null, resposta: null }));
+}
+
+async function receber(arquivo, aoDesligar) {
+  if (!arquivo || !arquivo.type?.startsWith("image/") || ler().emissao?.enviando) return;
+  const minha = ++vez;
+  const antigo = ler().print?.url;
+  if (antigo) URL.revokeObjectURL(antigo);
+  const url = URL.createObjectURL(arquivo);
+  const meu = (parte) => { if (minha === vez) mudar((e) => ({ print: { ...e.print, ...parte } })); };
+  mudar({ aba: "emitir", leitura: null, print: { url, arquivo, lendo: true, etapa: "Preparando o leitor…", progresso: 0, texto: "", confianca: null, erro: "" } });
+  try {
+    const { texto, confianca } = await lerPrint(arquivo, meu);
+    meu({ texto, confianca });
+    if (minha === vez) await conferirTexto(texto, minha);
+    meu({ lendo: false });
+  } catch (e) {
+    if (e instanceof TelaDesligada) aoDesligar();
+    meu({ lendo: false, erro: "Não consegui ler o print" + (navigator.onLine ? ". Tente de novo ou preencha à mão." : ": sem internet (o leitor precisa dela na primeira vez).") });
+  }
+}
+
+export default function Print({ aoDesligar }) {
+  const { print, leitura } = useLoja();
+  const [sobre, setSobre] = useState(false);
+  const [ampliado, setAmpliado] = useState(false);
+  const [texto, setTexto] = useState(null);        // null = janela do texto fechada
+  const escolha = useRef(null);
+  const desligar = useRef(aoDesligar);
+  desligar.current = aoDesligar;
+
+  // vale para a tela toda: Ctrl+V em qualquer lugar e arquivo solto em qualquer canto (senão a janela abriria a imagem)
+  useEffect(() => {
+    const colar = (ev) => {
+      const item = [...(ev.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+      if (item) { ev.preventDefault(); receber(item.getAsFile(), desligar.current); }
+    };
+    const temArquivo = (ev) => ev.dataTransfer?.types?.includes("Files");
+    const arrasta = (ev) => { if (temArquivo(ev)) ev.preventDefault(); };
+    const solta = (ev) => { if (temArquivo(ev)) { ev.preventDefault(); setSobre(false); receber(ev.dataTransfer.files[0], desligar.current); } };
+    document.addEventListener("paste", colar);
+    window.addEventListener("dragover", arrasta);
+    window.addEventListener("drop", solta);
+    return () => { document.removeEventListener("paste", colar); window.removeEventListener("dragover", arrasta); window.removeEventListener("drop", solta); };
+  }, []);
+
+  const escolher = () => escolha.current?.click();
+  async function conferirCorrigido() {
+    const t = texto;
+    setTexto(null);
+    mudar((e) => ({ print: { ...e.print, texto: t, erro: "" } }));
+    try { await conferirTexto(t, ++vez); } catch (e) {
+      if (e instanceof TelaDesligada) aoDesligar();
+      else mudar((s) => ({ print: { ...s.print, erro: "Não consegui conferir o texto." } }));
+    }
+  }
+
+  return (
+    <section className={`entra nf-print${print ? " bloco vidro" : ""}${sobre ? " sobre" : ""}`} aria-label="Print da reserva"
+      onDragEnter={() => setSobre(true)} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setSobre(false); }}>
+      <input ref={escolha} type="file" accept="image/*" hidden onChange={(e) => { receber(e.target.files[0], aoDesligar); e.target.value = ""; }} />
+      {!print ? (
+        <button type="button" className="nf-solta" onClick={escolher}>
+          <Icone nome="colar" tamanho={30} />
+          <b>Cole o print da reserva <kbd>Ctrl</kbd> + <kbd>V</kbd></b>
+          <span>ou arraste o arquivo, ou clique para escolher. A imagem não sai deste computador.</span>
+        </button>
+      ) : (
+        <div className="nf-lido">
+          <button type="button" className="nf-miniatura" onClick={() => setAmpliado(true)} aria-label="Ampliar o print"><img src={print.url} alt="" /></button>
+          <div className="nf-lido-texto" role="status">
+            {print.lendo ? <b>{print.etapa}</b> : print.erro ? <b className="ruim">{print.erro}</b> : (
+              <b>Print lido{print.confianca != null && <span> · leitura {print.confianca >= 80 ? "boa" : "fraca, confira com atenção"} ({print.confianca}%)</span>}</b>
+            )}
+            {print.lendo
+              ? <span className="nf-barra" role="progressbar" aria-label="Leitura do print"><i style={{ width: `${Math.round(print.progresso * 100)}%` }} /></span>
+              : <span>{leitura ? "Os campos abaixo foram preenchidos. Confira com o print." : "Preencha os campos à mão."}</span>}
+          </div>
+          <div className="nf-lido-acoes">
+            <Botao pequeno onClick={() => setAmpliado(true)}>Ampliar</Botao>
+            <Botao pequeno desligado={print.lendo} onClick={() => setTexto(print.texto)}>Texto lido</Botao>
+            <Botao pequeno desligado={print.lendo} icone="atualizar" onClick={() => receber(print.arquivo, aoDesligar)}>Ler de novo</Botao>
+            <Botao pequeno icone="colar" onClick={escolher}>Outro print</Botao>
+          </div>
+        </div>
+      )}
+      {ampliado && print && (
+        <Janela titulo="Print da reserva" largura={1200} aoFechar={() => setAmpliado(false)}>
+          <img className="nf-ampliado" src={print.url} alt="Print da reserva colado" />
+        </Janela>
+      )}
+      {texto !== null && (
+        <Janela titulo="Texto lido no print" sub="Se o leitor errou alguma coisa, corrija aqui e confira de novo." largura={760} fecharFora={false}
+          aoFechar={() => setTexto(null)}
+          rodape={<><Botao tipo="fantasma" onClick={() => setTexto(null)}>Cancelar</Botao><Botao tipo="principal" icone="busca" onClick={conferirCorrigido}>Conferir o texto</Botao></>}>
+          <textarea className="campo nf-texto-lido" rows={18} spellCheck={false} aria-label="Texto lido pelo leitor" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        </Janela>
+      )}
+    </section>
+  );
+}

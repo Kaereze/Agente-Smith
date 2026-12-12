@@ -1,0 +1,32 @@
+// O que está na tela de emissão fica aqui, fora do componente: trocar de aba do Painel não apaga a reserva nem perde a
+// resposta de uma emissão em andamento. Só na memória (nada vai para o disco); "Sair do certificado" limpa.
+import { useSyncExternalStore } from "react";
+import { formVazio } from "./regras.js";
+
+const inicial = () => ({
+  aba: "emitir",
+  form: formVazio(),
+  leitura: null,       // resposta de /api/ler_reserva
+  print: null,         // { url, arquivo, lendo, etapa, progresso, confianca, texto, erro }
+  resposta: null,      // { chave, r }: conferência do que está em "chave"
+  emissao: null,       // { chave, enviando, r }
+  emitidas: [],        // referências emitidas desde que o Painel abriu
+  historico: null,
+  erroHistorico: "",
+});
+
+let estado = inicial();
+const ouvintes = new Set();
+export const ler = () => estado;
+export function mudar(parte) {
+  estado = { ...estado, ...(typeof parte === "function" ? parte(estado) : parte) };
+  ouvintes.forEach((f) => f());
+}
+const assinar = (f) => { ouvintes.add(f); return () => ouvintes.delete(f); };
+export const useLoja = () => useSyncExternalStore(assinar, ler);
+export function limpar(tudo = false) {
+  if (estado.print?.url) URL.revokeObjectURL(estado.print.url);
+  const { emitidas, historico, erroHistorico } = estado;
+  estado = tudo ? inicial() : { ...inicial(), emitidas, historico, erroHistorico };
+  ouvintes.forEach((f) => f());
+}

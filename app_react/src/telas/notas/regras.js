@@ -1,0 +1,298 @@
+// Regras da emissão de NFS-e na tela (13/12/2026). Funções puras, sem tela: o que vai para o projeto de NFS-e (nfse/tela.py),
+// o rascunho da descrição e a conferência dos dados. Vieram da tela HTML do projeto e têm de continuar iguais a ela e a
+// nfse/dps.py: é o que vira documento fiscal. Testes em testes/test_nfse_regras.py (rodados no Node).
+import { cpfValido, cnpjValido } from "../../dados/formulario.js";
+
+export const so = (t) => String(t || "").replace(/\D/g, "");
+export const virgula = (n) => Number(n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const brl = (n) => "R$ " + virgula(n);
+export const dataBR = (iso) => (iso ? String(iso).split("-").reverse().join("/") : "");
+
+// "1.234,56", "R$ 13,80", "143.05" -> número; vazio = 0; o que não é número = NaN.
+// Ponto seguido de 3 algarismos e sem vírgula ("1.234") é milhar, nunca centavos (a tela antiga lia 1,23).
+export function numero(t) {
+  const s = String(t || "").trim().replace(/\s|R\$/g, "");
+  if (!s) return 0;
+  const n = s.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, "").replace(",", ".") : s;
+  const v = Number(n);
+  return Number.isFinite(v) ? v : NaN;
+}
+
+export function formatarDoc(v) {
+  const d = so(v);
+  if (d.length === 11) return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+  if (d.length === 14) return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
+  return v;
+}
+
+export function seloDoDoc(v) {
+  const d = so(v);
+  if (!d) return null;
+  if (d.length === 11) return cpfValido(d) ? { ok: true, texto: "CPF confere" } : { ok: false, texto: "CPF com dígito errado" };
+  if (d.length === 14) return cnpjValido(d) ? { ok: true, texto: "CNPJ confere" } : { ok: false, texto: "CNPJ com dígito errado" };
+  return { ok: false, texto: "Faltam ou sobram números (CPF tem 11, CNPJ tem 14)" };
+}
+
+// Datas: a tela mostra "dd/mm/aaaa"; o projeto recebe "aaaa-mm-dd".
+export function mascaraData(t) {
+  const d = so(t).slice(0, 8);
+  return d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+}
+export function isoDe(txt) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(txt || ""));
+  if (!m) return "";
+  const [, d, mes, a] = m;
+  const data = new Date(Date.UTC(+a, +mes - 1, +d));
+  const existe = data.getUTCFullYear() === +a && data.getUTCMonth() === +mes - 1 && data.getUTCDate() === +d && +a >= 2000;
+  return existe ? `${a}-${mes}-${d}` : "";
+}
+export const dataIncompleta = (txt) => !!String(txt || "") && !isoDe(txt);
+
+export function noites(ci, co) {
+  if (!ci || !co) return null;
+  return Math.round((new Date(co + "T12:00") - new Date(ci + "T12:00")) / 864e5);
+}
+
+export const ITENS = [
+  { item: "diarias", campo: "valor_diaria", nome: "Diárias", rotulo: "" },
+  { item: "consumo", campo: "valor_consumo", nome: "Consumo", rotulo: "VALOR DO CONSUMO" },
+  { item: "estacionamento", campo: "valor_estacionamento", nome: "Estacionamento", rotulo: "VALOR DO ESTACIONAMENTO" },
+  { item: "despesas", campo: "valor_despesas", nome: "Despesas de hospedagem", rotulo: "VALOR DAS DESPESAS DE HOSPEDAGEM" },
+];
+const EXTRAS = ITENS.slice(1);
+
+export const ENDERECO = ["tomador_cep", "tomador_cmun", "tomador_logradouro", "tomador_numero", "tomador_complemento", "tomador_bairro"];
+
+export const formVazio = () => ({
+  referencia: "", tomador_nome: "", tomador_doc: "",
+  tomador_cep: "", tomador_cmun: "", tomador_logradouro: "", tomador_numero: "", tomador_complemento: "", tomador_bairro: "", municipio: "",
+  checkin: "", checkout: "",                 // como digitado: dd/mm/aaaa
+  diarias: "", apartamentos: "",
+  valor_diaria: "", valor_consumo: "", valor_estacionamento: "", valor_despesas: "", valor_total_diarias: "",
+  inc: { diarias: true, consumo: true, estacionamento: false, despesas: false },
+  manual: false, rascunho: "",
+});
+
+// Mesma regra de dps.total_das_diarias: diárias divididas com diferença de centavos usam o total da reserva.
+export function totalDiarias(diaria, n, aptos, totalReserva) {
+  const base = Math.round(diaria * n * aptos * 100) / 100;
+  const t = Number(totalReserva);
+  if (diaria > 0 && t > 0 && Math.abs(t - base) <= 0.01 * n * aptos + 1e-9) return t;
+  return base;
+}
+
+// Os números que a tela mostra, calculados como o projeto calcula.
+export function contas(f) {
+  const ci = isoDe(f.checkin), co = isoDe(f.checkout), pelasDatas = noites(ci, co);
+  const n = so(f.diarias) ? Number(so(f.diarias)) : Math.max(pelasDatas || 0, 0);
+  const aptos = Math.max(1, Number(so(f.apartamentos)) || 1);
+  const val = (campo) => (String(f[campo]).trim() === "" ? 0 : numero(f[campo]));
+  const diaria = f.inc.diarias ? val("valor_diaria") : 0;
+  const extras = EXTRAS.map(({ item, campo, rotulo }) => [f.inc[item] ? val(campo) : 0, rotulo, f.inc[item]]);
+  const valido = !Number.isNaN(diaria) && !extras.some(([v]) => Number.isNaN(v)) && !(diaria > 0 && !n);
+  const diarias = valido ? totalDiarias(diaria, n, aptos, f.valor_total_diarias) : 0;
+  const total = valido ? Math.round((diarias + extras.reduce((a, [v]) => a + v, 0)) * 100) / 100 : 0;
+  return { ci, co, pelasDatas, n, aptos, diaria, extras, valido, diarias, total };
+}
+
+// Mesmo formato de dps.linhas_hospedagem: uma linha por informação; a descrição da nota é a mesma coisa numa linha só.
+export function linhasDaNota({ ci, co, n, aptos, diaria, extras }) {
+  const linhas = [];
+  if (ci) linhas.push(`DATA DE CHECK-IN : ${dataBR(ci)}`);
+  if (co) linhas.push(`DATA DE CHECK-OUT : ${dataBR(co)}`);
+  if (n > 0) linhas.push(`QUANTIDADE DE DIÁRIAS : ${n}` + (aptos > 1 ? ` (${aptos} APT)` : "") + (diaria > 0 ? ` VALOR DA DIARIA: R$ ${virgula(diaria)}` : ""));
+  extras.forEach(([v, rotulo, marcado]) => { if (v > 0) linhas.push(`${rotulo}: R$ ${virgula(v)}`); else if (marcado) linhas.push(`${rotulo}:`); });
+  return linhas;
+}
+
+const limpas = (texto) => String(texto || "").split("\n").map((l) => l.trim()).filter(Boolean);
+export const descricaoDoRascunho = (texto) => limpas(texto).join(" ");
+
+// Rascunho escrito à mão: os valores e as caixinhas continuam mandando nas linhas dos itens; o resto do texto fica como está.
+// Devolve null quando não sobrou nada (volta a ser montado pelos campos).
+export function aplicarNoRascunho(rascunho, linhas, diaria, extras) {
+  const L = limpas(rascunho);
+  if (!L.length) return null;
+  const achar = (re) => L.findIndex((l) => re.test(l));
+  const qtd = achar(/^QUANTIDADE DE DI[ÁA]RIAS/i);
+  if (qtd >= 0) {
+    L[qtd] = L[qtd].replace(/\s*VALOR DA DIARIA\s*:.*$/i, "") + (diaria > 0 ? ` VALOR DA DIARIA: R$ ${virgula(diaria)}` : "");
+  } else {
+    const nova = linhas.find((l) => l.startsWith("QUANTIDADE DE DIÁRIAS"));
+    if (nova) { let p = 0; L.forEach((l, i) => { if (/^DATA DE CHECK/i.test(l)) p = i + 1; }); L.splice(p, 0, nova); }
+  }
+  extras.forEach(([v, rotulo, marcado], k) => {
+    const i = achar(new RegExp("^" + rotulo + "\\s*:", "i"));
+    const nova = `${rotulo}:` + (v > 0 ? ` R$ ${virgula(v)}` : "");
+    if (!marcado) { if (i >= 0) L.splice(i, 1); return; }
+    if (i >= 0) {                                                   // já existe: só troca se o valor do campo for outro
+      const m = L[i].match(/(\d[\d.,]*)/);
+      if ((m ? numero(m[1]) : 0) !== v) L[i] = nova;
+      return;
+    }
+    const depois = extras.slice(k + 1).map(([, r]) => achar(new RegExp("^" + r + "\\s*:", "i"))).filter((x) => x >= 0);
+    L.splice(depois.length ? Math.min(...depois) : L.length, 0, nova);
+  });
+  return L.join("\n");
+}
+
+// Depois de mudar um campo: com o rascunho à mão, acerta as linhas dos itens.
+export function aposMudarCampo(f) {
+  if (!f.manual) return f;
+  const c = contas(f);
+  if (!c.valido) return f;
+  const novo = aplicarNoRascunho(f.rascunho, linhasDaNota(c), c.diaria, c.extras);
+  return novo === null ? { ...f, manual: false, rascunho: "" } : { ...f, rascunho: novo };
+}
+
+// Todo valor do rascunho leva "R$": quem digita só o número depois de "VALOR ...:" ganha o "R$ " na hora, sem o cursor pular.
+export function garantirCifrao(texto, cursor) {
+  let delta = 0;
+  const novo = texto.replace(/(VALOR [A-ZÀ-Ú ]+?\s*:)[ \t]*(?=\d)/gi, (m, rotulo, off) => {
+    const subst = rotulo + " R$ ";
+    if (off + m.length <= cursor) delta += subst.length - m.length;
+    return subst;
+  });
+  return { texto: novo, cursor: cursor + delta };
+}
+
+// O que foi digitado no rascunho vira valor nos campos (o total acompanha). Linha apagada = item desmarcado.
+export function doRascunho(f, texto) {
+  const g = { ...f, inc: { ...f.inc }, rascunho: texto, manual: true };
+  EXTRAS.forEach(({ item, campo, rotulo }) => {
+    const m = texto.match(new RegExp(rotulo + "\\s*:\\s*(?:R\\$\\s*)?(\\d[\\d.,]*)?", "i"));
+    g.inc[item] = !!m;
+    if (m) g[campo] = m[1] || "";
+  });
+  return g;
+}
+
+export const textoDoRascunho = (f) => {
+  if (f.manual) return f.rascunho;
+  const c = contas(f);
+  return c.valido && (c.ci || c.co || c.n > 0 || c.total > 0) ? linhasDaNota(c).join("\n") : "";   // nada preenchido: vazio
+};
+
+const dinheiroParaEnvio = (t) => {
+  const v = numero(t);
+  return String(t).trim() === "" ? "" : Number.isNaN(v) ? t : v.toFixed(2);
+};
+
+// Exatamente os campos que nfse/tela.py lê (CAMPOS_FORMULARIO) + a referência, que dá nome ao arquivo.
+export function corpoDaNota(f) {
+  const corpo = {
+    tomador_doc: f.tomador_doc, tomador_nome: f.tomador_nome,
+    ...Object.fromEntries(ENDERECO.map((c) => [c, f[c]])),
+    checkin: isoDe(f.checkin), checkout: isoDe(f.checkout),
+    diarias: so(f.diarias) || "auto", apartamentos: so(f.apartamentos),
+    valor_total_diarias: f.inc.diarias ? f.valor_total_diarias : "",
+    descricao_manual: f.manual ? descricaoDoRascunho(f.rascunho) : "",
+  };
+  ITENS.forEach(({ item, campo }) => { corpo[campo] = f.inc[item] ? dinheiroParaEnvio(f[campo]) : ""; });
+  if (!so(corpo.tomador_cep)) ENDERECO.forEach((c) => { corpo[c] = ""; });
+  corpo.referencia = f.referencia;
+  return corpo;
+}
+
+export const temAlgo = (f) => !!(f.tomador_doc || f.tomador_nome || f.checkin || f.checkout || (f.manual && f.rascunho.trim())
+  || ITENS.some(({ item, campo }) => f.inc[item] && String(f[campo]).trim() && numero(f[campo]) !== 0));
+
+// A resposta de /api/ler_reserva nos campos (mesmo preenchimento da tela do projeto).
+export function daReserva(anterior, r) {
+  const cpf = so(r.cpf);
+  const mesmoHospede = cpf && cpf === so(anterior.tomador_doc);
+  const f = {
+    ...formVazio(),
+    ...(mesmoHospede ? Object.fromEntries([...ENDERECO, "municipio"].map((c) => [c, anterior[c]])) : {}),   // endereço é da pessoa
+    referencia: r.referencia || "", tomador_nome: String(r.nome || "").trim().toUpperCase(), tomador_doc: formatarDoc(r.cpf || ""),
+    checkin: dataBR(r.checkin || ""), checkout: dataBR(r.checkout || ""), diarias: so(r.diarias || ""), apartamentos: String(r.apartamentos || 1),
+    valor_diaria: r.valor_diaria ? virgula(r.valor_diaria) : "", valor_consumo: virgula(r.valor_consumo || 0),
+    valor_estacionamento: virgula(r.valor_estacionamento || 0), valor_despesas: virgula(r.valor_despesas || 0),
+    valor_total_diarias: r.valor_total_diarias || "",
+    inc: { diarias: !!r.valor_diaria, consumo: Number(r.valor_consumo) > 0, estacionamento: Number(r.valor_estacionamento) > 0, despesas: Number(r.valor_despesas) > 0 },
+  };
+  return f;
+}
+
+// ---------------------------------------------------------------- conferência dos dados
+const centavos = (v) => Math.round(Number(v) * 100);
+const quando = (iso) => (iso ? `${dataBR(iso.slice(0, 10))}` : "");
+export const valorDaNota = (n) => Number(String(n.valor || "").replace(/\./g, "").replace(",", "."));
+
+// Notas já emitidas que se parecem com a que está na tela. Sem documento não há como comparar.
+export function parecidas(f, total, historico) {
+  const doc = so(f.tomador_doc);
+  if (!doc) return [];
+  const checkin = f.checkin && isoDe(f.checkin) ? `DATA DE CHECK-IN : ${f.checkin}` : "";
+  const achados = [];
+  for (const n of historico || []) {
+    if (n.situacao === "cancelada" || so(n.documento) !== doc) continue;
+    if (n.situacao === "consultar") achados.push({ nota: n, por: "consultar" });
+    else if (total > 0 && centavos(valorDaNota(n)) === centavos(total)) achados.push({ nota: n, por: "valor" });
+    else if (checkin && (n.descricao || "").includes(checkin)) achados.push({ nota: n, por: "checkin" });
+  }
+  return achados;
+}
+
+// Lista do que a pessoa olha antes de emitir. tom: erro (o projeto não deixa emitir) · grave · aviso · ok.
+export function conferencia({ form: f, leitura, historico, resposta, hoje }) {
+  const c = contas(f), itens = [];
+  const por = (tom, texto) => itens.push({ tom, texto });
+
+  if (resposta) {
+    [...(resposta.problemas || []), ...(resposta.erros_xsd || []).map((e) => "Esquema oficial: " + e), ...(resposta.erro ? [resposta.erro] : [])]
+      .forEach((t) => por("erro", t));
+  }
+  if (dataIncompleta(f.checkin)) por("erro", "A data de check-in está incompleta ou não existe.");
+  if (dataIncompleta(f.checkout)) por("erro", "A data de check-out está incompleta ou não existe.");
+
+  for (const { nota, por: motivo } of parecidas(f, c.total, historico)) {
+    const qual = `DPS ${nota.n_dps}, de ${quando(nota.emitida_em)}`;
+    if (motivo === "consultar") por("grave", `Há um envio sem resposta do governo para este documento (${qual}). Consulte antes de emitir de novo.`);
+    else if (motivo === "valor") por("grave", `Já existe nota para este documento com o mesmo valor (${qual}).`);
+    else por("grave", `Já existe nota para este documento com o mesmo check-in (${qual}).`);
+  }
+
+  const lida = leitura && leitura.referencia === f.referencia ? leitura : null;
+  if (lida?.alerta_pagamento) por("grave", "Pagamento: " + lida.alerta_pagamento);
+
+  if (c.ci && c.co && c.co <= c.ci) por("aviso", "O check-out não é depois do check-in.");
+  if (c.co && hoje && c.co > hoje) por("aviso", `A estadia ainda não terminou: check-out em ${dataBR(c.co)}.`);
+  if (so(f.diarias) && c.pelasDatas > 0 && Number(so(f.diarias)) !== c.pelasDatas) {
+    por("aviso", `Você informou ${so(f.diarias)} diária(s), mas as datas dão ${c.pelasDatas} noite(s).`);
+  }
+  if (f.inc.diarias && !String(f.valor_diaria).trim() && (c.ci || so(f.diarias))) por("aviso", "Diárias marcadas, mas sem o valor da diária.");
+  if (temAlgo(f) && !so(f.tomador_doc) && !f.tomador_nome.trim()) por("aviso", "A nota vai sair sem identificar o hóspede (sem CPF/CNPJ).");
+
+  if (lida) {
+    const mudou = [];
+    if (lida.cpf && so(f.tomador_doc) !== so(lida.cpf)) mudou.push("CPF");
+    if (lida.checkin && c.ci !== lida.checkin) mudou.push("check-in");
+    if (lida.checkout && c.co !== lida.checkout) mudou.push("check-out");
+    if (lida.valor_diaria && centavos(numero(f.valor_diaria)) !== centavos(lida.valor_diaria)) mudou.push("valor da diária");
+    if (mudou.length) por("aviso", `Diferente do que foi lido no print: ${mudou.join(", ")}.`);
+    const daReservaTotal = Number(lida.valor_total);
+    if (c.valido && daReservaTotal > 0 && c.total > 0) {
+      const parte = ITENS.some(({ item, campo }) => !f.inc[item] && (campo === "valor_diaria" ? Number(lida.valor_diaria) : Number(lida[campo])) > 0);
+      if (centavos(c.total) === centavos(daReservaTotal)) por("ok", `O total bate com a reserva lida: ${brl(c.total)}.`);
+      else if (parte) por("aviso", `A nota leva só uma parte da reserva: ${brl(c.total)} de ${brl(daReservaTotal)}.`);
+      else por("aviso", `O total da nota (${brl(c.total)}) é diferente do total lido na reserva (${brl(daReservaTotal)}).`);
+    }
+  }
+
+  if (f.manual) {
+    const escrita = /DATA DE CHECK-IN\s*:\s*(\d{2}\/\d{2}\/\d{4})/i.exec(f.rascunho);
+    if (escrita && c.ci && isoDe(escrita[1]) !== c.ci) por("aviso", `A descrição diz check-in ${escrita[1]}, e o campo diz ${f.checkin}.`);
+    else por("aviso", "A descrição foi escrita à mão: datas e diárias ficam como você escreveu.");
+  }
+
+  (resposta?.avisos || []).forEach((t) => por("aviso", t));
+  if (lida) {
+    (lida.avisos || []).filter((t) => t !== lida.alerta_pagamento).forEach((t) => por("aviso", "Na leitura: " + t + "."));
+    (lida.conferido || []).forEach((t) => por("ok", t));
+  }
+
+  const ordem = { erro: 0, grave: 1, aviso: 2, ok: 3 };
+  const frase = (t) => t.charAt(0).toUpperCase() + t.slice(1).replace(/\.\.$/, ".");
+  return itens.map((x) => ({ ...x, texto: frase(x.texto) })).sort((a, b) => ordem[a.tom] - ordem[b.tom]);
+}

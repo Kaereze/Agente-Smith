@@ -32,11 +32,13 @@ import threading
 PORTA_PADRAO = 8780
 LIMITE_CORPO = 2 * 1024 * 1024          # o que a tela de emissão manda é pequeno (texto de reserva e formulário)
 TEMPO_LOCAL = 150                         # emitir leva até ~90 s no governo; a ponte espera mais que isso
-CAMINHOS = tuple(re.compile(p) for p in (r"/", r"/index\.html", r"/api/(?:base|conferir|ler_reserva|preparar|emitir)",
+CAMINHOS = tuple(re.compile(p) for p in (r"/", r"/index\.html", r"/api/(?:base|conferir|ler_reserva|preparar|emitir|historico)",
                                          r"/nota/[0-9A-Za-z]{50}\.pdf"))
 METODOS = ("GET", "POST")
 CABECALHOS_QUE_VAO = ("content-type", "x-tela-token")
 NOME_DO_COOKIE = "painel_nfse"
+PASTA_NOTAS = "saida_nfse_real"                # onde o projeto de NFS-e guarda as notas reais
+_CHAVE_DE_NOTA = re.compile(r"[0-9A-Za-z]{50}")
 
 
 def configuracao(cfg):
@@ -203,6 +205,24 @@ def desligar():
             p.wait(timeout=5)
         except (OSError, subprocess.TimeoutExpired):
             pass
+
+
+def abrir_pdf(cfg, chave, abrir=None):
+    """Abre o PDF de uma nota no programa de PDF deste PC (a janela do Painel não abre outra janela). Só quando o projeto de
+    NFS-e é deste PC; o nome do arquivo sai da chave conferida, nunca de um caminho vindo da tela. -> (ok, motivo)."""
+    if not _CHAVE_DE_NOTA.fullmatch(str(chave or "")):
+        return False, "Chave de nota inválida."
+    c = configuracao(cfg)
+    if not (c and hospeda_aqui(cfg) and c.get("pasta")):
+        return False, "O PDF está no PC que emite."
+    arquivo = os.path.join(c["pasta"], PASTA_NOTAS, f"NFSe_{chave}.pdf")
+    if not os.path.isfile(arquivo):
+        return False, "PDF não encontrado."
+    try:
+        (abrir or os.startfile)(arquivo)
+    except OSError:
+        return False, "Não consegui abrir o PDF."
+    return True, ""
 
 
 def montar_pedido(metodo, caminho, corpo, cabecalhos, quem, pc):

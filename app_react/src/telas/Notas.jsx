@@ -1,16 +1,46 @@
-// Notas fiscais: emissão de NFS-e (12/12/2026). Só o administrador (João), no PC dele, vê a tela de emissão do projeto NFS-e Automática
-// dentro desta página. Ela roda no Servidor RA; o Painel a entrega em /nfse/ (neste PC direto, no PC do João pela rede dos PCs).
+// Notas fiscais: emissão de NFS-e. Só o administrador (João), no PC dele. A tela é do Painel (telas/notas/); quem monta, assina e
+// envia a nota é o projeto NFS-e Automática, que roda no PC que o hospeda e é alcançado por /nfse/ (direto ou pela rede dos PCs).
 // Quem não é o administrador continua vendo a página como antes. As solicitações dos hóspedes continuam na Caixa de entrada.
 // Desligada no PC que a hospeda: o João digita a senha do certificado aqui e o Painel a liga sem janela preta (ADR-17).
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import Botao from "../componentes/Botao.jsx";
-import { CabecalhoTela, Bolinha } from "../componentes/Bloco.jsx";
+import Etiqueta from "../componentes/Etiqueta.jsx";
+import { CabecalhoTela, Bolinha, AbasPilula } from "../componentes/Bloco.jsx";
+import Emitir from "./notas/Emitir.jsx";
+import Historico from "./notas/Historico.jsx";
+import { usarCodigo } from "./notas/conversa.js";
+import { carregarHistorico } from "./notas/acoes.js";
+import { limpar, mudar, useLoja } from "./notas/loja.js";
+import { formatarDoc } from "./notas/regras.js";
+import "./notas/Notas.css";
 
-const ENDERECO = "/nfse/";
+let baseGuardada = null;   // voltar para esta aba não pisca "procurando…"
+const percentual = (v) => (v === null || v === undefined || v === "" ? "-" : String(v).replace(".", ","));
+
+function Ligada({ base, podeLigar, sair, aoDesligar }) {
+  const { aba, historico, emissao } = useLoja();
+  const real = base.perfil === "producao";
+  useEffect(() => { if (base.emissao) carregarHistorico(); }, [base.emissao, base.token]);
+  return (
+    <main className="principal vidro nf">
+      <div className="nf-tela">
+      <CabecalhoTela icone="nota" titulo="Notas fiscais"
+        explica={`NFS-e · CNPJ ${formatarDoc(base.prestador_cnpj)} · ${base.municipio} · série ${base.serie} · tributos aprox. ${(base.p_tot_trib || []).map(percentual).join(" / ")}%`}>
+        <Etiqueta tipo={real ? "vermelho" : "azul"} icone="alerta">{real ? "Nota real: tem valor fiscal" : "Modo de teste: não vale como nota"}</Etiqueta>
+        <AbasPilula rotulo="Emitir ou ver o histórico" valor={aba} aoEscolher={(v) => mudar({ aba: v })}
+          opcoes={[["emitir", "Emitir"], ["historico", historico ? `Histórico (${historico.length})` : "Histórico"]]} />
+        {podeLigar && <Botao pequeno icone="cadeado" desligado={!!emissao?.enviando} onClick={sair}>Sair do certificado</Botao>}
+      </CabecalhoTela>
+      {aba === "historico" ? <Historico /> : <Emitir base={base} aoDesligar={aoDesligar} />}
+      </div>
+    </main>
+  );
+}
 
 export default function Notas({ irPara, admin }) {
-  const [situacao, setSituacao] = useState(admin ? "verificando" : "sem_acesso");   // verificando · ligada · desligada · sem_acesso
+  const [situacao, setSituacao] = useState(admin ? (baseGuardada ? "ligada" : "verificando") : "sem_acesso");   // verificando · ligada · desligada · sem_acesso
+  const [base, setBase] = useState(baseGuardada);
   const [motivo, setMotivo] = useState("");
   const [tentativa, setTentativa] = useState(0);
   const [podeLigar, setPodeLigar] = useState(false);   // a tela é deste PC: mostra o campo de senha
@@ -22,17 +52,24 @@ export default function Notas({ irPara, admin }) {
     if (!admin) { setSituacao("sem_acesso"); return undefined; }
     let vivo = true;
     (async () => {
-      setSituacao("verificando");
+      if (!baseGuardada) setSituacao("verificando");
       try {
         const sessao = await api("/api/nfse/sessao", {});            // só o administrador no PC dele ganha o cookie do quadro
         if (!sessao?.ok) { if (vivo) setSituacao("sem_acesso"); return; }
         if (vivo) setPodeLigar(Boolean(sessao.entrar));
-        const r = await fetch(ENDERECO + "api/base", { cache: "no-store", credentials: "same-origin" });
+        const r = await fetch("/nfse/api/base", { cache: "no-store", credentials: "same-origin" });
+        let j = null;
+        try { j = await r.json(); } catch { /* resposta sem JSON */ }
         if (!vivo) return;
-        if (r.ok) { setSituacao("ligada"); return; }
-        let texto = "";
-        try { texto = (await r.json()).erro || ""; } catch { /* resposta sem JSON */ }
-        setMotivo(texto);
+        if (r.ok && j && !j.erro) {
+          usarCodigo(j.token);
+          baseGuardada = j;
+          setBase(j);
+          setSituacao("ligada");
+          return;
+        }
+        baseGuardada = null;
+        setMotivo(j?.erro || "");
         setSituacao("desligada");
       } catch {
         if (vivo) { setMotivo(""); setSituacao("desligada"); }
@@ -60,23 +97,15 @@ export default function Notas({ irPara, admin }) {
 
   async function sair() {
     await api("/api/nfse/sair", {});
+    baseGuardada = null;
+    usarCodigo("");
+    limpar(true);                                      // os dados da reserva e o histórico saem da memória
+    setSituacao("verificando");
     setTentativa((n) => n + 1);
   }
+  const perdeu = () => { baseGuardada = null; setSituacao("verificando"); setTentativa((n) => n + 1); };
 
-  if (situacao === "ligada") {
-    return (
-      <main className="principal vidro">
-        <CabecalhoTela icone="nota" titulo="Notas fiscais" explica="Emissão de NFS-e: cole o print da reserva, confira e emita">
-          <Botao pequeno onClick={() => window.open(ENDERECO, "_blank", "noopener")}>Abrir em outra janela</Botao>
-          {podeLigar && <Botao pequeno icone="cadeado" onClick={sair}>Sair do certificado</Botao>}
-        </CabecalhoTela>
-        <section className="bloco vidro entra" style={{ padding: 0, overflow: "hidden" }}>
-          <iframe title="Emissão de NFS-e" src={ENDERECO}
-            style={{ width: "100%", height: "calc(100vh - 190px)", minHeight: 560, border: 0, display: "block", background: "transparent" }} />
-        </section>
-      </main>
-    );
-  }
+  if (situacao === "ligada" && base) return <Ligada base={base} podeLigar={podeLigar} sair={sair} aoDesligar={perdeu} />;
 
   if (situacao === "sem_acesso") {
     return (

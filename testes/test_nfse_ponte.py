@@ -360,3 +360,50 @@ def test_as_rotas_de_ligar_exigem_a_senha_da_sessao_e_o_joao_no_pc_dele(monkeypa
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+# ---------------------------------------------------------------- tela nativa: histórico pela ponte e PDF no programa do PC (13/12/2026)
+
+def test_o_historico_passa_pela_ponte_com_o_codigo_da_pagina(tela):
+    assert nfse_ponte.caminho_ok("GET", "/api/historico")
+    nfse_ponte.encaminhar_local(tela, "GET", "/api/historico", b"", {"X-Tela-Token": "abc", "Cookie": "x"})
+    _, caminho, cab, _ = TelaFalsa.recebidos[-1]
+    cab = {k.lower(): v for k, v in cab.items()}
+    assert caminho == "/api/historico" and cab["x-tela-token"] == "abc" and "cookie" not in cab
+
+
+def test_abre_o_pdf_da_nota_so_pela_chave_e_so_neste_pc(tmp_path):
+    abertos = []
+    cfg = _cfg()
+    cfg["nfse"]["pasta"] = str(tmp_path)
+    pasta = tmp_path / nfse_ponte.PASTA_NOTAS
+    pasta.mkdir()
+    (pasta / f"NFSe_{CHAVE}.pdf").write_bytes(b"%PDF")
+    assert nfse_ponte.abrir_pdf(cfg, CHAVE, abertos.append) == (True, "") and abertos == [str(pasta / f"NFSe_{CHAVE}.pdf")]
+    for ruim in ("", "1" * 49, "..\\..\\x", "../" + "1" * 47, f"{CHAVE}.pdf", None):
+        assert nfse_ponte.abrir_pdf(cfg, ruim, abertos.append)[0] is False, ruim
+    assert nfse_ponte.abrir_pdf(cfg, "2" * 50, abertos.append) == (False, "PDF não encontrado.")
+    outro = _cfg(servidor="OUTRO-PC")
+    outro["nfse"]["pasta"] = str(tmp_path)
+    assert nfse_ponte.abrir_pdf(outro, CHAVE, abertos.append)[0] is False and len(abertos) == 1
+
+
+def test_rota_de_abrir_o_pdf_exige_a_sessao_e_o_joao_no_pc_dele(monkeypatch, tela):
+    pedidos = []
+    monkeypatch.setattr(app_servidor.nfse_ponte, "abrir_pdf", lambda _cfg, chave: pedidos.append(chave) or (True, ""))
+    cab = {"X-Token": "token-de-teste", "Content-Type": "application/json"}
+    corpo = json.dumps({"chave": CHAVE}).encode()
+    srv, porta = _painel(monkeypatch, tela)
+    try:
+        status, resposta, _ = _pedir(porta, "POST", "/api/nfse/abrir_pdf", corpo, cab)
+        assert status == 200 and json.loads(resposta)["ok"] is True and pedidos == [CHAVE]
+        assert _pedir(porta, "POST", "/api/nfse/abrir_pdf", None, {"X-Token": "outro"})[0] == 403
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    srv, porta = _painel(monkeypatch, tela, nome="Clara")
+    try:
+        assert _pedir(porta, "POST", "/api/nfse/abrir_pdf", corpo, cab)[0] == 403 and pedidos == [CHAVE]
+    finally:
+        srv.shutdown()
+        srv.server_close()

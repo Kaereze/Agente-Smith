@@ -39,6 +39,7 @@ const DESENHOS = {
   baixar: <><path d="M12 4v11M7 10l5 5 5-5" /><path d="M5 20h14" /></>,
   hotel: <><path d="M4 21V5l8-2v18M12 8h8v13M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2M2 21h20" /></>,
   desligar: <><path d="M12 3v8" /><path d="M6.3 6.3a8 8 0 1 0 11.4 0" /></>,
+  colar: <><rect x="8" y="3" width="8" height="4" rx="1.5" /><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2" /><path d="M9 13l2 2 4-4" /></>,
   ordem: <><path d="M7 4v16M3.5 16.5L7 20l3.5-3.5" /><path d="M14 6h7M14 11h5M14 16h3" /></>,
 };
 

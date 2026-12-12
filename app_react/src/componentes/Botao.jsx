@@ -4,10 +4,10 @@
 import Icone from "./Icone.jsx";
 import "./Botao.css";
 
-export default function Botao({ children, tipo = "vidro", icone, titulo, desligado, onClick, pequeno }) {
+export default function Botao({ children, tipo = "vidro", icone, titulo, desligado, onClick, pequeno, foco }) {
   return (
     <button type="button" className={`botao botao-${tipo}${pequeno ? " botao-pequeno" : ""}`} title={titulo} aria-label={children ? undefined : titulo}
-      disabled={desligado} onClick={onClick}>
+      disabled={desligado} onClick={onClick} data-foco={foco ? "" : undefined}>
       {icone && <Icone nome={icone} tamanho={pequeno ? 15 : 16} />}
       {children}
     </button>

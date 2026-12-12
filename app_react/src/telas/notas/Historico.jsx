@@ -1,0 +1,96 @@
+// Histórico: as notas reais emitidas por este projeto neste PC (saida_nfse_real/notas_emitidas.csv). Só leitura.
+import { useEffect, useState } from "react";
+import Botao from "../../componentes/Botao.jsx";
+import Etiqueta from "../../componentes/Etiqueta.jsx";
+import Icone from "../../componentes/Icone.jsx";
+import Janela from "../../componentes/Janela.jsx";
+import Tabela from "../../componentes/Tabela.jsx";
+import { Bolinha, ComoLer } from "../../componentes/Bloco.jsx";
+import { useAvisos } from "../../componentes/Avisos.jsx";
+import { semAcento } from "../../dados/formulario.js";
+import { abrirPdf, carregarHistorico, copiar } from "./acoes.js";
+import { useLoja } from "./loja.js";
+import { brl, dataBR, formatarDoc, so, valorDaNota } from "./regras.js";
+
+const SITUACAO = { emitida: ["verde", "Emitida"], cancelada: ["vermelho", "Cancelada"], consultar: ["ambar", "Sem resposta: consultar"] };
+const quando = (iso) => (iso ? `${dataBR(iso.slice(0, 10))} ${iso.slice(11, 16)}` : "—");
+const Situacao = ({ n }) => <Etiqueta tipo={SITUACAO[n.situacao]?.[0] || "cinza"}>{SITUACAO[n.situacao]?.[1] || n.situacao}</Etiqueta>;
+
+export default function Historico() {
+  const { historico, erroHistorico } = useLoja();
+  const { recado } = useAvisos();
+  const [busca, setBusca] = useState("");
+  const [detalhe, setDetalhe] = useState(null);
+  useEffect(() => { carregarHistorico(); }, []);
+
+  const notas = historico || [];
+  const mes = new Date().toLocaleDateString("sv-SE").slice(0, 7);
+  const doMes = notas.filter((n) => n.situacao === "emitida" && (n.emitida_em || "").startsWith(mes));
+  const procurado = semAcento(busca), numeros = so(busca);
+  const achadas = !procurado ? notas : notas.filter((n) =>
+    semAcento(`${n.tomador} ${n.valor} ${n.n_nfse || ""} ${n.n_dps} ${n.descricao || ""}`).includes(procurado)
+    || (numeros.length >= 3 && `${so(n.documento)} ${n.chave}`.includes(numeros)));
+
+  const colunas = [
+    { chave: "quando", titulo: "Emitida em", render: (n) => <span className="nf-nunca-quebra">{quando(n.emitida_em)}</span> },
+    { chave: "numero", titulo: "Número", render: (n) => <span className="nf-nunca-quebra">{n.n_nfse ? `NFS-e ${n.n_nfse}` : `DPS ${n.n_dps}`}</span> },
+    { chave: "tomador", titulo: "Hóspede", render: (n) => <>{n.tomador || "Não identificado"}{n.documento && <small className="nf-sub">{formatarDoc(n.documento)}</small>}</> },
+    { chave: "valor", titulo: "Valor", direita: true, render: (n) => <span className="nf-nunca-quebra">{brl(valorDaNota(n))}</span> },
+    { chave: "situacao", titulo: "Situação", render: (n) => <Situacao n={n} /> },
+    { chave: "acoes", titulo: "", direita: true, render: (n) => (
+      <span className="nf-botoes fim">
+        {n.pdf && <Botao pequeno icone="nota" onClick={() => abrirPdf(n.nota.chave, recado)}>PDF</Botao>}
+        <Botao pequeno tipo="fantasma" onClick={() => setDetalhe(n.nota)}>Detalhes</Botao>
+      </span>
+    ) },
+  ];
+
+  if (historico === null) {
+    return (
+      <section className="bloco vidro nf-vazio">
+        <p className="resposta" role="status">{erroHistorico || "Lendo o histórico…"}</p>
+        {erroHistorico && <Botao icone="atualizar" onClick={carregarHistorico}>Tentar de novo</Botao>}
+      </section>
+    );
+  }
+
+  return (
+    <section className="bloco vidro entra nf-historico">
+      <div className="nf-historico-topo">
+        <p className="resposta">
+          {doMes.length === 0 ? "Nenhuma nota emitida neste mês." : <>Neste mês: <b>{doMes.length} {doMes.length === 1 ? "nota" : "notas"}</b>, <b>{brl(doMes.reduce((a, n) => a + valorDaNota(n), 0))}</b>.</>}
+        </p>
+        <label className="nf-busca">
+          <Icone nome="busca" tamanho={15} />
+          <span className="so-leitor">Procurar nota</span>
+          <input type="search" value={busca} placeholder="Nome, CPF, valor ou número" onChange={(e) => setBusca(e.target.value)} />
+        </label>
+      </div>
+      {erroHistorico && <p className="nf-situacao ruim" role="alert">{erroHistorico}</p>}
+      {notas.length === 0 ? (
+        <div className="nf-vazio">
+          <Bolinha icone="nota" tamanho={56} />
+          <p className="resposta">As notas aparecem aqui assim que você emitir a primeira por este Painel.</p>
+        </div>
+      ) : <Tabela rotulo="Notas emitidas" colunas={colunas} linhas={achadas.map((n, i) => ({ ...n, nota: n, chave: n.chave || n.id_dps || i }))} vazio="Nenhuma nota com essa busca." />}
+      <ComoLer>Notas reais emitidas por este projeto neste PC. O que foi feito direto no portal do governo (emitir ou cancelar) não aparece aqui.</ComoLer>
+
+      {detalhe && (
+        <Janela titulo={detalhe.n_nfse ? `NFS-e nº ${detalhe.n_nfse}` : `DPS nº ${detalhe.n_dps}`} sub={`Emitida em ${quando(detalhe.emitida_em)}`} largura={620} aoFechar={() => setDetalhe(null)}
+          rodape={<>
+            <Botao icone="copiar" onClick={() => copiar(detalhe.chave || detalhe.id_dps, detalhe.chave ? "Chave copiada" : "Id da DPS copiado", recado)}>{detalhe.chave ? "Copiar chave" : "Copiar Id da DPS"}</Botao>
+            {detalhe.pdf && <Botao tipo="principal" icone="nota" onClick={() => abrirPdf(detalhe.chave, recado)}>Abrir o PDF</Botao>}
+          </>}>
+          <Situacao n={detalhe} />
+          {detalhe.situacao === "consultar" && <p className="nf-aviso real">O governo não respondeu quando esta nota foi enviada. Consulte antes de emitir outra para o mesmo hóspede.</p>}
+          <dl className="nf-resumo">
+            <div><dt>Valor</dt><dd className="valor">{brl(valorDaNota(detalhe))}</dd></div>
+            <div><dt>Hóspede</dt><dd>{detalhe.tomador || "Não identificado"}{detalhe.documento ? ` (${formatarDoc(detalhe.documento)})` : ""}</dd></div>
+            <div><dt>Descrição</dt><dd>{detalhe.descricao || "—"}</dd></div>
+            <div><dt>{detalhe.chave ? "Chave de acesso" : "Id da DPS"}</dt><dd><code>{detalhe.chave || detalhe.id_dps}</code></dd></div>
+          </dl>
+        </Janela>
+      )}
+    </section>
+  );
+}
