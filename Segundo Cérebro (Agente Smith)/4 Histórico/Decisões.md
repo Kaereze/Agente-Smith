@@ -77,5 +77,6 @@ A partir de 27/10/2026 as decisões grandes ganham uma nota cada, na pasta `Deci
 - [[ADR-13 Design do Painel justificado pelas Leis da UX e por Nielsen]]
 - [[ADR-14 Gerência com Mail Analytics: só ler a planilha e enviar pelo caminho que já existe]]
 - [[ADR-15 Tela de emissão de NFS-e na página Notas fiscais, só para o João]]
+- [[ADR-17 Tela de emissão ligada pelo Painel, com a senha na aba]]
 
 Incidentes (o que deu errado e o que mudou): [[Incidentes]].

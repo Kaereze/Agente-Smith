@@ -2,8 +2,8 @@
 import http.client
 import json
 import socket
+import sys
 import threading
-import types
 import urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -262,6 +262,101 @@ def test_quem_nao_e_o_joao_no_pc_dele_nem_o_modo_casa_vê_a_tela_ou_ganha_cookie
         assert "painel_nfse" not in _cookie(porta)[1] and _pedir(porta, "GET", "/nfse/")[0] == 404          # sem cookie nem tela
         assert _pedir(porta, "POST", "/nfse/api/emitir", None)[0] == 404
         assert TelaFalsa.recebidos == []
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+# ---------------------------------------------------------------- ligar a tela sem janela, com a senha digitada na aba (ADR-17)
+
+TELA_DE_MENTIRA = '''
+import json, sys, threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+porta = int(sys.argv[sys.argv.index("--porta") + 1])
+senha, chave = sys.stdin.buffer.readline().strip(), sys.stdin.buffer.readline().strip().decode()
+if senha != b"senha-certa":
+    print(json.dumps({"ok": False, "erro": "senha errada"}), flush=True)
+    sys.exit(1)
+class T(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+    def do_GET(self):
+        self.send_response(200 if self.headers.get("X-Painel-Chave") == chave else 403)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+servidor = ThreadingHTTPServer(("127.0.0.1", porta), T)
+print(json.dumps({"ok": True}), flush=True)
+threading.Thread(target=lambda: (sys.stdin.buffer.read(), servidor.shutdown()), daemon=True).start()
+servidor.serve_forever()
+'''
+
+
+def _porta_livre():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    porta = s.getsockname()[1]
+    s.close()
+    return porta
+
+
+def _cfg_para_ligar(tmp_path, porta):
+    (tmp_path / "nfse").mkdir()
+    (tmp_path / "nfse" / "__init__.py").write_text("", encoding="utf-8")
+    (tmp_path / "nfse" / "tela.py").write_text(TELA_DE_MENTIRA, encoding="utf-8")
+    cfg = _cfg(porta=porta, servidor=socket.gethostname().upper())
+    cfg["nfse"].update(pasta=str(tmp_path), pfx="hotel.pfx", python=sys.executable)
+    return cfg
+
+
+def test_a_senha_da_aba_liga_a_tela_e_sair_desliga(tmp_path):
+    porta = _porta_livre()
+    cfg = _cfg_para_ligar(tmp_path, porta)
+    assert nfse_ponte.pode_ligar_aqui(cfg)
+    try:
+        assert nfse_ponte.ligar(cfg, "senha-errada") == (False, "senha errada") and not nfse_ponte.chave_da_tela()
+        assert nfse_ponte.ligar(cfg, "") == (False, "Digite a senha do certificado.")
+        assert nfse_ponte.ligar(cfg, "senha-certa") == (True, "")
+        assert nfse_ponte.encaminhar_local(porta, "GET", "/", b"", {})["status"] == 200      # o Painel manda a chave
+        c = http.client.HTTPConnection("127.0.0.1", porta, timeout=10)                       # outro programa do PC, sem ela
+        c.request("GET", "/")
+        assert c.getresponse().status == 403
+    finally:
+        processo = nfse_ponte._processo
+        nfse_ponte.desligar()
+    assert processo.poll() is not None and not nfse_ponte.chave_da_tela()
+
+
+def test_janela_preta_ja_aberta_na_porta_pede_para_fechar(tmp_path):
+    ocupada = socket.socket()
+    ocupada.bind(("127.0.0.1", 0))
+    ocupada.listen()
+    try:
+        ok, motivo = nfse_ponte.ligar(_cfg_para_ligar(tmp_path, ocupada.getsockname()[1]), "senha-certa")
+        assert not ok and "janela preta" in motivo
+    finally:
+        ocupada.close()
+
+
+def test_sem_pasta_e_certificado_configurados_a_aba_nao_pede_senha():
+    assert not nfse_ponte.pode_ligar_aqui(_cfg(servidor=socket.gethostname().upper()))
+    assert nfse_ponte.ligar(_cfg(), "qualquer")[0] is False
+
+
+def test_as_rotas_de_ligar_exigem_a_senha_da_sessao_e_o_joao_no_pc_dele(monkeypatch, tela):
+    pedidos = []
+    monkeypatch.setattr(app_servidor.nfse_ponte, "ligar", lambda _cfg, senha: pedidos.append(senha) or (True, ""))
+    cab = {"X-Token": "token-de-teste", "Content-Type": "application/json"}
+    srv, porta = _painel(monkeypatch, tela)
+    try:
+        status, corpo, _ = _pedir(porta, "POST", "/api/nfse/entrar", b'{"senha": "s3"}', cab)
+        assert status == 200 and json.loads(corpo) == {"ok": True, "motivo": ""} and pedidos == ["s3"]
+        assert _pedir(porta, "POST", "/api/nfse/entrar", None, {"X-Token": "outro"})[0] == 403
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    srv, porta = _painel(monkeypatch, tela, nome="Clara")
+    try:
+        assert _pedir(porta, "POST", "/api/nfse/entrar", b"{}", cab)[0] == 403 and pedidos == ["s3"]
     finally:
         srv.shutdown()
         srv.server_close()

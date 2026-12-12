@@ -9,6 +9,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicado] — 2026-12-12 (NFS-e sem janela preta)
+
+- **Mudou (pedido do João):** a aba Notas fiscais pede a senha do certificado e o Painel liga a tela de emissão por trás, sem janela. Botão "Sair do certificado". A senha não é gravada. Só no PC que tem `nfse.pasta` e `nfse.pfx` no `config.local.json` e o projeto NFS-e Automática com o modo `--pelo-painel`.
+
 ## [Não publicado] — 2026-12-08 (pesquisa de e-mails)
 
 - **Corrigido:** a pesquisa quebrava e-mail e número em pedaços (`maria@x.com` virava "maria", "x" e "com" soltos) e achava e-mails sem relação. O que é digitado junto agora é procurado junto.

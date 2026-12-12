@@ -1082,13 +1082,23 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
             if path == "/api/nfse/sessao":   # o administrador abre a tela de emissão: ganha o cookie que o quadro usa em /nfse/
                 if not pode_nfse():
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
-                texto = json.dumps({"ok": True}).encode("utf-8")
+                texto = json.dumps({"ok": True, "entrar": nfse_ponte.pode_ligar_aqui(cfg)}).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.send_header("Set-Cookie", f"{nfse_ponte.NOME_DO_COOKIE}={nfse_ponte.cookie_esperado(token)}; Path=/nfse; HttpOnly; SameSite=Strict")
                 self.send_header("Content-Length", str(len(texto)))
                 self.end_headers()
                 return self.wfile.write(texto)
+            if path in ("/api/nfse/entrar", "/api/nfse/sair"):   # ligar/desligar a tela com a senha do certificado (ADR-17)
+                if not pode_nfse():
+                    return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
+                if path.endswith("sair"):
+                    nfse_ponte.desligar()
+                    logger.info("🧾 Tela de emissão desligada pela aba Notas fiscais")
+                    return self._json({"ok": True})
+                ok, motivo = nfse_ponte.ligar(cfg, str(corpo.get("senha") or ""))
+                logger.info(f"🧾 Tela de emissão: ligar pela aba Notas fiscais -> {'ligada' if ok else 'recusada'}")
+                return self._json({"ok": ok, "motivo": motivo})
             if getattr(estado, "so_ver", False) and path not in rotas_api.POST_NO_MODO_CASA:
                 return self._json({"ok": False, "motivo": "Modo casa: só visualização. Faça isso no PC do trabalho."})
             rota = rotas_api.POST.get(path)

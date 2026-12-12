@@ -5,7 +5,7 @@ import { aj } from "./ajustes.js";
 
 const TOKEN = document.querySelector('meta[name="painel-token"]')?.content || "";
 const LIMITE_MS = aj("tela.acao_longa_segundos", 3) * 1000;
-const SEM_TELA_K = ["/api/correio/evento", "/api/tema", "/api/nfse/sessao", "/api/enviar_receber", "/api/outlook/reiniciar", "/api/atualizar", "/api/acesso", "/api/correio/urgencia", "/api/ligacao"];
+const SEM_TELA_K = ["/api/correio/evento", "/api/tema", "/api/nfse/", "/api/enviar_receber", "/api/outlook/reiniciar", "/api/atualizar", "/api/acesso", "/api/correio/urgencia", "/api/ligacao"];
 const TITULOS = [["/api/relatorio/enviar", "Enviando o relatório pelo e-mail do CECOMTUR…"], ["/api/correio/excluir", "Mandando excluir no Outlook do PC dono…"], ["/api/correio/encaminhar", "Mandando encaminhar pelo Outlook do PC dono…"],
   ["/api/email/responder", "Entregando a resposta ao Outlook do PC dono…"], ["/api/email/novo", "Entregando o e-mail ao Outlook do PC dono…"],
   ["/api/envio_nf/conferir", "Conferindo a NF com o pedido…"], ["/api/envio_nf", "Entregando a NF ao Outlook…"], ["/api/agente", "Trocando o operador…"],

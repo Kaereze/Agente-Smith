@@ -11,14 +11,23 @@ Travas, todas deste módulo ou de quem o chama:
 - só os endereços da tela de emissão e só GET e POST; só os cabeçalhos Content-Type e X-Tela-Token vão adiante;
 - quem atende, no Servidor RA, confere de novo quem pediu e de qual PC.
 A frase de confirmação e o clique em "Emitir agora" continuam sendo do João, na tela de emissão.
+
+Sem janela preta (12/12/2026, ADR-17): com `nfse.pasta` e `nfse.pfx` no config.local.json do PC que hospeda, a própria aba pede a
+senha do certificado e o Painel liga o projeto de NFS-e por trás. A senha vai direto para o processo da tela, só em memória.
 """
 import base64
 import hashlib
 import hmac
 import http.client
 import json
+import os
+import queue
 import re
+import secrets
+import shutil
 import socket
+import subprocess
+import threading
 
 PORTA_PADRAO = 8780
 LIMITE_CORPO = 2 * 1024 * 1024          # o que a tela de emissão manda é pequeno (texto de reserva e formulário)
@@ -40,7 +49,13 @@ def configuracao(cfg):
         porta = int(c.get("porta") or PORTA_PADRAO)
     except (TypeError, ValueError):
         return None
-    return {"servidor_pc": pc, "porta": porta} if 1024 <= porta <= 65535 else None
+    if not 1024 <= porta <= 65535:
+        return None
+    achado = {"servidor_pc": pc, "porta": porta}
+    for chave in ("pasta", "pfx", "python"):            # só para ligar a tela daqui (config.local.json)
+        if str(c.get(chave) or "").strip():
+            achado[chave] = os.path.expandvars(str(c[chave]).strip())
+    return achado
 
 
 def hospeda_aqui(cfg, pc=None):
@@ -101,14 +116,93 @@ def encaminhar_local(porta, metodo, caminho, corpo, cabecalhos, tempo=TEMPO_LOCA
         return _erro(413, "pedido grande demais")
     try:
         con = conectar("127.0.0.1", porta, timeout=tempo)
-        con.request(metodo, caminho, body=corpo or None, headers=cabecalhos_permitidos(cabecalhos))
+        vao = cabecalhos_permitidos(cabecalhos)
+        if chave := chave_da_tela():                     # tela ligada pelo Painel: só atende quem tem a chave
+            vao["X-Painel-Chave"] = chave
+        con.request(metodo, caminho, body=corpo or None, headers=vao)
         r = con.getresponse()
         dados = r.read()
         return _resposta(r.status, r.getheader("Content-Type") or "application/octet-stream", dados)
     except OSError:
-        return _erro(503, "A tela de emissão não está ligada no Servidor RA. Abra abrir_tela_real.cmd lá e digite a senha do certificado.")
+        return _erro(503, "A tela de emissão não está ligada.")
     except http.client.HTTPException:
         return _erro(502, "A tela de emissão respondeu de um jeito que não entendi.")
+
+
+# ---------------------------------------------------------------- ligar a tela sem janela (ADR-17)
+_processo, _chave, _trava = None, "", threading.Lock()
+PRAZO_PARA_LIGAR = 40
+
+
+def pode_ligar_aqui(cfg):
+    """A aba mostra o campo de senha: a tela é deste PC e a configuração diz onde estão o projeto e o certificado."""
+    c = configuracao(cfg)
+    return bool(c and hospeda_aqui(cfg) and c.get("pasta") and c.get("pfx"))
+
+
+def chave_da_tela():
+    return _chave if _processo and _processo.poll() is None else ""
+
+
+def _porta_ocupada(porta):
+    try:
+        with socket.create_connection(("127.0.0.1", porta), timeout=1):
+            return True
+    except OSError:
+        return False
+
+
+def ligar(cfg, senha):
+    """Roda o projeto de NFS-e sem janela e entrega a senha pela entrada padrão (nunca pela linha de comando, variável ou
+    arquivo). -> (ok, motivo). A senha nunca entra em log nem em mensagem."""
+    global _processo, _chave
+    if not pode_ligar_aqui(cfg):
+        return False, "Este PC não está configurado para ligar a tela de emissão."
+    if not senha or "\n" in senha or "\r" in senha:
+        return False, "Digite a senha do certificado."
+    c = configuracao(cfg)
+    with _trava:
+        if chave_da_tela():
+            return True, ""
+        if _porta_ocupada(c["porta"]):
+            return False, "Já tem uma tela de emissão aberta neste PC (a janela preta). Feche a janela e tente de novo."
+        # sem as variáveis do ambiente do Painel: o projeto de NFS-e roda no Python normal do PC, com as bibliotecas dele
+        fora = ("__PYVENV_LAUNCHER__", "PYTHONHOME", "PYTHONPATH", "NFSE_CERT_SENHA")
+        ambiente = {k: v for k, v in os.environ.items() if k.upper() not in fora}
+        comando = [c.get("python") or shutil.which("python") or "python", "-m", "nfse.tela", "--pelo-painel",
+                   "--porta", str(c["porta"]), "--pfx", c["pfx"]]
+        chave = secrets.token_urlsafe(24)
+        try:
+            p = subprocess.Popen(comando, cwd=c["pasta"], env=ambiente, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            p.stdin.write(senha.encode("utf-8") + b"\n" + chave.encode("ascii") + b"\n")
+            p.stdin.flush()
+        except OSError:
+            return False, "Não consegui abrir o projeto de NFS-e. Confira a pasta dele no config.local.json."
+        linhas = queue.Queue()
+        threading.Thread(target=lambda: linhas.put(p.stdout.readline()), daemon=True).start()
+        try:
+            r = json.loads(linhas.get(timeout=PRAZO_PARA_LIGAR))
+        except (queue.Empty, ValueError):
+            p.kill()
+            return False, "O projeto de NFS-e não respondeu ao ligar."
+        if not r.get("ok"):
+            return False, str(r.get("erro") or "não ligou")[:300]
+        _processo, _chave = p, chave
+        return True, ""
+
+
+def desligar():
+    """Fecha a entrada da tela ligada pelo Painel: ela termina sozinha (esperando uma emissão em andamento acabar)."""
+    global _processo, _chave
+    with _trava:
+        p, _processo, _chave = _processo, None, ""
+    if p:
+        try:
+            p.stdin.close()
+            p.wait(timeout=5)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
 
 
 def montar_pedido(metodo, caminho, corpo, cabecalhos, quem, pc):
