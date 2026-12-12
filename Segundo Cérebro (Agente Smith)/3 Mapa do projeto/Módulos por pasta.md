@@ -55,6 +55,7 @@ Mexa aqui quando o problema é com o e-mail: a lista não mostra um e-mail, o en
 | `aviso_certificado` | Outlook: responde "Sim" sozinho ao "Aviso de Segurança da Internet" do nome do certificado (usuário, 09/10/2026). |
 | `busca_outlook` | Busca ao vivo no Outlook DESTE PC (pedido do usuário, 08/10/2026): o Painel não guarda histórico; quando alguém |
 | `correio` | Caixa de correio do Painel: junta os espelhos dos 4 PCs (abas Correio_<PC>) com o lido/excluído da equipe. |
+| `cortesia` | Robô "educado" (12/12/2026, João: "o robô não atrapalhe o funcionamento do e-mail, sem perder os dados que chegam"). |
 | `cota_envio` | Cota por hora do servidor de e-mail, medida pelos Itens Enviados. |
 | `diario_envios` | Write-ahead log dos envios: anotado antes do Send, resolvido na execução seguinte. |
 | `enderecos` | Endereços escritos à mão no Para e no Cc (30/11/2026). |

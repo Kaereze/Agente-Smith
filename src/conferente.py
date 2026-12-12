@@ -28,7 +28,7 @@ from notas.controle_nf import (CORES_CATEGORIAS, MINIMO_TEXTO_LEGIVEL, abrir_reg
                          trocar_paragrafo_status)
 from sistema.log_util import configurar_logging
 from painel import desempenho
-from emails import outlook_vivo
+from emails import cortesia, outlook_vivo
 import ajustes
 
 logger = configurar_logging("conferente")
@@ -214,6 +214,7 @@ def varrer_enviados(namespace, registro, cfg, agora):
     mudancas = 0
 
     for conta in namespace.Accounts:
+        cortesia.respirar()
         smtp = (conta.SmtpAddress or "").strip().lower()
         try:
             pasta = conta.DeliveryStore.GetDefaultFolder(5)   # olFolderSentMail
@@ -479,6 +480,7 @@ def marcar_notas_divididas(namespace, cfg, dias=45, so_conta=None):
     for conta in namespace.Accounts:
         if so_conta and (conta.SmtpAddress or "").lower() != so_conta:
             continue
+        cortesia.respirar()
         try:
             itens = conta.DeliveryStore.GetDefaultFolder(6).Items
             itens.Sort("[ReceivedTime]", True)
@@ -751,6 +753,11 @@ def main():
     proxima_confirmacao = time.monotonic() + 60
     proximo_espelho, espelho, contagem, horaria = time.monotonic() + 30, None, None, None
     proximo_vigia, vigia, ultima_completa = time.monotonic() + 40, None, -1e9
+    educado = cortesia.Adiamento()   # enquanto a pessoa usa o Outlook, as leituras esperam um pouco (12/12/2026)
+
+    def adiada(nome):
+        return not uma_vez and educado.adiar(nome)
+
     dropbox_antes = None   # marca das pastas de notas: mudou = NF nova (etiqueta "NF emitida" no e-mail do hóspede)
     proxima_faxina = time.monotonic() + 5 * 60   # faxina da Central: 1x por dia, só no principal (faxina.py)
     vigia_form = None   # cópia rápida dos formulários (23/10/2026): linha própria, só no principal
@@ -801,7 +808,7 @@ def main():
                 logger.warning(f"⚠️ Vigia dos formulários não ligou ({e}) — a cópia continua de 10 em 10 min.")
                 vigia_form = False
 
-        if agora >= proxima_conferencia:
+        if agora >= proxima_conferencia and not adiada("conferencia"):
             try:
                 pythoncom.CoInitialize()
                 outlook = outlook_vivo.aplicativo()
@@ -835,7 +842,7 @@ def main():
         except Exception as erro:
             logger.debug(f"aviso de certificado: {erro}")
 
-        if agora >= proximo_vigia:
+        if agora >= proximo_vigia and not adiada("vigia"):
             # Vigia (20 s): só olha o Outlook. E-mail novo enviado/recebido -> conferência e espelho agora.
             try:
                 pythoncom.CoInitialize()
@@ -865,7 +872,7 @@ def main():
                 logger.debug(f"vigia do Outlook: {e}")
             proximo_vigia = time.monotonic() + VIGIA_SEGUNDOS
 
-        if agora >= proxima_confirmacao or agora >= proximo_espelho:
+        if (agora >= proxima_confirmacao or agora >= proximo_espelho) and not adiada("confirmacao"):
             try:
                 pythoncom.CoInitialize()
                 namespace = outlook_vivo.aplicativo().GetNamespace("MAPI")

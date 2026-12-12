@@ -36,7 +36,7 @@ from sistema import armazem
 from config import carregar_config
 from notas.controle_nf import Registro, _tokens, ler_assunto_nf, provas_da_solicitacao
 from sistema.log_util import configurar_logging
-from emails import outlook_vivo
+from emails import cortesia, outlook_vivo
 from central.sheets import ler_hoteis
 import ajustes
 
@@ -223,9 +223,40 @@ def marca_do_email(entry_id):
     return "#" + hashlib.sha1(entry_id.encode("utf-8", "replace"), usedforsecurity=False).hexdigest()[:8]
 
 
-def _itens_enviados(pasta, limite):
-    """Todos os enviados do período (com ou sem "NF" no assunto: pergunta ao hóspede é tratativa)."""
-    return pasta.Items.Restrict(f"[SentOn] >= '{limite:%d/%m/%Y %H:%M}'")
+def _ids_em_bloco(pasta, filtro):
+    """EntryIDs da pasta que passam no filtro, pela tabela do Outlook (só a coluna do endereço)."""
+    tabela = pasta.GetTable(filtro)
+    tabela.Columns.RemoveAll()
+    tabela.Columns.Add("EntryID")
+    ids = []
+    while not tabela.EndOfTable:
+        ids += [str(linha[0]) for linha in tabela.GetArray(1000) or ()]
+    return ids
+
+
+def _ainda_nao_vistos(namespace, conta, numero_pasta, filtro, vistos, max_itens=None):
+    """Os itens da pasta que ainda não foram vistos. 12/12/2026: abrir um a um só pra descobrir os novos custava 8,7 s de
+    Outlook a cada 2 min (1.126 e-mails); em bloco são 1,4 s. Se o Outlook não der a tabela, lê um a um como antes:
+    nenhum e-mail fica para trás. O que falhar ao abrir não é marcado como visto e é tentado de novo na próxima volta."""
+    pasta = conta.DeliveryStore.GetDefaultFolder(numero_pasta)
+    try:
+        ids = _ids_em_bloco(pasta, filtro)
+    except Exception as e:
+        logger.debug(f"tabela da pasta {numero_pasta}: {e}")
+        for i, item in enumerate(pasta.Items.Restrict(filtro)):
+            if max_itens and i >= max_itens:
+                return
+            yield item
+        return
+    novos = [e for e in (ids[:max_itens] if max_itens else ids) if e not in vistos]
+    loja = conta.DeliveryStore.StoreID if novos else None
+    for entry in novos:
+        try:
+            item = namespace.GetItemFromID(entry, loja)
+        except Exception as e:
+            logger.debug(f"não abri um e-mail da pasta {numero_pasta}: {e}")
+            continue
+        yield item
 
 
 def numeros_de_nf_enviados(assunto, anexos, extensoes):
@@ -250,49 +281,48 @@ def varrer_emails(namespace, indice, cfg, limite, vistos, textos, max_itens=MAX_
     from conferente import _anexos, _data_outlook, _enderecos, texto_da_nota
     extensoes = cfg["conferencia"]["extensoes_anexo_nf"]
     lidos = 0
+    # todos os enviados do período (com ou sem "NF" no assunto: pergunta ao hóspede é tratativa)
+    filtro = f"[SentOn] >= '{limite:%d/%m/%Y %H:%M}'"
     for conta in namespace.Accounts:
+        cortesia.respirar()
         smtp = (conta.SmtpAddress or "").strip().lower()
+        da_conta = 0
         try:
-            itens = _itens_enviados(conta.DeliveryStore.GetDefaultFolder(5), limite)   # olFolderSentMail
+            for item in _ainda_nao_vistos(namespace, conta, 5, filtro, vistos, max_itens):   # 5 = olFolderSentMail
+                try:
+                    if getattr(item, "Class", 43) != 43:
+                        continue
+                    entry = item.EntryID
+                    if entry in vistos:
+                        continue
+                    vistos.add(entry)
+                    nf = ler_assunto_nf(item.Subject or "")
+                    destinatarios = _enderecos(item)
+                    if nf:
+                        da_conta += 1
+                    if envios is not None:
+                        # e-mail com NF pro endereço de um pedido, mesmo já marcado como emitido (Painel: "enviada")
+                        numeros = numeros_de_nf_enviados(item.Subject, _anexos(item), extensoes)
+                        if numeros:
+                            quando = _data_outlook(item.SentOn)
+                            refs = {k: d for d in destinatarios for k in (por_email_todos or {}).get(d.lower(), ())}
+                            # mandada pra outro endereço (o hóspede pediu): vale a NF do pedido saindo da caixa do hotel
+                            for n in numeros:
+                                for k in (por_nf or {}).get((smtp, n), ()):
+                                    refs.setdefault(k, ", ".join(sorted(destinatarios)))
+                            for k, para in refs.items():
+                                envios.append((k, entry, para, quando, sorted(numeros, key=int)))
+                    candidatas = indice.para_email(destinatarios, smtp, nf[1] if nf else "")
+                    if not candidatas:
+                        continue
+                    indice.sub(candidatas).aplicar_envio(
+                        {"entry_id": entry, "conta": smtp, "destinatarios": destinatarios, "assunto": item.Subject or "",
+                         "data": _data_outlook(item.SentOn), "anexos": _anexos(item)},
+                        extensoes, ler_texto=lambda item=item, e=entry: textos.ler(e, lambda: texto_da_nota(item)))
+                except Exception as e:
+                    logger.debug(f"item ilegível em {smtp}: {e}")
         except Exception as e:
             logger.warning(f"⚠️ Não abri Itens Enviados de {smtp}: {e}")
-            continue
-        da_conta = 0
-        for i, item in enumerate(itens):
-            if max_itens and i >= max_itens:
-                break
-            try:
-                if getattr(item, "Class", 43) != 43:
-                    continue
-                entry = item.EntryID
-                if entry in vistos:
-                    continue
-                vistos.add(entry)
-                nf = ler_assunto_nf(item.Subject or "")
-                destinatarios = _enderecos(item)
-                if nf:
-                    da_conta += 1
-                if envios is not None:
-                    # e-mail com NF pro endereço de um pedido, mesmo já marcado como emitido (Painel: "enviada")
-                    numeros = numeros_de_nf_enviados(item.Subject, _anexos(item), extensoes)
-                    if numeros:
-                        quando = _data_outlook(item.SentOn)
-                        refs = {k: d for d in destinatarios for k in (por_email_todos or {}).get(d.lower(), ())}
-                        # mandada pra outro endereço (o hóspede pediu): vale a NF do pedido saindo da caixa do hotel
-                        for n in numeros:
-                            for k in (por_nf or {}).get((smtp, n), ()):
-                                refs.setdefault(k, ", ".join(sorted(destinatarios)))
-                        for k, para in refs.items():
-                            envios.append((k, entry, para, quando, sorted(numeros, key=int)))
-                candidatas = indice.para_email(destinatarios, smtp, nf[1] if nf else "")
-                if not candidatas:
-                    continue
-                indice.sub(candidatas).aplicar_envio(
-                    {"entry_id": entry, "conta": smtp, "destinatarios": destinatarios, "assunto": item.Subject or "",
-                     "data": _data_outlook(item.SentOn), "anexos": _anexos(item)},
-                    extensoes, ler_texto=lambda item=item, e=entry: textos.ler(e, lambda: texto_da_nota(item)))
-            except Exception as e:
-                logger.debug(f"item ilegível em {smtp}: {e}")
         if da_conta:
             logger.info(f"   📨 {smtp}: {da_conta} e-mail(s) de NF novo(s)")
         lidos += da_conta
@@ -315,23 +345,23 @@ def varrer_recebidos(namespace, indice, vistos, dias=RECEBIDOS_DIAS):
     from conferente import _data_outlook
     desde = datetime.datetime.now() - datetime.timedelta(days=dias)
     achados = []
+    filtro = f"[ReceivedTime] >= '{desde:%d/%m/%Y %H:%M}'"
     for conta in namespace.Accounts:
+        cortesia.respirar()
         smtp = (conta.SmtpAddress or "").strip().lower()
         try:
-            itens = conta.DeliveryStore.GetDefaultFolder(6).Items.Restrict(f"[ReceivedTime] >= '{desde:%d/%m/%Y %H:%M}'")
+            for item in _ainda_nao_vistos(namespace, conta, 6, filtro, vistos):   # 6 = olFolderInbox
+                try:
+                    if getattr(item, "Class", 43) != 43 or item.EntryID in vistos:
+                        continue
+                    vistos.add(item.EntryID)
+                    refs = indice.por_email.get(_remetente(item), set())
+                    for ref in refs:
+                        achados.append((ref, smtp, str(item.Subject or ""), _data_outlook(item.ReceivedTime)))
+                except Exception as e:
+                    logger.debug(f"item ilegível na entrada de {smtp}: {e}")
         except Exception as e:
             logger.debug(f"caixa de entrada de {smtp}: {e}")
-            continue
-        for item in itens:
-            try:
-                if getattr(item, "Class", 43) != 43 or item.EntryID in vistos:
-                    continue
-                vistos.add(item.EntryID)
-                refs = indice.por_email.get(_remetente(item), set())
-                for ref in refs:
-                    achados.append((ref, smtp, str(item.Subject or ""), _data_outlook(item.ReceivedTime)))
-            except Exception as e:
-                logger.debug(f"item ilegível na entrada de {smtp}: {e}")
     return achados
 
 

@@ -36,6 +36,7 @@ from sistema import armazem
 from notas.analise_nf import VERSAO as VERSAO_ANALISE, ler_compacto
 from notas.controle_nf import reclama_falta_nota
 from sistema.log_util import configurar_logging
+from emails import cortesia
 import ajustes
 
 logger = configurar_logging("espelho_emails")
@@ -525,6 +526,7 @@ class Espelho:
         pastas_entrada = {}   # caixa -> EntryID da Caixa de Entrada (pra saber se o e-mail foi excluído/movido)
         pastas_obj = {}       # caixa -> a pasta Caixa de Entrada (pra contar no fim da volta)
         for conta in namespace.Accounts:
+            cortesia.respirar()
             caixa = str(conta.SmtpAddress or "").strip().lower()
             if caixa not in caixas:
                 continue
