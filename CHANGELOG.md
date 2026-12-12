@@ -9,6 +9,12 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.12] — 2026-12-12 (tela de emissão de NFS-e em Notas fiscais)
+
+- **Adicionado:** a página **Notas fiscais** mostra a tela de emissão de NFS-e do projeto NFS-e Automática, **só para o João no PC dele** (e para o usuário "Servidor RA"). A tela roda só no Servidor RA (certificado e senha); no PC do João o Painel a pede ao Servidor RA pela conversa assinada e cifrada dos PCs (`/rede/nfse`). Modo casa e demonstração não valem. Sem a chave `nfse` do `config.json`, a página fica como antes. Decisão: ADR-15 do cofre.
+- **Entra junto** (já estavam na `main`, ainda sem etiqueta): marcar como ligação na Caixa de Entrada e na Ficha, que soma no relatório da Gerência (9/12), e o checkpoint do servidor central com TRUNCATE (10/12).
+- Outros PCs e usuários: nada muda na tela.
+
 ## [Não publicado] — 2026-12-08 (pesquisa de e-mails)
 
 - **Corrigido:** a pesquisa quebrava e-mail e número em pedaços (`maria@x.com` virava "maria", "x" e "com" soltos) e achava e-mails sem relação. O que é digitado junto agora é procurado junto.

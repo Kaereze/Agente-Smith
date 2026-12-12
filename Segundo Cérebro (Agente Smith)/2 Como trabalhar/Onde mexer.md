@@ -35,6 +35,7 @@ A tela antiga (`app_ui/*.js`, `index.html`, `estilo.css`, `pecas/`) foi **apagad
 ## Telas do Painel
 | Quero mexer em… | Tela (front) | Dados (servidor) |
 |---|---|---|
+| **Tela de emissão de NFS-e** em Notas fiscais (só o João; roda no Servidor RA) | `app_react/src/telas/Notas.jsx` | `src/painel/nfse_ponte.py`, `estado_rede.py` (`nfse_servir`, `rede_nfse`), `app_servidor.py` (`/nfse/`, `/api/nfse/sessao`), `config.json` > `nfse`; testes `test_nfse_ponte.py`; ADR-15 |
 | **Notas fiscais**: lista, colunas, abas de agente, filtros de situação | `index.html` → `desenharFiltros`, `linhaHtml`, `desenhar`, `segOperadores`, `detalheOperador`, `desenharAbasNotas`, `colunaSituacao` | `fila_da_tela`, `fila`, `resumo_caixa`; ligação pedido↔e-mail em `app_dados.py` → `ligar_caixa` |
 | **Ficha da solicitação** | `index.html` → `desenharDetalhe`, `fichaResumoHtml` (resumo no topo; acha os campos pelo nome, sem acento), botão `data-pedir-dados`; seletor do topo em `desenharSeletorCaixa` (mostrado só em fila/correio por `trocarVista` no `painel.js`), `noOutlookHtml`, `quadrosEtapa` | `conversa`, `_alertas_documento`, `_hospedes` |
 | **Caixa de entrada / Urgência / Itens enviados** (igual ao Outlook) | `correio.js` → `desenharCorreio`, `desenharPastas` (caixas de entrada à esquerda), `linhaEmail`, `desenharLeituraCorreio`, faixa de comandos `[data-cx-faixa]`; estilo em `index.html` (`#v-correio.ol`) | `_montar_correio`, `lista_correio`; juntar PCs em `correio.py` (`juntar`, `lido_atual`); o que cada PC publica em `espelho_emails.py` |
