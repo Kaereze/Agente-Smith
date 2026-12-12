@@ -9,6 +9,7 @@ import urllib.error
 import uuid
 
 from painel import atividade
+from painel import nfse_ponte
 import avisos_windows
 from emails import busca_outlook
 from emails import enderecos
@@ -302,6 +303,49 @@ class RedeMixin:
         r = outlook_vivo.reiniciar()
         self.versao_tela += 1
         return r
+
+    # --- tela de emissão de NFS-e (12/12/2026): ver painel/nfse_ponte.py ---
+    def nfse_servir(self, metodo, caminho, corpo, cabecalhos, quem):
+        """Pedido da página "Notas fiscais" para a tela de emissão. -> (status, tipo, bytes). Quem chama já conferiu que `quem` é o
+        administrador neste PC. No Servidor RA vai direto à tela; no PC do João, pergunta ao Painel do Servidor RA pela rede."""
+        c = nfse_ponte.configuracao(self.cfg)
+        if not c:
+            return nfse_ponte.resposta_de({"erro": "A tela de emissão não está configurada neste Painel."})
+        if nfse_ponte.hospeda_aqui(self.cfg):
+            return nfse_ponte.resposta_de(nfse_ponte.encaminhar_local(c["porta"], metodo, caminho, corpo, cabecalhos))
+        host = next((p for p in self.pcs() if str(p.get("pc", "")).upper() == c["servidor_pc"] and p.get("rede")), None)
+        if not host or not getattr(self, "segredo", None):
+            return nfse_ponte.resposta_de({"erro": "O Servidor RA não está ligado ou não responde pela rede."})
+        pedido = nfse_ponte.montar_pedido(metodo, caminho, corpo, cabecalhos, quem, socket.gethostname())
+        try:
+            r = rede_local.perguntar(self.segredo, host["rede"], "nfse", pedido, tempo=nfse_ponte.TEMPO_LOCAL + 20)
+        except urllib.error.HTTPError as e:
+            try:
+                motivo = str(json.loads(e.read().decode("utf-8")).get("erro", ""))
+            except (ValueError, OSError):
+                motivo = ""
+            return nfse_ponte.resposta_de({"erro": motivo or f"O Servidor RA recusou o pedido (código {e.code})."})
+        except Exception as e:
+            logger.warning(f"⚠️ Tela de emissão: o Servidor RA não respondeu ({type(e).__name__})")
+            return nfse_ponte.resposta_de({"erro": "O Servidor RA não respondeu pela rede."})
+        return nfse_ponte.resposta_de(r)
+
+    def rede_nfse(self, corpo):
+        """No Servidor RA: pedido do Painel do João para a tela de emissão (só ele, só de um PC de administrador)."""
+        if not nfse_ponte.hospeda_aqui(self.cfg):
+            raise PermissionError("este PC não hospeda a tela de emissão de NFS-e")
+        if getattr(self, "demo", False) or getattr(self, "so_ver", False):
+            raise PermissionError("modo demonstração ou casa: sem emissão de nota")
+        quem, pc = corpo.get("quem"), corpo.get("pc")
+        if not nfse_ponte.pedido_permitido(self.cfg, quem, pc, self.pcs()):
+            raise PermissionError("a tela de emissão é só do administrador, no PC dele")
+        dados = nfse_ponte.corpo_do_pedido(corpo)
+        if dados is None:
+            raise PermissionError("pedido inválido")
+        if corpo.get("metodo") == "POST":
+            logger.info(f"🧾 Tela de emissão: {corpo.get('caminho')} pedido por {quem} ({pc})")
+        return nfse_ponte.encaminhar_local(nfse_ponte.configuracao(self.cfg)["porta"], str(corpo.get("metodo")),
+                                           str(corpo.get("caminho")), dados, corpo.get("cabecalhos"))
 
     def rede_ping(self, _corpo):
         return {"pc": socket.gethostname(), "agente": self._agente(), "versao": self.versao}

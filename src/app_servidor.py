@@ -52,6 +52,7 @@ from painel import saude
 from central import fiscal_intelligence
 from painel import painel_metricas as metricas
 from painel import agentes_smith, registros
+from painel import nfse_ponte
 from painel import rotas_api
 from painel.cache_disco import ler_cache_seguro   # noqa: F401  (usado por testes)
 from painel.resposta_http import VOLATEIS_JUNTO, VOLATEIS_TELA, assinatura_do_texto, assinatura_tela, comprimir_se_vale   # noqa: F401
@@ -865,6 +866,10 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
             memo_respostas[url.path] = (chave, corpo, pronto)
         return corpo, pronto
 
+    def pode_nfse():
+        """A tela de emissão de NFS-e é só do administrador no PC dele; modo casa e demonstração não valem (diferente das abas de admin)."""
+        return nfse_ponte.pode_usar(estado.cfg, nome_do_agente(), e_principal(estado.cfg), pc_de_admin(estado.cfg), liberado())
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass
@@ -899,6 +904,42 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
             except (ConnectionError, TimeoutError):   # a janela fechou ou trocou de tela no meio da resposta: não é erro do Painel
                 logger.debug("cliente saiu antes do fim da resposta")
 
+        def _nfse(self, metodo):
+            """Tela de emissão de NFS-e dentro do Painel (12/12/2026): só o administrador, no PC dele (não vale modo casa nem demonstração).
+            O quadro da página "Notas fiscais" não manda o X-Token do Painel; vale o cookie que o Painel dá ao administrador em
+            POST /api/nfse/sessao (HttpOnly, SameSite=Strict), mais Host e Origin. Ver painel/nfse_ponte.py."""
+            if self.headers.get("Host") not in hosts_ok:
+                return self._json({"erro": "host"}, 403)
+            url = urlparse(self.path)
+            if not pode_nfse():
+                return self._json({"erro": "não encontrado"}, 404)
+            if url.path == "/nfse":                        # os endereços da tela de emissão são relativos a /nfse/
+                self.send_response(301)
+                self.send_header("Location", "/nfse/")
+                self.send_header("Content-Length", "0")
+                return self.end_headers()
+            if not nfse_ponte.cookie_ok(self.headers.get("Cookie"), token):
+                return self._json({"erro": "não autorizado"}, 403)
+            corpo = b""
+            if metodo == "POST":
+                origem = self.headers.get("Origin")
+                if origem is not None and origem not in {f"http://127.0.0.1:{PORTA}", f"http://localhost:{PORTA}"}:
+                    return self._json({"erro": "origem"}, 403)
+                try:
+                    tamanho = int(self.headers.get("Content-Length") or 0)
+                except ValueError:
+                    return self._json({"erro": "tamanho inválido"}, 400)
+                if tamanho < 0 or tamanho > nfse_ponte.LIMITE_CORPO:
+                    return self._json({"erro": "pedido grande demais"}, 413)
+                corpo = self.rfile.read(tamanho)
+            status, tipo, dados = estado.nfse_servir(metodo, url.path[len("/nfse"):] or "/", corpo, dict(self.headers.items()), nome_do_agente())
+            self.send_response(status)
+            self.send_header("Content-Type", tipo)
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(dados)))
+            self.end_headers()
+            return self.wfile.write(dados)
+
         def _autorizado(self):
             # Host fixo barra DNS rebinding; token barra POST vindo de outra página aberta no navegador
             return self.headers.get("Host") in hosts_ok and hmac.compare_digest(str(self.headers.get("X-Token") or ""), token)   # tempo constante
@@ -908,6 +949,8 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
             if self.headers.get("Host") not in hosts_ok:
                 return self._json({"erro": "host"}, 403)
             url = urlparse(self.path)
+            if url.path == "/nfse" or url.path.startswith("/nfse/"):
+                return self._nfse("GET")
             # A tela do Painel em React (27/11/2026): app_ui/v2, com a senha desta sessão no <meta name="painel-token">.
             if url.path in PAGINAS_DA_TELA:
                 html = _pagina_inteira()
@@ -1021,6 +1064,8 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
         def do_POST(self):
             ultimo_uso[0] = time.monotonic()
             memo_respostas.clear()   # toda ação pode mudar a lista: a próxima leitura da tela monta de novo
+            if urlparse(self.path).path.startswith("/nfse/"):
+                return self._nfse("POST")
             if not self._autorizado():
                 return self._json({"erro": "não autorizado"}, 403)
             try:
@@ -1034,6 +1079,16 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
             except ValueError:
                 return self._json({"erro": "JSON inválido"}, 400)
             path = urlparse(self.path).path
+            if path == "/api/nfse/sessao":   # o administrador abre a tela de emissão: ganha o cookie que o quadro usa em /nfse/
+                if not pode_nfse():
+                    return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
+                texto = json.dumps({"ok": True}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Set-Cookie", f"{nfse_ponte.NOME_DO_COOKIE}={nfse_ponte.cookie_esperado(token)}; Path=/nfse; HttpOnly; SameSite=Strict")
+                self.send_header("Content-Length", str(len(texto)))
+                self.end_headers()
+                return self.wfile.write(texto)
             if getattr(estado, "so_ver", False) and path not in rotas_api.POST_NO_MODO_CASA:
                 return self._json({"ok": False, "motivo": "Modo casa: só visualização. Faça isso no PC do trabalho."})
             rota = rotas_api.POST.get(path)
@@ -1173,6 +1228,7 @@ def main():
                                                                   "desligar_consolidado": estado.rede_desligar_consolidado,
                                                                   "atualizar_mail_analytics": estado.rede_atualizar_mail_analytics,
                                                                   "envio_nf": estado.rede_envio_nf,
+                                                                  "nfse": estado.rede_nfse,
                                                                   "novidade": estado.rede_novidade,
                                                                   "enviar_receber": estado.rede_enviar_receber,
                                                                   "caixas": estado.rede_caixas,

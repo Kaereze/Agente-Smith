@@ -176,5 +176,10 @@
     "ativo": true,
     "planilha_id": "1NbOWWWVBojOxd33GLGR-LVEwssVPDLYPLXNHrhXFWpw",
     "aba": "Registros"
+  },
+  "_ajuda_nfse": "Tela de emissão de NFS-e na página Notas fiscais (12/12/2026): roda só no PC servidor_pc (Servidor RA), onde ficam o certificado e a senha; o Painel do João a abre pela rede dos PCs. Sem esta chave a página fica como antes.",
+  "nfse": {
+    "servidor_pc": "DESKTOP-7M6539V",
+    "porta": 8780
   }
 }

@@ -1,0 +1,267 @@
+"""Tela de emissão de NFS-e dentro do Painel (12/12/2026): só o administrador, no PC dele. Tela, certificado e dados INVENTADOS."""
+import http.client
+import json
+import socket
+import threading
+import types
+import urllib.error
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import pytest
+
+import app_servidor
+from painel import nfse_ponte
+from painel.estado_rede import RedeMixin
+
+PC = socket.gethostname().upper()
+CHAVE = "1" * 50
+
+
+def _cfg(porta=8780, servidor=None, admins=("João",), pcs_admin=None):
+    return {"painel": {"admins": list(admins), "pcs_admin": list(pcs_admin if pcs_admin is not None else [PC])},
+            "nfse": {"servidor_pc": servidor or PC, "porta": porta}}
+
+
+class TelaFalsa(BaseHTTPRequestHandler):
+    """Imita a tela de emissão: devolve o que recebeu, para vermos o que a ponte deixa passar."""
+    recebidos = []
+
+    def log_message(self, *_):
+        pass
+
+    def _responder(self, tipo, corpo, codigo=200):
+        self.send_response(codigo)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def do_GET(self):
+        TelaFalsa.recebidos.append(("GET", self.path, dict(self.headers.items()), b""))
+        if self.path == "/":
+            return self._responder("text/html; charset=utf-8", b"<html>tela de emissao</html>")
+        if self.path == f"/nota/{CHAVE}.pdf":
+            return self._responder("application/pdf", b"%PDF-1.4\n\xff\xfe\x00\x01binario")
+        self._responder("application/json", b"{}", 404)
+
+    def do_POST(self):
+        corpo = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        TelaFalsa.recebidos.append(("POST", self.path, dict(self.headers.items()), corpo))
+        self._responder("application/json", json.dumps({"ok": True, "eco": corpo.decode("utf-8")}).encode("utf-8"))
+
+
+@pytest.fixture
+def tela():
+    TelaFalsa.recebidos.clear()
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), TelaFalsa)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield srv.server_address[1]
+    srv.shutdown()
+    srv.server_close()
+
+
+def test_so_funciona_com_a_tela_configurada_e_diz_onde_ela_roda():
+    assert nfse_ponte.configuracao({}) is None and nfse_ponte.configuracao({"nfse": {"servidor_pc": ""}}) is None
+    assert nfse_ponte.configuracao({"nfse": {"servidor_pc": "pc-ra", "porta": "80"}}) is None          # porta de sistema: recusa
+    assert nfse_ponte.configuracao({"nfse": {"servidor_pc": "pc-ra"}}) == {"servidor_pc": "PC-RA", "porta": 8780}
+    assert nfse_ponte.hospeda_aqui(_cfg()) and not nfse_ponte.hospeda_aqui(_cfg(servidor="OUTRO-PC"))
+
+
+@pytest.mark.parametrize("nome,principal,pc_admin,bloqueado,esperado", [
+    ("João", True, False, False, True),           # o PC do João
+    ("Servidor RA", False, True, False, False),   # só quem está em painel.admins (neste teste, só o João)
+    ("João", False, True, False, True),           # o Servidor RA ou o PC de casa, listado em pcs_admin
+    ("João", False, False, False, False),         # o nome do João num PC que não é dele
+    ("Clara", True, True, False, False),          # outro agente, mesmo no PC principal
+    ("João", True, True, True, False),            # modo casa ou demonstração (que liberam as abas de admin) NÃO liberam a emissão
+])
+def test_quem_ve_a_tela_de_emissao(nome, principal, pc_admin, bloqueado, esperado):
+    assert nfse_ponte.pode_usar(_cfg(), nome, principal, pc_admin, bloqueado) is esperado
+
+
+def test_sem_configuracao_ninguem_ve():
+    assert not nfse_ponte.pode_usar({"painel": {"admins": ["João"]}}, "João", True, True, False)
+
+
+def test_usuario_servidor_ra_tambem_vale_quando_esta_na_lista_de_administradores():
+    assert nfse_ponte.pode_usar(_cfg(admins=("João", "Servidor RA")), "Servidor RA", False, True, False)
+
+
+def test_no_servidor_ra_o_pedido_da_rede_so_vale_do_joao_e_de_pc_de_administrador():
+    pcs = [{"pc": "DESKTOP-DO-JOAO", "papel": "principal"}, {"pc": "DESKTOP-DA-CLARA", "papel": ""}]
+    cfg = _cfg(pcs_admin=["PC-DE-CASA"])
+    assert nfse_ponte.pedido_permitido(cfg, "João", "DESKTOP-DO-JOAO", pcs)
+    assert nfse_ponte.pedido_permitido(cfg, "João", "pc-de-casa", pcs)
+    assert not nfse_ponte.pedido_permitido(cfg, "João", "DESKTOP-DA-CLARA", pcs)      # PC que não é de administrador
+    assert not nfse_ponte.pedido_permitido(cfg, "Clara", "DESKTOP-DO-JOAO", pcs)      # outro usuário, mesmo no PC dele
+    assert not nfse_ponte.pedido_permitido(cfg, None, None, pcs)
+
+
+def test_so_os_enderecos_e_metodos_da_tela_de_emissao():
+    assert nfse_ponte.caminho_ok("GET", "/") and nfse_ponte.caminho_ok("POST", "/api/emitir") and nfse_ponte.caminho_ok("GET", f"/nota/{CHAVE}.pdf")
+    for metodo, caminho in (("DELETE", "/"), ("PUT", "/api/emitir"), ("GET", "/api/emitir/../../x"), ("GET", "/nota/../x.pdf"),
+                            ("GET", "/api/outra"), ("GET", "/etc/passwd"), ("GET", "/nota/curta.pdf"), ("GET", "")):
+        assert not nfse_ponte.caminho_ok(metodo, caminho), (metodo, caminho)
+
+
+def test_cookie_so_vale_com_o_token_da_sessao():
+    cookie = f"{nfse_ponte.NOME_DO_COOKIE}={nfse_ponte.cookie_esperado('tok')}"
+    assert nfse_ponte.cookie_ok(f"outro=1; {cookie}", "tok")
+    assert not nfse_ponte.cookie_ok(cookie, "outro-token") and not nfse_ponte.cookie_ok("", "tok") and not nfse_ponte.cookie_ok(None, "tok")
+
+
+def test_ponte_entrega_a_pagina_o_pdf_binario_e_so_leva_os_cabecalhos_permitidos(tela):
+    r = nfse_ponte.encaminhar_local(tela, "GET", "/", b"", {"Cookie": "painel_nfse=segredo", "X-Token": "do-painel"})
+    assert r["status"] == 200 and nfse_ponte.resposta_de(r)[2] == b"<html>tela de emissao</html>"
+    assert "cookie" not in {k.lower() for k in TelaFalsa.recebidos[-1][2]} and "x-token" not in {k.lower() for k in TelaFalsa.recebidos[-1][2]}
+    pdf = nfse_ponte.resposta_de(nfse_ponte.encaminhar_local(tela, "GET", f"/nota/{CHAVE}.pdf", b"", {}))
+    assert pdf[0] == 200 and pdf[1] == "application/pdf" and pdf[2].endswith(b"\xff\xfe\x00\x01binario")
+    corpo = json.dumps({"valor": "10,00"}).encode()
+    r = nfse_ponte.encaminhar_local(tela, "POST", "/api/emitir", corpo, {"Content-Type": "application/json", "X-Tela-Token": "abc", "Cookie": "x"})
+    enviado = {k.lower(): v for k, v in TelaFalsa.recebidos[-1][2].items()}
+    assert enviado["x-tela-token"] == "abc" and enviado["content-type"] == "application/json" and "cookie" not in enviado
+    assert TelaFalsa.recebidos[-1][3] == corpo and r["status"] == 200
+
+
+def test_ponte_recusa_o_que_nao_e_da_tela_sem_chamar_a_tela(tela):
+    for metodo, caminho in (("GET", "/api/outra"), ("DELETE", "/"), ("GET", "/nota/../x")):
+        assert nfse_ponte.encaminhar_local(tela, metodo, caminho, b"", {})["status"] == 404
+    assert nfse_ponte.encaminhar_local(tela, "POST", "/api/emitir", b"x" * (nfse_ponte.LIMITE_CORPO + 1), {})["status"] == 413
+    assert TelaFalsa.recebidos == []
+
+
+def test_tela_desligada_vira_aviso_claro_e_nao_erro_feio():
+    with socket.socket() as s:                       # uma porta livre: ninguém atende nela
+        s.bind(("127.0.0.1", 0))
+        livre = s.getsockname()[1]
+    status, _, dados = nfse_ponte.resposta_de(nfse_ponte.encaminhar_local(livre, "GET", "/", b"", {}))
+    assert status == 503 and "não está ligada" in json.loads(dados)["erro"]
+
+
+# ---------------------------------------------------------------- Painel do Servidor RA e Painel do João
+
+class EstadoFalso(RedeMixin):
+    def __init__(self, cfg, pcs=(), segredo=b"s", demo=False):
+        self.cfg, self._pcs, self.segredo, self.demo, self.so_ver = cfg, list(pcs), segredo, demo, False
+
+    def pcs(self):
+        return self._pcs
+
+
+def test_servidor_ra_atende_o_pedido_do_painel_do_joao_e_confere_de_novo_quem_pediu(tela):
+    cfg = _cfg(porta=tela)
+    pcs = [{"pc": "DESKTOP-DO-JOAO", "papel": "principal"}]
+    e = EstadoFalso(cfg, pcs)
+    pedido = nfse_ponte.montar_pedido("POST", "/api/conferir", b'{"a": 1}', {"X-Tela-Token": "t", "Cookie": "x"}, "João", "DESKTOP-DO-JOAO")
+    r = e.rede_nfse(pedido)
+    assert r["status"] == 200 and TelaFalsa.recebidos[-1][3] == b'{"a": 1}'
+    for quem, pc in (("Clara", "DESKTOP-DO-JOAO"), ("João", "DESKTOP-DA-CLARA"), (None, None)):
+        with pytest.raises(PermissionError):
+            e.rede_nfse({**pedido, "quem": quem, "pc": pc})
+    with pytest.raises(PermissionError):                       # PC que não hospeda a tela
+        EstadoFalso(_cfg(porta=tela, servidor="OUTRO-PC"), pcs).rede_nfse(pedido)
+    with pytest.raises(PermissionError):                       # demonstração e modo casa nunca emitem
+        EstadoFalso(cfg, pcs, demo=True).rede_nfse(pedido)
+    with pytest.raises(PermissionError):
+        e.rede_nfse({**pedido, "corpo_b64": "isto não é base64!"})
+
+
+def test_painel_do_joao_pergunta_ao_servidor_ra_pela_rede_assinada(monkeypatch):
+    cfg = _cfg(servidor="SERVIDOR-RA")
+    e = EstadoFalso(cfg, [{"pc": "SERVIDOR-RA", "rede": "10.0.0.5:8766"}])
+    chamadas = []
+
+    def perguntar(segredo, endereco, acao, pedido, tempo=0):
+        chamadas.append((endereco, acao, pedido, tempo))
+        return {"status": 200, "tipo": "text/html", "corpo_b64": "b2k="}
+
+    monkeypatch.setattr("painel.estado_rede.rede_local.perguntar", perguntar)
+    status, tipo, dados = e.nfse_servir("GET", "/", b"", {"Cookie": "x"}, "João")
+    assert (status, tipo, dados) == (200, "text/html", b"oi")
+    endereco, acao, pedido, tempo = chamadas[0]
+    assert (endereco, acao) == ("10.0.0.5:8766", "nfse") and pedido["quem"] == "João" and pedido["cabecalhos"] == {} and tempo > 150
+
+
+def test_painel_do_joao_explica_quando_o_servidor_ra_nao_responde(monkeypatch):
+    def cair(*a, **k):
+        raise urllib.error.URLError("sem rede")
+
+    monkeypatch.setattr("painel.estado_rede.rede_local.perguntar", cair)
+    assert EstadoFalso(_cfg(servidor="SERVIDOR-RA"), []).nfse_servir("GET", "/", b"", {}, "João")[0] == 502         # PC não aparece na lista
+    e = EstadoFalso(_cfg(servidor="SERVIDOR-RA"), [{"pc": "SERVIDOR-RA", "rede": "10.0.0.5:8766"}])
+    status, _, dados = e.nfse_servir("GET", "/", b"", {}, "João")
+    assert status == 502 and "Servidor RA" in json.loads(dados)["erro"]
+
+
+# ---------------------------------------------------------------- as rotas /nfse/ do Painel (cookie, Host, Origin, quem pode)
+
+def _painel(monkeypatch, tela_porta, nome="João", principal=True, so_ver=False):
+    cfg = _cfg(porta=tela_porta)
+    estado = EstadoFalso(cfg)
+    estado.so_ver = so_ver
+    estado.marca_tela = lambda: "v1"
+    estado.atualizar = lambda: None
+    monkeypatch.setattr(app_servidor, "nome_do_agente", lambda: nome)
+    monkeypatch.setattr(app_servidor, "e_principal", lambda _cfg: principal)
+    monkeypatch.setattr(app_servidor, "pc_de_admin", lambda _cfg: False)
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), app_servidor.criar_handler(estado, cfg, "token-de-teste", [0]))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, srv.server_address[1]
+
+
+def _pedir(porta, metodo, caminho, corpo=None, cab=None):
+    c = http.client.HTTPConnection("127.0.0.1", porta, timeout=15)
+    c.request(metodo, caminho, body=corpo, headers={"Host": f"127.0.0.1:{app_servidor.PORTA}", **(cab or {})})
+    r = c.getresponse()
+    return r.status, r.read(), r
+
+
+def _cookie(porta):
+    status, _, r = _pedir(porta, "POST", "/api/nfse/sessao", b"{}", {"X-Token": "token-de-teste", "Content-Type": "application/json"})
+    sc = r.getheader("Set-Cookie") or ""
+    return status, sc, sc.split(";")[0]
+
+
+def test_joao_abre_a_tela_pelo_painel_com_o_cookie_da_sessao(monkeypatch, tela):
+    srv, porta = _painel(monkeypatch, tela)
+    try:
+        status, set_cookie, cookie = _cookie(porta)
+        assert status == 200 and "HttpOnly" in set_cookie and "SameSite=Strict" in set_cookie and "Path=/nfse" in set_cookie
+        assert _pedir(porta, "GET", "/nfse")[0] == 301
+        status, corpo, r = _pedir(porta, "GET", "/nfse/", cab={"Cookie": cookie})
+        assert status == 200 and corpo == b"<html>tela de emissao</html>" and r.getheader("X-Frame-Options") == "SAMEORIGIN"
+        status, corpo, _ = _pedir(porta, "POST", "/nfse/api/emitir", b'{"v": 1}', {"Cookie": cookie, "Content-Type": "application/json",
+                                                                                   "Origin": f"http://127.0.0.1:{app_servidor.PORTA}"})
+        assert status == 200 and json.loads(corpo)["ok"] is True
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_sem_cookie_origem_de_outro_site_ou_outro_host_a_tela_nao_abre(monkeypatch, tela):
+    srv, porta = _painel(monkeypatch, tela)
+    try:
+        _, _, cookie = _cookie(porta)
+        assert _pedir(porta, "GET", "/nfse/")[0] == 403
+        assert _pedir(porta, "GET", "/nfse/", cab={"Cookie": "painel_nfse=errado"})[0] == 403
+        # sem corpo: o servidor recusa pelo cabeçalho e não lê nada (com corpo sobrando o Windows às vezes derruba a resposta)
+        assert _pedir(porta, "POST", "/nfse/api/emitir", None, {"Cookie": cookie, "Origin": "http://site-de-fora.com"})[0] == 403
+        c = http.client.HTTPConnection("127.0.0.1", porta, timeout=10)
+        c.request("GET", "/nfse/", headers={"Host": "painel.exemplo.com", "Cookie": cookie})
+        assert c.getresponse().status == 403
+        assert TelaFalsa.recebidos == []
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+@pytest.mark.parametrize("nome,principal,so_ver", [("Clara", True, False), ("João", False, False), ("João", True, True)])
+def test_quem_nao_e_o_joao_no_pc_dele_nem_o_modo_casa_vê_a_tela_ou_ganha_cookie(monkeypatch, tela, nome, principal, so_ver):
+    srv, porta = _painel(monkeypatch, tela, nome=nome, principal=principal, so_ver=so_ver)
+    try:
+        assert "painel_nfse" not in _cookie(porta)[1] and _pedir(porta, "GET", "/nfse/")[0] == 404          # sem cookie nem tela
+        assert _pedir(porta, "POST", "/nfse/api/emitir", None)[0] == 404
+        assert TelaFalsa.recebidos == []
+    finally:
+        srv.shutdown()
+        srv.server_close()

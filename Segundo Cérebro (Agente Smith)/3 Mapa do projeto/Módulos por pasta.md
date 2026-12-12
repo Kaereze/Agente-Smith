@@ -110,6 +110,7 @@ Mexa aqui quando uma TELA precisa de um número novo, uma rota nova ou um jeito 
 | `estado_sistema` | Estado do sistema: versão e atualização, comandos entre PCs, saúde e os vigias em segundo plano. |
 | `leitura_incremental` | A volta do Painel só com o que mudou (01/12/2026, fase 1 do plano de dados). |
 | `mail_analytics_pc` | Recuperar dias do Mail Analytics a pedido do Painel (João, 03/12/2026: o PC da Camila ficou sem gravar de 26/11 a 01/12). |
+| `nfse_ponte` | Ponte para a tela de emissão de NFS-e (projeto NFS-e Automática) dentro da página "Notas fiscais" (12/12/2026, pedido do João). |
 | `notas_dropbox` | Notas fiscais emitidas por agente e por dia, contadas nas pastas do Dropbox (pedido do usuário, 02/12/2026). |
 | `painel_metricas` | Números das telas Visão geral e Hotéis, juntando a Central (solicitações), o Mail Analytics e as |
 | `registros` | O registro (log) de tudo deste PC, para a faxina na aba Agentes do Smith (07/12/2026, pedido do João: "quero ver o log de |
