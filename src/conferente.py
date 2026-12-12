@@ -280,11 +280,14 @@ def reconferir_antigas(namespace, registro):
     return mudancas
 
 
-def _conta_por_smtp(namespace, smtp):
+def _contas_por_smtp(namespace):
+    """{endereço: conta} das contas deste Outlook, perguntando UMA vez. Cada pergunta é uma ida ao Outlook, que responde
+    pela mesma fila da tela: perguntar de novo a cada pendente (1.640 pedidos x 19 contas no PC do João, 12/12/2026)
+    deixava o Outlook ocupado ~65 s por volta e travando para quem estava usando."""
+    contas = {}
     for conta in namespace.Accounts:
-        if (conta.SmtpAddress or "").strip().lower() == smtp:
-            return conta
-    return None
+        contas.setdefault((conta.SmtpAddress or "").strip().lower(), conta)
+    return contas
 
 
 # Procura do e-mail de solicitação (02/12/2026, Outlook travando no PC do João: 2.748 de 2.781 linhas do dia eram
@@ -342,11 +345,13 @@ def _procurar_consolidados(pasta, codigos, ate, achados, contagem, profundidade=
 def _achar_pendentes(namespace, registro, agora):
     """-> {código: item} dos e-mails de solicitação que precisam do selo. Pelo endereço guardado quando vale; os outros numa
     passada por caixa. Quem não aparece numa passada completa só é procurado de novo depois da espera."""
-    achados, por_caixa = {}, {}
+    achados, por_caixa, contas = {}, {}, None
     for codigo, dados in registro.emails.items():
         if not dados.get("precisa_atualizar"):
             continue
-        conta = _conta_por_smtp(namespace, dados["destinatario"])
+        if contas is None:
+            contas = _contas_por_smtp(namespace)
+        conta = contas.get(dados["destinatario"])
         if conta is None:
             if not dados.get("avisado_fora"):
                 logger.warning(f"⚠️ {codigo} foi pra {dados['destinatario']}, que não está neste Outlook — "

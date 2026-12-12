@@ -140,3 +140,27 @@ def test_sem_tempo_para_a_procura_continua_depois_sem_penalizar(monkeypatch):
     monkeypatch.setattr(conferente, "ORCAMENTO_PROCURA_S", 60.0)
     conferente.atualizar_consolidados(Outlook(), ns, reg, AGORA)
     assert aberturas[0] == 100 and reg.emails[codigo(9)]["tentativas"] == 1
+
+
+def test_a_lista_de_contas_e_pedida_uma_vez_por_volta(monkeypatch):
+    """12/12/2026: Outlook travando no PC do João. Eram 1.640 pendentes e 19 contas, e o robô perguntava as contas
+    ao Outlook de novo para cada pendente (~65 s por volta). Agora é uma vez, tenha quantos pendentes tiver."""
+    class Contando(Namespace):
+        pedidas = 0
+
+        @property
+        def Accounts(self):
+            type(self).pedidas += 1
+            return self._contas
+
+        @Accounts.setter
+        def Accounts(self, contas):
+            self._contas = contas
+
+    registro = Registro([codigo(n) for n in range(200)])
+    for n, dados in enumerate(registro.emails.values()):
+        if n % 2:   # metade é de caixa que não está neste Outlook (o caso que mais pesava)
+            dados["destinatario"] = "outra.caixa@exemplo.com.br"
+    achados = conferente._achar_pendentes(Contando(caixa([0], itens_por_pasta=1, subpastas=0)), registro, AGORA)
+    assert achados == {}
+    assert Contando.pedidas == 1

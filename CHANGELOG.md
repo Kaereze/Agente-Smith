@@ -9,6 +9,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicado] — 2026-12-12 (Outlook travando)
+
+- **Corrigido:** o conferente perguntava ao Outlook a lista de contas uma vez para **cada** e-mail esperando o selo ✅ (1.640 no PC do João, 19 contas): cerca de 65 s de Outlook ocupado por volta, e a volta repetia a cada 60 s. Agora pergunta uma vez por volta.
+
 ## [Não publicado] — 2026-12-12 (como a nota vai ficar)
 
 - **Adicionado:** a emissão avisa quando o projeto NFS-e Automática do PC ficou para trás (o botão Atualizar do Painel não o atualiza).
