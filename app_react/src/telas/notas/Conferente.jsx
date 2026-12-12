@@ -1,5 +1,5 @@
-// O conferente: abre depois de ler o print. À esquerda os dados, em três blocos que se confirmam um a um; à direita a nota
-// como vai (ou o print, para comparar). Embaixo, sempre à vista, o que falta e o botão de emitir.
+// O conferente: abre depois de ler o print. À esquerda os dados, em três blocos; à direita a nota como vai (ou o print,
+// para comparar). Embaixo dos dados, sempre à vista, o que falta, o Conferir e o botão de emitir.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Botao from "../../componentes/Botao.jsx";
 import Icone from "../../componentes/Icone.jsx";
@@ -12,8 +12,8 @@ import Previa from "./Previa.jsx";
 import { composicao, modeloDaNota, modeloDoForm } from "./previa.js";
 import { copiar } from "./acoes.js";
 import { mudar, useLoja } from "./loja.js";
-import { ITENS, ENDERECO, GRUPOS, so, brl, numero, aposMudarCampo, garantirCifrao, doRascunho, textoDoRascunho, referenciaDe,
-  ehCnpj, marcaDoGrupo } from "./regras.js";
+import { ITENS, ENDERECO, so, brl, numero, aposMudarCampo, garantirCifrao, doRascunho, textoDoRascunho, referenciaDe,
+  ehCnpj, marcaDaNota } from "./regras.js";
 
 const ICONE_DO_TOM = { erro: "fechar", grave: "alerta", aviso: "alerta", ok: "check" };
 const NOME_DO_TOM = { erro: "Ajustar", grave: "Atenção", aviso: "Conferir", ok: "Certo" };
@@ -38,19 +38,10 @@ export function Lista({ itens }) {
   );
 }
 
-function Grupo({ grupo, titulo, f, conferidos, travado, children }) {
-  const marca = marcaDoGrupo(f, grupo);
-  const ok = conferidos[grupo.id] === marca;
+function Grupo({ titulo, ok, travado, children }) {
   return (
-    <section className={`bloco vidro entra nf-grupo${ok ? " ok" : ""}`} aria-label={grupo.nome}>
-      <div className="nf-grupo-topo">
-        <h3 className="nf-titulo">{titulo}</h3>
-        <Botao pequeno tipo={ok ? "contorno" : "principal"} icone={ok ? "check" : undefined} desligado={travado}
-          titulo={ok ? `${grupo.nome}: conferido. Toque para desmarcar` : `Confirmar: ${grupo.nome.toLowerCase()}`}
-          onClick={() => mudar((e) => ({ conferidos: { ...e.conferidos, [grupo.id]: ok ? "" : marca } }))}>
-          {ok ? "Conferido" : "Confirmar"}
-        </Botao>
-      </div>
+    <section className={`bloco vidro entra nf-grupo${ok ? " ok" : ""}`} aria-label={titulo}>
+      <h3 className="nf-titulo">{titulo}</h3>
       <fieldset disabled={travado}>{children}</fieldset>
     </section>
   );
@@ -137,7 +128,7 @@ function Descricao({ f, travado }) {
 }
 
 export default function Conferente({ base, c, atual, lista, travado, emitida, conferindo, aviso, barra, aoDesligar }) {
-  const { form: f, conferidos, print } = useLoja();
+  const { form: f, conferido, print } = useLoja();
   const { recado } = useAvisos();
   const [lado, setLado] = useState("nota");          // o que aparece à direita: a nota ou o print
   const [vista, setVista] = useState("dados");       // tela estreita: um de cada vez
@@ -152,8 +143,7 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
       : conferindo ? { tipo: "cinza", texto: "Conferindo…" } : { tipo: "ambar", texto: "Rascunho: ainda não passou" };
   const cidade = modelo.tomador?.endereco && so(f.tomador_cep) === modelo.tomador.endereco.cep ? f.municipio : "";
   const folha = <Previa modelo={modelo} itens={composicao(f)} base={base} cidade={cidade} estada={so(f.estada)} selo={selo} emitida={emitida} />;
-  const grupo = Object.fromEntries(GRUPOS.map((g) => [g.id, g]));
-  const comum = { f, conferidos, travado };
+  const comum = { ok: conferido === marcaDaNota(f), travado };
 
   return (
     <div className={`nf-conf vista-${vista}`}>
@@ -166,7 +156,7 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
         {aviso}
         {lista.length > 0 && <div className="bloco vidro nf-olhar"><h3 className="nf-titulo">Pontos para olhar</h3><Lista itens={lista} /></div>}
 
-        <Grupo grupo={grupo.hospede} titulo="Para quem é a nota?" {...comum}>
+        <Grupo titulo="Para quem é a nota?" {...comum}>
           <div className="nf-campos">
             <Campo id="nf-nome" rotulo="Nome do hóspede ou empresa" col={12}><Texto id="nf-nome" valor={f.tomador_nome} aoMudar={definirQuem("tomador_nome")} placeholder="Como está no documento" /></Campo>
             <Campo id="nf-doc" rotulo="CPF ou CNPJ" col={6}><Documento id="nf-doc" valor={f.tomador_doc} aoMudar={definir("tomador_doc")} /></Campo>
@@ -175,7 +165,7 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
           <Endereco key={print?.url || "sem-print"} f={f} />
         </Grupo>
 
-        <Grupo grupo={grupo.estadia} titulo="Quando foi a estadia?" {...comum}>
+        <Grupo titulo="Quando foi a estadia?" {...comum}>
           <div className="nf-campos">
             <Campo id="nf-checkin" rotulo="Check-in" col={3}><Data id="nf-checkin" valor={f.checkin} aoMudar={definir("checkin")} /></Campo>
             <Campo id="nf-checkout" rotulo="Check-out" col={3}><Data id="nf-checkout" valor={f.checkout} aoMudar={definir("checkout")} /></Campo>
@@ -186,7 +176,7 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
           </div>
         </Grupo>
 
-        <Grupo grupo={grupo.valores} titulo="O que entra na nota?" {...comum}>
+        <Grupo titulo="O que entra na nota?" {...comum}>
           <div className="nf-itens">
             {ITENS.map(({ item, campo, nome }) => (
               <div key={item} className={`nf-item${f.inc[item] ? "" : " fora"}`}>

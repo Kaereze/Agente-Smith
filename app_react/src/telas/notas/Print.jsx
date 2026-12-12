@@ -14,7 +14,7 @@ let vez = 0;   // um segundo print colado no meio da leitura vale mais que o pri
 async function conferirTexto(texto, minhaVez) {
   const r = await pedir("api/ler_reserva", { texto });
   if (minhaVez !== vez) return;
-  mudar((e) => ({ form: daReserva(e.form, r), leitura: r, emissao: null, resposta: null, conferidos: {}, etapa: "conferente" }));
+  mudar((e) => ({ form: daReserva(e.form, r), leitura: r, emissao: null, resposta: null, conferido: "", etapa: "conferente" }));
 }
 
 async function receber(arquivo, aoDesligar) {

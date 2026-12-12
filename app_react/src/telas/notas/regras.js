@@ -224,14 +224,10 @@ export const ENDERECO_DE_CNPJ = "tomador com CNPJ: o endereço é obrigatório (
 export const faltaEndereco = (f) => so(f.tomador_cep).length !== 8 || !so(f.tomador_cmun) || !String(f.tomador_logradouro).trim()
   || !String(f.tomador_numero).trim() || !String(f.tomador_bairro).trim();
 
-// O conferente: cada bloco é confirmado à parte, e mudar qualquer dado dele pede a confirmação de novo.
-export const GRUPOS = [
-  { id: "hospede", nome: "Hóspede", campos: ["tomador_nome", "tomador_doc", "estada", ...ENDERECO] },
-  { id: "estadia", nome: "Estadia", campos: ["checkin", "checkout", "diarias", "apartamentos"] },
-  { id: "valores", nome: "Valores", campos: ["inc", ...ITENS.map((i) => i.campo), "manual", "rascunho"] },
-];
-export const marcaDoGrupo = (f, grupo) => JSON.stringify(grupo.campos.map((c) => f[c]));
-export const faltaConfirmar = (f, conferidos) => GRUPOS.filter((g) => conferidos[g.id] !== marcaDoGrupo(f, g));
+// O "Conferir" vale para a nota como ela está: mudou qualquer dado dela, pede conferir de novo.
+const CAMPOS_DA_NOTA = ["tomador_nome", "tomador_doc", "estada", ...ENDERECO, "checkin", "checkout", "diarias", "apartamentos",
+  "inc", ...ITENS.map((i) => i.campo), "manual", "rascunho"];
+export const marcaDaNota = (f) => JSON.stringify(CAMPOS_DA_NOTA.map((c) => f[c]));
 
 // ---------------------------------------------------------------- conferência dos dados
 const centavos = (v) => Math.round(Number(v) * 100);

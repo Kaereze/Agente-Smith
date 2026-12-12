@@ -11,7 +11,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicado] — 2026-12-12 (conferente com a prévia da nota)
 
-- **Mudou (pedido do João):** depois do print abre um conferente: os dados em três blocos que se confirmam um a um e, ao lado, a prévia da nota como vai (ou o print, para comparar). Só emite com os três confirmados, e ainda pede a confirmação na janela.
+- **Mudou (pedido do João):** depois do print abre um conferente: os dados e, ao lado, a prévia da nota como vai (ou o print, para comparar). Um botão **Conferir** confirma tudo de uma vez; só emite depois dele, e ainda pede a confirmação na janela.
 - **Mudou:** endereço e CEP obrigatórios para tomador com CNPJ (continuam opcionais para CPF).
 - **Adicionado:** campo do nº da estada.
 

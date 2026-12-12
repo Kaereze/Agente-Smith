@@ -1,6 +1,6 @@
 // Emitir, em dois passos: primeiro o print (ou preencher à mão), depois o conferente, com a nota à vista.
-// Conferir no esquema oficial é automático e não envia nada; emitir pede os três blocos confirmados e ainda a confirmação
-// numa janela com o resumo.
+// O teste no esquema oficial é automático e não envia nada; emitir pede o "Conferir" e ainda a confirmação numa janela
+// com o resumo.
 import { useEffect, useRef, useState } from "react";
 import Botao from "../../componentes/Botao.jsx";
 import Janela from "../../componentes/Janela.jsx";
@@ -10,7 +10,7 @@ import Print from "./Print.jsx";
 import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { abrirPdf, carregarHistorico, copiar } from "./acoes.js";
 import { ler, limpar, mudar, useLoja } from "./loja.js";
-import { brl, contas, corpoDaNota, temAlgo, dataIncompleta, conferencia, faltaConfirmar, GRUPOS } from "./regras.js";
+import { brl, contas, corpoDaNota, temAlgo, dataIncompleta, conferencia, marcaDaNota } from "./regras.js";
 
 const incertaDe = (r) => !!r && !r.emitida && /NÃO sei se a nota/.test(`${r.erro || ""} ${r.relatorio || ""}`);
 
@@ -69,13 +69,13 @@ function Inicio({ aoDesligar }) {
         {temAlgo(f) && <Botao tipo="principal" icone="check" onClick={irConferir}>Continuar conferindo{f.tomador_nome ? `: ${f.tomador_nome}` : ""}</Botao>}
         {!print?.lendo && <Botao icone="formulario" onClick={irConferir}>Preencher à mão</Botao>}
       </div>
-      <p className="nf-dica">Depois da leitura você confirma os dados e vê a nota inteira antes de emitir.</p>
+      <p className="nf-dica">Depois da leitura você vê a nota inteira, toca em Conferir e só então emite.</p>
     </div>
   );
 }
 
 export default function Emitir({ base, aoDesligar }) {
-  const { etapa, form: f, leitura, print, resposta, emissao, emitidas, historico, conferidos } = useLoja();
+  const { etapa, form: f, leitura, print, resposta, emissao, emitidas, historico, conferido } = useLoja();
   const { recado } = useAvisos();
   const [confirmar, setConfirmar] = useState(null);
   const [perguntarProxima, setPerguntarProxima] = useState(false);
@@ -98,8 +98,8 @@ export default function Emitir({ base, aoDesligar }) {
   }
   const erros = lista.filter((x) => x.tom === "erro").length;
   const atencao = lista.filter((x) => x.tom === "grave" || x.tom === "aviso");
-  const faltando = faltaConfirmar(f, conferidos);
-  const pronta = !!base.emissao && !!atual?.ok && !erros && !faltando.length && !enviando && !jaFoi;
+  const conferida = conferido === marcaDaNota(f);
+  const pronta = !!base.emissao && !!atual?.ok && !erros && conferida && !enviando && !jaFoi;
 
   // Conferir sozinho, um pouco depois da última mudança. Só monta e testa o XML: nada é gravado nem enviado.
   useEffect(() => {
@@ -140,7 +140,6 @@ export default function Emitir({ base, aoDesligar }) {
     return () => window.removeEventListener("keydown", tecla);
   });
 
-  const nomes = faltando.map((g) => g.nome).join(", ");
   const situacao = enviando ? ["", "Enviando ao governo… pode levar até um minuto e meio."]
     : jaFoi ? (emissao.r.emitida ? ["ok", "Nota emitida."] : ["ruim", "Consulte antes de emitir de novo."])
       : print?.lendo ? ["", "Lendo o print…"]
@@ -148,22 +147,27 @@ export default function Emitir({ base, aoDesligar }) {
           : incompleta ? ["ruim", "Complete as datas para conferir."]
             : !atual ? ["", "Conferindo no esquema oficial…"]
               : erros ? ["ruim", `${erros} ${erros === 1 ? "coisa precisa" : "coisas precisam"} de ajuste.`]
-                : faltando.length ? ["atencao", `Falta confirmar: ${nomes}.`]
-                  : atencao.length ? ["atencao", `Tudo confirmado. Há ${atencao.length} ${atencao.length === 1 ? "ponto" : "pontos"} para olhar.`]
-                    : ["ok", "Tudo confirmado. Nada foi enviado ainda."];
+                : !conferida ? ["atencao", "Olhe a nota e toque em Conferir."]
+                  : atencao.length ? ["atencao", `Conferido. Há ${atencao.length} ${atencao.length === 1 ? "ponto" : "pontos"} para olhar.`]
+                    : ["ok", "Conferido. Nada foi enviado ainda."];
 
   const barra = (
     <div className="nf-acao">
       <div className="nf-acao-situacao">
+        <b className="nf-acao-valor">{c.valido && c.total > 0 ? brl(c.total) : "R$ —"}</b>
         <p className={`nf-situacao ${situacao[0]}`} role="status">{enviando && <i className="nf-gira" aria-hidden="true" />}{situacao[1]}</p>
-        {!jaFoi && (base.emissao
-          ? <small className="nf-contagem">{GRUPOS.length - faltando.length} de {GRUPOS.length} blocos confirmados</small>
-          : <small>Emissão desligada: a tela foi aberta sem o certificado.</small>)}
+        {!jaFoi && !base.emissao && <small>Emissão desligada: a tela foi aberta sem o certificado.</small>}
       </div>
-      <b className="nf-acao-valor">{c.valido && c.total > 0 ? brl(c.total) : "R$ —"}</b>
       <div className="nf-acao-botoes">
-        {atual?.falhou && <Botao icone="atualizar" onClick={() => { mudar({ resposta: null }); setDeNovo((n) => n + 1); }}>Conferir de novo</Botao>}
+        {atual?.falhou && <Botao icone="atualizar" onClick={() => { mudar({ resposta: null }); setDeNovo((n) => n + 1); }}>Tentar de novo</Botao>}
         <Botao tipo={jaFoi ? "principal" : "fantasma"} desligado={enviando} onClick={proxima}>Próxima reserva</Botao>
+        {!jaFoi && (
+          <Botao tipo={conferida ? "contorno" : "principal"} icone={conferida ? "check" : undefined} desligado={enviando || !atual?.ok || erros > 0}
+            titulo={conferida ? "Conferido. Toque para desmarcar" : "Confirma todos os dados de uma vez"}
+            onClick={() => mudar({ conferido: conferida ? "" : marcaDaNota(f) })}>
+            {conferida ? "Conferido" : "Conferir"}
+          </Botao>
+        )}
         {!jaFoi && <Botao tipo="verde" icone="enviar" desligado={!pronta} onClick={abrirConfirmacao}>{real ? "Emitir nota" : "Emitir nota de teste"}</Botao>}
       </div>
     </div>

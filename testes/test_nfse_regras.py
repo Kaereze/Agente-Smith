@@ -109,10 +109,11 @@ def test_cnpj_exige_endereco_e_cpf_nao():
     assert r[1] == [] and r[2] == [] and r[3] == 1                     # a mesma frase vinda do projeto não aparece duas vezes
 
 
-def test_estada_forma_a_referencia_e_mudar_um_dado_pede_nova_confirmacao():
+def test_estada_forma_a_referencia_e_mudar_um_dado_pede_conferir_de_novo():
     r = _node('const f = r.daReserva(r.formVazio(), { ...RESERVA, estada: "9001" });'
-              'const marcas = Object.fromEntries(r.GRUPOS.map((g) => [g.id, r.marcaDoGrupo(f, g)]));'
-              'const faltam = (x) => r.faltaConfirmar(x, marcas).map((g) => g.id);'
-              'console.log(JSON.stringify([f.estada, r.referenciaDe("Fulano de Teste", "9001"), r.referenciaDe("", ""), r.faltaConfirmar(f, {}).length, faltam(f),'
-              ' faltam({ ...f, tomador_nome: "OUTRO" }), faltam({ ...f, checkout: "09/12/2026" }), faltam({ ...f, valor_consumo: "1,00" })]))')
-    assert r == ["9001", "FULANO DE TESTE - 9001", "", 3, [], ["hospede"], ["estadia"], ["valores"]]
+              'const marca = r.marcaDaNota(f);'
+              'const vale = (x) => r.marcaDaNota(x) === marca;'
+              'console.log(JSON.stringify([f.estada, r.referenciaDe("Fulano de Teste", "9001"), r.referenciaDe("", ""), vale({ ...f }),'
+              ' vale({ ...f, tomador_nome: "OUTRO" }), vale({ ...f, checkout: "09/12/2026" }), vale({ ...f, valor_consumo: "1,00" }),'
+              ' vale({ ...f, tomador_cep: "88010-530" })]))')
+    assert r == ["9001", "FULANO DE TESTE - 9001", "", True, False, False, False, False]
