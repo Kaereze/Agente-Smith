@@ -81,6 +81,13 @@ export function totalDiarias(diaria, n, aptos, totalReserva) {
   return base;
 }
 
+// "4 diárias × R$ 250,00" só quando a conta fecha; com centavos ou preços diferentes por noite, o que vale é o total.
+export function detalheDasDiarias(c) {
+  const quantas = `${c.n} ${c.n === 1 ? "diária" : "diárias"}${c.aptos > 1 ? ` × ${c.aptos} apartamentos` : ""}`;
+  const fecha = Math.round(c.diaria * c.n * c.aptos * 100) === Math.round(c.diarias * 100);
+  return fecha ? `${quantas} × ${brl(c.diaria)}` : `${quantas}, total da reserva`;
+}
+
 // Os números que a tela mostra, calculados como o projeto calcula.
 export function contas(f) {
   const ci = isoDe(f.checkin), co = isoDe(f.checkout), pelasDatas = noites(ci, co);
@@ -339,6 +346,11 @@ export function conferencia({ form: f, leitura, historico, resposta, hoje, empre
   if (lida) {
     (lida.avisos || []).filter((t) => t !== lida.alerta_pagamento).forEach((t) => por("aviso", "Na leitura: " + t + "."));
     (lida.conferido || []).forEach((t) => por("ok", t));
+    // cruza a nota com o que foi pago (o alerta de pagamento incompleto ou ausente já vem da leitura)
+    const pago = Number(lida.pagamento);
+    if (!lida.alerta_pagamento && pago > 0 && c.valido && centavos(c.total) > centavos(pago)) {
+      por("grave", `A nota (${brl(c.total)}) passa do pagamento lançado na reserva (${brl(pago)}).`);
+    }
   }
 
   const ordem = { erro: 0, grave: 1, aviso: 2, ok: 3 };

@@ -15,6 +15,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - **Mudou:** endereço e CEP obrigatórios para tomador com CNPJ (continuam opcionais para CPF).
 - **Adicionado:** o CNPJ preenche sozinho a razão social e o endereço, pelos dados abertos da Receita Federal (BrasilAPI e Minha Receita; só o CNPJ é enviado).
 - **Adicionado:** campo do nº da estada.
+- **Corrigido:** leitura do print sem consumo (o nº da estada vinha vazio); datas pela tabela de diárias; o total é o da reserva mesmo com diárias de preços diferentes; ISSQN de 2,5% fica fora; aviso quando a nota passa do que foi pago.
 
 ## [Não publicado] — 2026-12-12 (Notas fiscais vira tela do Painel)
 

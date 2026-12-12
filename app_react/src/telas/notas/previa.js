@@ -1,6 +1,6 @@
 // A nota como ela vai: lida do próprio XML (a DPS) que o projeto de NFS-e monta na conferência, que é o que será assinado e
 // enviado. Enquanto a conferência não passa, a mesma folha é montada pelos campos e marcada como rascunho.
-import { ITENS, brl, contas, descricaoDoRascunho, numero, so, textoDoRascunho } from "./regras.js";
+import { detalheDasDiarias, ITENS, brl, contas, descricaoDoRascunho, numero, so, textoDoRascunho } from "./regras.js";
 
 const desfaz = (t) => t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;|&#x27;/g, "'").replace(/&amp;/g, "&");
 const dentro = (xml, nome) => (new RegExp(`<${nome}(?:\\s[^>]*)?>([\\s\\S]*?)</${nome}>`).exec(xml || "") || ["", ""])[1];
@@ -44,8 +44,7 @@ export function composicao(f) {
   return ITENS.map(({ item, campo: nomeDoCampo, nome }, i) => {
     const valor = !c.valido ? 0 : item === "diarias" ? c.diarias : c.extras[i - 1][0];
     const entra = !!f.inc[item] && valor > 0;
-    const detalhe = entra && item === "diarias"
-      ? `${c.n} ${c.n === 1 ? "diária" : "diárias"}${c.aptos > 1 ? ` × ${c.aptos} apartamentos` : ""} × ${brl(c.diaria)}` : "";
+    const detalhe = entra && item === "diarias" ? detalheDasDiarias(c) : "";
     return { item, nome, entra, valor, detalhe, escrito: numero(f[nomeDoCampo]) };
   });
 }

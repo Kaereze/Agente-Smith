@@ -133,3 +133,14 @@ def test_cnpj_preenche_nome_e_endereco_da_receita_e_tira_quando_o_documento_muda
               ' avisos.some((x) => x.texto.includes("BAIXADA"))]))')
     assert r == ["EMPRESA DE EXEMPLO LTDA", "EMPRESA DE EXEMPLO LTDA - 9001", "88010-530", "RUA DAS FLORES", "S/N", "SALA 2",
                  "4205407", "FLORIANOPOLIS / SC", False, "", "", "", True]
+
+
+def test_diarias_com_centavos_nao_mostram_conta_que_nao_fecha_e_nota_acima_do_pago_avisa():
+    r = _node('const f = r.daReserva(r.formVazio(), { ...RESERVA, diarias: 4, checkin: "2026-12-08", checkout: "2026-12-12",'
+              ' valor_diaria: "196.17", valor_consumo: "0.00", valor_total_diarias: "784.70", valor_total: "784.70", pagamento: "784.70" });'
+              'const c = r.contas(f);'
+              'const avisos = (g) => r.conferencia({ form: g, leitura: { valor_total: "784.70", pagamento: "784.70" }, historico: [],'
+              ' hoje: "2026-12-12" }).filter((x) => x.texto.includes("passa do pagamento")).length;'
+              'console.log(JSON.stringify([c.total, r.detalheDasDiarias(c), r.detalheDasDiarias(r.contas({ ...f, valor_total_diarias: "" })),'
+              ' avisos(f), avisos({ ...f, inc: { ...f.inc, consumo: true }, valor_consumo: "10,00" })]))')
+    assert r == [784.7, "4 diárias, total da reserva", "4 diárias × R$ 196,17", 0, 1]

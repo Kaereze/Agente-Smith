@@ -14,7 +14,7 @@ import { copiar } from "./acoes.js";
 import { buscarEmpresa, useCadastroDaEmpresa } from "./cnpj.js";
 import { mudar, useLoja } from "./loja.js";
 import { ITENS, ENDERECO, so, brl, numero, aposMudarCampo, garantirCifrao, doRascunho, textoDoRascunho, referenciaDe,
-  ehCnpj, marcaDaNota } from "./regras.js";
+  ehCnpj, marcaDaNota, detalheDasDiarias } from "./regras.js";
 
 const ICONE_DO_TOM = { erro: "fechar", grave: "alerta", aviso: "alerta", ok: "check" };
 const NOME_DO_TOM = { erro: "Ajustar", grave: "Atenção", aviso: "Conferir", ok: "Certo" };
@@ -199,7 +199,7 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
                   <Marca marcado={f.inc[item]} rotulo={nome} aoMudar={(sim) => escreverForm((a) => ({ ...a, inc: { ...a.inc, [item]: sim } }))} />
                   {item === "diarias" && (
                     <small>{f.inc.diarias && c.valido && c.diaria > 0
-                      ? `${c.n} ${c.n === 1 ? "diária" : "diárias"}${c.aptos > 1 ? ` × ${c.aptos} apartamentos` : ""} × ${brl(c.diaria)} = ${brl(c.diarias)}`
+                      ? `${detalheDasDiarias(c)} = ${brl(c.diarias)}`
                       : "Escreva o valor de uma diária"}</small>
                   )}
                   {Number.isNaN(numero(f[campo])) && <small className="ruim">Valor não entendido: use 0,00</small>}
