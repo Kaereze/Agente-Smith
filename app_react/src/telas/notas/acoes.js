@@ -1,7 +1,7 @@
 // Ações usadas na emissão e no histórico.
 import { api } from "../../api.js";
 import { pedir } from "./conversa.js";
-import { mudar } from "./loja.js";
+import { ler, mudar } from "./loja.js";
 
 export async function carregarHistorico() {
   try {
@@ -11,6 +11,20 @@ export async function carregarHistorico() {
     mudar({ erroHistorico: e.status === 404
       ? "O projeto de NFS-e deste PC ainda não entrega o histórico: atualize-o e entre de novo."
       : "Não consegui ler o histórico." });
+  }
+}
+
+// Pedidos do formulário do Cecomtur sem NF (vêm da planilha, que o Painel já copia). Quem chegou desde a última vez brilha.
+export async function carregarPendentes() {
+  try {
+    const r = await api("/api/nfse/pendentes", {});
+    if (!r?.ok) { mudar({ erroPendentes: r?.motivo || "Não consegui ler os pendentes." }); return; }
+    const antes = ler().pendentes;
+    const vistas = new Set((antes || []).map((p) => p.chave));
+    const novas = antes ? r.pendentes.filter((p) => !vistas.has(p.chave)).map((p) => p.chave) : [];
+    mudar((e) => ({ pendentes: r.pendentes, erroPendentes: "", novas: novas.length ? [...new Set([...e.novas, ...novas])] : e.novas }));
+  } catch {
+    mudar({ erroPendentes: "O Painel deste PC não respondeu." });
   }
 }
 

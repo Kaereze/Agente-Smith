@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { formVazio } from "./regras.js";
 
 const inicial = () => ({
-  aba: "emitir",
+  aba: "pendentes",  // "pendentes" (os pedidos do formulário), "emitir" ou "historico"
   etapa: "reserva",    // "reserva" (o print) ou "conferente" (dados + prévia da nota)
   conferido: "",       // retrato da nota quando ele tocou em Conferir (mudou um dado, pede de novo)
   empresa: null,       // { doc, estado, dados }: o CNPJ consultado na Receita
@@ -16,6 +16,13 @@ const inicial = () => ({
   emitidas: [],        // referências emitidas desde que o Painel abriu
   historico: null,
   erroHistorico: "",
+  pendentes: null,     // pedidos do formulário do Cecomtur ainda sem NF (/api/nfse/pendentes)
+  erroPendentes: "",
+  novas: [],           // chaves que chegaram agora: a linha brilha um instante
+  ativo: "",           // chave do pedido que está na tela de emissão
+  prontas: {},         // chave -> { form, marca }: conferidas por ele (a linha fica verde)
+  feitas: [],          // chaves já emitidas desde que o Painel abriu (somem da lista)
+  emitirAoPronto: false,  // "Emitir" da linha: abre a confirmação assim que a nota estiver pronta
 });
 
 let estado = inicial();
@@ -29,7 +36,7 @@ const assinar = (f) => { ouvintes.add(f); return () => ouvintes.delete(f); };
 export const useLoja = () => useSyncExternalStore(assinar, ler);
 export function limpar(tudo = false) {
   if (estado.print?.url) URL.revokeObjectURL(estado.print.url);
-  const { emitidas, historico, erroHistorico } = estado;
-  estado = tudo ? inicial() : { ...inicial(), emitidas, historico, erroHistorico };
+  const { emitidas, historico, erroHistorico, pendentes, erroPendentes, novas, prontas, feitas } = estado;
+  estado = tudo ? inicial() : { ...inicial(), aba: estado.aba, emitidas, historico, erroHistorico, pendentes, erroPendentes, novas, prontas, feitas };
   ouvintes.forEach((f) => f());
 }

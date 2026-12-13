@@ -1,4 +1,5 @@
 """Tela de emissão de NFS-e dentro do Painel (12/12/2026): só o administrador, no PC dele. Tela, certificado e dados INVENTADOS."""
+import datetime
 import http.client
 import json
 import socket
@@ -404,6 +405,31 @@ def test_rota_de_abrir_o_pdf_exige_a_sessao_e_o_joao_no_pc_dele(monkeypatch, tel
     srv, porta = _painel(monkeypatch, tela, nome="Clara")
     try:
         assert _pedir(porta, "POST", "/api/nfse/abrir_pdf", corpo, cab)[0] == 403 and pedidos == [CHAVE]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_rota_dos_pendentes_so_para_o_joao_no_pc_dele_e_so_do_cecomtur(monkeypatch, tela):
+    """ADR-22: a lista de pedidos do formulário não aparece para outro usuário nem sem o token do Painel."""
+    pedido = {"chave": "k1", "hotel": "Cecomtur", "aba": "Solicitação Nota Fiscal (Cecomtur) (respostas)", "data": datetime.date.today().isoformat(),
+              "carimbo": "01/01/2026 10:00:00", "email": "maria@exemplo.com.br", "nfs": [], "situacao": "aguardando_envio", "partes": 1, "dono": "",
+              "campos": [("Nome Tomador", "Maria Exemplo"), ("Documento Tomador", "111.444.777-35")]}
+    outro = {**pedido, "chave": "k2", "hotel": "Outro Hotel", "aba": "Solicitação Nota Fiscal (Outro Hotel) (respostas)"}
+    monkeypatch.setattr(EstadoFalso, "fila", lambda self, dias=None: [pedido, outro], raising=False)
+    cab = {"X-Token": "token-de-teste", "Content-Type": "application/json"}
+    srv, porta = _painel(monkeypatch, tela)
+    try:
+        status, resposta, _ = _pedir(porta, "POST", "/api/nfse/pendentes", b"{}", cab)
+        corpo = json.loads(resposta)
+        assert status == 200 and [p["chave"] for p in corpo["pendentes"]] == ["k1"] and corpo["pendentes"][0]["doc"] == "11144477735"
+        assert _pedir(porta, "POST", "/api/nfse/pendentes", None, {"X-Token": "outro"})[0] == 403
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    srv, porta = _painel(monkeypatch, tela, nome="Clara")
+    try:
+        assert _pedir(porta, "POST", "/api/nfse/pendentes", None, cab)[0] == 403
     finally:
         srv.shutdown()
         srv.server_close()

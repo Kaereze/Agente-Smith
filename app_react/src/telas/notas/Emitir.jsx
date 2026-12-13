@@ -75,7 +75,7 @@ function Inicio({ aoDesligar }) {
 }
 
 export default function Emitir({ base, aoDesligar }) {
-  const { etapa, form: f, leitura, print, resposta, emissao, emitidas, historico, conferido, empresa } = useLoja();
+  const { etapa, form: f, leitura, print, resposta, emissao, emitidas, historico, conferido, empresa, ativo, emitirAoPronto } = useLoja();
   const { recado } = useAvisos();
   const [confirmar, setConfirmar] = useState(null);
   const [perguntarProxima, setPerguntarProxima] = useState(false);
@@ -100,6 +100,17 @@ export default function Emitir({ base, aoDesligar }) {
   const atencao = lista.filter((x) => x.tom === "grave" || x.tom === "aviso");
   const conferida = conferido === marcaDaNota(f);
   const pronta = !!base.emissao && !!atual?.ok && !erros && conferida && !enviando && !jaFoi;
+
+  // Pedido da lista de pendentes: conferida = a linha fica verde (e guarda a nota como está); mudou algo, deixa de estar.
+  useEffect(() => {
+    if (!ativo) return;
+    const prontas = ler().prontas;
+    if (conferida && !jaFoi) mudar({ prontas: { ...prontas, [ativo]: { form: f, marca: conferido } } });
+    else if (!conferida && prontas[ativo] && !jaFoi) { const { [ativo]: _tira, ...resto } = prontas; mudar({ prontas: resto }); }
+  }, [ativo, conferida, conferido, jaFoi]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {   // "Emitir" da linha verde: abre a janela de confirmação assim que a nota está pronta (o clique final é dele)
+    if (emitirAoPronto && pronta) { mudar({ emitirAoPronto: false }); abrirConfirmacao(); }
+  }, [emitirAoPronto, pronta]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // Conferir sozinho, um pouco depois da última mudança. Só monta e testa o XML: nada é gravado nem enviado.
   useEffect(() => {
@@ -126,12 +137,14 @@ export default function Emitir({ base, aoDesligar }) {
     mudar({ emissao: { chave: pedido.chave, enviando: true } });
     const r = await emitir(pedido.corpo);                    // o que foi confirmado é exatamente o que vai
     const ref = pedido.corpo.referencia.trim();
-    mudar((e) => ({ emissao: { chave: pedido.chave, enviando: false, r }, emitidas: r.emitida && ref ? [...e.emitidas, ref] : e.emitidas }));
+    mudar((e) => ({ emissao: { chave: pedido.chave, enviando: false, r }, emitidas: r.emitida && ref ? [...e.emitidas, ref] : e.emitidas,
+      feitas: r.emitida && e.ativo ? [...e.feitas, e.ativo] : e.feitas }));
     carregarHistorico();
   }
+  const voltar = () => { limpar(); if (ativo) mudar({ aba: "pendentes" }); };   // quem veio da lista volta para ela
   function proxima() {
     if ((temAlgo(f) || f.referencia) && !emissao?.r?.emitida) setPerguntarProxima(true);
-    else limpar();
+    else voltar();
   }
 
   useEffect(() => {
@@ -160,7 +173,7 @@ export default function Emitir({ base, aoDesligar }) {
       </div>
       <div className="nf-acao-botoes">
         {atual?.falhou && <Botao icone="atualizar" onClick={() => { mudar({ resposta: null }); setDeNovo((n) => n + 1); }}>Tentar de novo</Botao>}
-        <Botao tipo={jaFoi ? "principal" : "fantasma"} desligado={enviando} onClick={proxima}>Próxima reserva</Botao>
+        <Botao tipo={jaFoi ? "principal" : "fantasma"} desligado={enviando} onClick={proxima}>{ativo ? "Voltar aos pendentes" : "Próxima reserva"}</Botao>
         {!jaFoi && (
           <Botao tipo={conferida ? "contorno" : "principal"} icone={conferida ? "check" : undefined} desligado={enviando || !atual?.ok || erros > 0}
             titulo={conferida ? "Conferido. Toque para desmarcar" : "Confirma todos os dados de uma vez"}
@@ -184,7 +197,7 @@ export default function Emitir({ base, aoDesligar }) {
       {confirmar && <Confirmacao pedido={confirmar} real={real} aoCancelar={() => setConfirmar(null)} aoEmitir={() => enviar(confirmar)} />}
       {perguntarProxima && (
         <Janela titulo="Apagar esta reserva?" sub="A nota ainda não foi emitida." largura={440} aoFechar={() => setPerguntarProxima(false)}
-          rodape={<><Botao foco onClick={() => setPerguntarProxima(false)}>Continuar nesta</Botao><Botao tipo="perigo" icone="lixo" onClick={() => { setPerguntarProxima(false); limpar(); }}>Apagar e começar a próxima</Botao></>}>
+          rodape={<><Botao foco onClick={() => setPerguntarProxima(false)}>Continuar nesta</Botao><Botao tipo="perigo" icone="lixo" onClick={() => { setPerguntarProxima(false); voltar(); }}>{ativo ? "Apagar e voltar aos pendentes" : "Apagar e começar a próxima"}</Botao></>}>
           Os dados preenchidos vão ser apagados.
         </Janela>
       )}

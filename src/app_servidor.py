@@ -52,7 +52,7 @@ from painel import saude
 from central import fiscal_intelligence
 from painel import painel_metricas as metricas
 from painel import agentes_smith, registros
-from painel import nfse_ponte
+from painel import nfse_pendentes, nfse_ponte
 from painel import rotas_api
 from painel.cache_disco import ler_cache_seguro   # noqa: F401  (usado por testes)
 from painel.resposta_http import VOLATEIS_JUNTO, VOLATEIS_TELA, assinatura_do_texto, assinatura_tela, comprimir_se_vale   # noqa: F401
@@ -1099,6 +1099,11 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                 ok, motivo = nfse_ponte.ligar(cfg, str(corpo.get("senha") or ""))
                 logger.info(f"🧾 Tela de emissão: ligar pela aba Notas fiscais -> {'ligada' if ok else 'recusada'}")
                 return self._json({"ok": ok, "motivo": motivo})
+            if path == "/api/nfse/pendentes":    # pedidos do formulário do Cecomtur ainda sem NF (ADR-22); só o administrador, nos 2 PCs
+                if not pode_nfse():
+                    return self._json({"ok": False, "motivo": "A lista de pendentes é só do administrador, no PC dele."}, 403)
+                dias = nfse_pendentes.configuracao(cfg)[1]
+                return self._json({"ok": True, "pendentes": nfse_pendentes.montar(estado.fila(dias), cfg), "dias": dias})
             if path == "/api/nfse/abrir_pdf":    # a janela do Painel não abre outra janela: o Windows abre o PDF da nota
                 if not pode_nfse():
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)

@@ -9,8 +9,9 @@ import Etiqueta from "../componentes/Etiqueta.jsx";
 import { CabecalhoTela, Bolinha, AbasPilula } from "../componentes/Bloco.jsx";
 import Emitir from "./notas/Emitir.jsx";
 import Historico from "./notas/Historico.jsx";
+import Pendentes from "./notas/Pendentes.jsx";
 import { usarCodigo } from "./notas/conversa.js";
-import { carregarHistorico } from "./notas/acoes.js";
+import { carregarHistorico, carregarPendentes } from "./notas/acoes.js";
 import { limpar, mudar, useLoja } from "./notas/loja.js";
 import { formatarDoc } from "./notas/regras.js";
 import "./notas/Notas.css";
@@ -19,9 +20,15 @@ let baseGuardada = null;   // voltar para esta aba não pisca "procurando…"
 const percentual = (v) => (v === null || v === undefined || v === "" ? "-" : String(v).replace(".", ","));
 
 function Ligada({ base, podeLigar, sair, aoDesligar }) {
-  const { aba, historico, emissao } = useLoja();
+  const { aba, historico, emissao, pendentes, prontas, feitas } = useLoja();
   const real = base.perfil === "producao";
   useEffect(() => { if (base.emissao) carregarHistorico(); }, [base.emissao, base.token]);
+  useEffect(() => {   // o formulário novo aparece sozinho (a planilha chega ao Painel em segundos)
+    carregarPendentes();
+    const t = setInterval(() => { if (!document.hidden) carregarPendentes(); }, 20000);
+    return () => clearInterval(t);
+  }, []);
+  const esperando = (pendentes || []).filter((p) => !feitas.includes(p.chave));
   return (
     <main className="principal vidro nf">
       <div className="nf-tela">
@@ -29,10 +36,10 @@ function Ligada({ base, podeLigar, sair, aoDesligar }) {
         explica={`NFS-e · CNPJ ${formatarDoc(base.prestador_cnpj)} · ${base.municipio} · série ${base.serie} · tributos aprox. ${(base.p_tot_trib || []).map(percentual).join(" / ")}%`}>
         <Etiqueta tipo={real ? "vermelho" : "azul"} icone="alerta">{real ? "Nota real: tem valor fiscal" : "Modo de teste: não vale como nota"}</Etiqueta>
         <AbasPilula rotulo="Emitir ou ver o histórico" valor={aba} aoEscolher={(v) => mudar({ aba: v })}
-          opcoes={[["emitir", "Emitir"], ["historico", historico ? `Histórico (${historico.length})` : "Histórico"]]} />
+          opcoes={[["pendentes", pendentes ? `Pendentes (${esperando.length})` : "Pendentes"], ["emitir", "Emitir"], ["historico", historico ? `Histórico (${historico.length})` : "Histórico"]]} />
         {podeLigar && <Botao pequeno icone="cadeado" desligado={!!emissao?.enviando} onClick={sair}>Sair do certificado</Botao>}
       </CabecalhoTela>
-      {aba === "historico" ? <Historico /> : <Emitir base={base} aoDesligar={aoDesligar} />}
+      {aba === "historico" ? <Historico /> : aba === "pendentes" ? <Pendentes /> : <Emitir base={base} aoDesligar={aoDesligar} />}
       </div>
     </main>
   );
