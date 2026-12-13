@@ -9,6 +9,14 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.13.2] — 2026-12-13 (Notas fiscais: nota sem e-mail, solicitações por e-mail e nota igual à do governo)
+
+- **Adicionado:** botão **Nova nota fiscal** na lista de Pendentes: abre o mesmo conferente com tudo vazio, para nota que não está no e-mail (por exemplo, pedido por telefone). Fica na lista como rascunho até emitir ou descartar.
+- **Adicionado:** **Ler solicitações por e-mail** (Cecomtur, últimos 30 dias): o Painel lê o que está escrito no e-mail (CPF/CNPJ com dígitos conferidos, nome, estada, período, valor) e abre o conferente preenchido. Só sob clique.
+- **Mudou:** a pré-visualização da nota agora é igual ao DANFSe oficial (cabeçalho com logo, blocos e rodapé), com aviso vermelho "SEM VALIDADE FISCAL", e aparece ao lado dos dados quando a nota passa na conferência.
+- **Mudou:** lista de Pendentes em colunas, botões menores, barra de progresso e sem etiquetas de enfeite.
+- **Segurança:** tudo isso só funciona para o João (admin), no PC dele e no Servidor RA; nos outros PCs a rota responde 403.
+
 ## [2026.12.13.1] — 2026-12-13 (Pendentes: conferência com o print)
 
 - **Adicionado:** na lista de Pendentes, cada pedido mostra se bate com o print ("Bate com o print", "Confira com o print" com o motivo, ou "Falta o print"), filtro "Pedem atenção" e esses pedidos primeiro em cada dia. Só avisa; nada impede de emitir.
