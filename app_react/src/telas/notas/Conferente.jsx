@@ -142,8 +142,37 @@ function Descricao({ f, travado }) {
   );
 }
 
+const NOMES_ITENS = { diarias: "diárias", consumo: "consumo", estacionamento: "estacionamento" };
+// O que o hóspede escreveu no formulário (para a pessoa conferir contra o print). O valor só vira campo por um clique, e o clique é dela.
+function DoFormulario({ pedido, c, f }) {
+  const pediu = pedido.itens ? Object.keys(NOMES_ITENS).filter((i) => pedido.itens[i]).map((i) => NOMES_ITENS[i]) : [];
+  const valor = pedido.valor_num;
+  const n = c.n || c.pelasDatas || 0;
+  const porNoite = valor && n > 1 && Math.round(valor * 100) % n === 0 ? valor / n : null;   // só quando dá certo, sem arredondar
+  const pondo = (v) => escreverForm((a) => ({ ...a, valor_diaria: Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), inc: { ...a.inc, diarias: true } }));
+  return (
+    <div className="bloco vidro nf-olhar nf-formulario">
+      <h3 className="nf-titulo">O que o hóspede escreveu no formulário</h3>
+      <ul className="nf-form-dados">
+        <li><b>Pediu na nota:</b> {pediu.length ? pediu.join(", ") : "não respondeu"}{pedido.partes > 1 ? ` · nota dividida em ${pedido.partes}` : ""}</li>
+        {pedido.valor_informado && <li><b>Valor que escreveu:</b> {pedido.valor_num ? brl(pedido.valor_num) : pedido.valor_informado}</li>}
+        {pedido.descricao && <li><b>Descrição pedida:</b> {pedido.descricao}</li>}
+        {pedido.acompanhantes && <li><b>Acompanhantes:</b> {pedido.acompanhantes}</li>}
+        {pedido.telefone && <li><b>Telefone:</b> {pedido.telefone}</li>}
+      </ul>
+      {valor && f.inc.diarias && n >= 1 && (
+        <div className="nf-botoes">
+          <Botao pequeno onClick={() => pondo(valor)}>Usar como valor de uma diária</Botao>
+          {porNoite && <Botao pequeno onClick={() => pondo(porNoite)}>É o total: {brl(porNoite)} por noite</Botao>}
+        </div>
+      )}
+      <small className="nf-sub">O que vale é o print. O que está aqui é o que o hóspede pediu; você pode mudar tudo.</small>
+    </div>
+  );
+}
+
 export default function Conferente({ base, c, atual, lista, travado, emitida, conferindo, aviso, barra, aoDesligar }) {
-  const { form: f, conferido, print } = useLoja();
+  const { form: f, conferido, print, pedido } = useLoja();
   const { recado } = useAvisos();
   const empresa = useCadastroDaEmpresa();
   const [lado, setLado] = useState("nota");          // o que aparece à direita: a nota ou o print
@@ -173,6 +202,7 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
       <div className="nf-dados">
         <Print aoDesligar={aoDesligar} />
         {aviso}
+        {pedido && <DoFormulario pedido={pedido} c={c} f={f} />}
         {lista.length > 0 && <div className="bloco vidro nf-olhar"><h3 className="nf-titulo">Pontos para olhar</h3><Lista itens={lista} /></div>}
 
         <Grupo titulo="Para quem é a nota?" {...comum}>

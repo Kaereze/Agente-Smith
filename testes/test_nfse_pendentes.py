@@ -70,3 +70,11 @@ def test_caixa_dois_emails_do_mesmo_pedido_viram_uma_linha_e_pedido_com_nf_nao_a
     emails = [_email(), _email(hora="10:12:00"), _email(previa="Enviado por: joao@exemplo.com.br", hora="10:05:00")]
     r = nfse_pendentes.montar_da_caixa(emails, fila, CFG)
     assert len(r["pendentes"]) == 1 and r["emails"] == 3 and r["ja_tem_nf"] == 1
+
+
+def test_itens_pedidos_e_valor_escrito_so_leem_o_formulario():
+    assert nfse_pendentes.itens_pedidos("Valor Diárias Hospedagem, Valor Estacionamento") == {"diarias": True, "consumo": False, "estacionamento": True}
+    assert nfse_pendentes.itens_pedidos("Valor Consumo") == {"diarias": False, "consumo": True, "estacionamento": False}
+    assert nfse_pendentes.itens_pedidos("") is None
+    lido = nfse_pendentes.valor_escrito
+    assert (lido("700"), lido("123.45"), lido("1.234"), lido("1234,50"), lido("R$ 99."), lido("0"), lido("abc"), lido("")) == (700.0, 123.45, 1234.0, 1234.5, 99.0, None, None, None)

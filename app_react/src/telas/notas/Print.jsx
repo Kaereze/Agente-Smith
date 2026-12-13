@@ -7,6 +7,7 @@ import Janela from "../../componentes/Janela.jsx";
 import { pedir, TelaDesligada } from "./conversa.js";
 import { lerPrint } from "./ocr.js";
 import { daReserva } from "./regras.js";
+import { incDoPedido } from "./Pendentes.jsx";
 import { ler, mudar, useLoja } from "./loja.js";
 
 // Quando o pedido veio da lista de pendentes, nome, documento e CEP são os que o hóspede escreveu no formulário (o print traz
@@ -15,7 +16,8 @@ function comOHospedeDoFormulario(e, lido) {
   if (!e.ativo) return lido;
   const f = e.form;
   return { ...lido, tomador_nome: f.tomador_nome || lido.tomador_nome, tomador_doc: f.tomador_doc || lido.tomador_doc,
-    tomador_cep: f.tomador_cep || lido.tomador_cep, checkin: lido.checkin || f.checkin, checkout: lido.checkout || f.checkout };
+    tomador_cep: f.tomador_cep || lido.tomador_cep, checkin: lido.checkin || f.checkin, checkout: lido.checkout || f.checkout,
+    inc: (e.pedido && incDoPedido(e.pedido)) || lido.inc };   // o que o hóspede pediu para entrar na nota; os valores são os do print
 }
 
 let vez = 0;   // um segundo print colado no meio da leitura vale mais que o primeiro

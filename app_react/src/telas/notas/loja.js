@@ -21,6 +21,7 @@ const inicial = () => ({
   infoPendentes: { sem_pedido: 0, emails: 0 },   // da Caixa de Entrada: e-mails do formulário vistos e os que não achei na planilha
   novas: [],           // chaves que chegaram agora: a linha brilha um instante
   ativo: "",           // chave do pedido que está na tela de emissão
+  pedido: null,        // o pedido inteiro (o que o hóspede escreveu no formulário), para a dica no conferente
   prontas: {},         // chave -> { form, marca }: conferidas por ele (a linha fica verde)
   feitas: [],          // chaves já emitidas desde que o Painel abriu (somem da lista)
   emitirAoPronto: false,  // "Emitir" da linha: abre a confirmação assim que a nota estiver pronta

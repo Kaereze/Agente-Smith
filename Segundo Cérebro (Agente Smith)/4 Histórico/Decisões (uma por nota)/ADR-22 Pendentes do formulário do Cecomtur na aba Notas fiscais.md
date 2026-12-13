@@ -17,6 +17,11 @@ tags: [cerebro/historico, decisao, nfse]
 - Só o administrador, no PC dele e no Servidor RA (a mesma regra da tela de emissão, ADR-15). Outros PCs e usuários não veem a lista nem a rota.
 - Chegou pedido novo: a linha entra com um brilho curto e a aba mostra o contador. O Painel olha de 20 em 20 segundos.
 
+## Atualização (13/12/2026)
+- **A lista vem da Caixa de entrada do Cecomtur** (e-mails "Solicitação NF - Cecomtur" no PC do João, vistos também no Servidor RA); os dados vêm da planilha, ligados pelo e-mail do hóspede e pela hora. Pedido cujo e-mail saiu da caixa sai da lista.
+- **O conferente já abre pré-programado pelo formulário:** os itens marcados na pergunta "Informações necessárias na Nota Fiscal" (diárias, consumo, estacionamento) vêm marcados; o resto fica como está. Despesas de hospedagem nunca vêm marcada.
+- **Valor que o hóspede escreveu:** só entra no campo quando não há dúvida (um item só, ou diária de uma noite). Nos outros casos aparece numa caixa "O que o hóspede escreveu" com botões; o clique é do João. Tudo pode ser mudado. O print continua mandando nos valores.
+
 ## Onde está
 `src/painel/nfse_pendentes.py`, rota `POST /api/nfse/pendentes` (`app_servidor.py`), `app_react/src/telas/notas/Pendentes.jsx`, `loja.js`, `Print.jsx`, `Emitir.jsx`; testes em `testes/test_nfse_pendentes.py`.
 

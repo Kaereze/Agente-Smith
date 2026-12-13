@@ -41,6 +41,32 @@ def _so_digitos(texto):
     return re.sub(r"\D", "", str(texto or ""))
 
 
+def itens_pedidos(texto):
+    """"Valor Diárias Hospedagem, Valor Consumo" (a pergunta do formulário) -> {"diarias": True, "consumo": True, "estacionamento": False}.
+    None quando o hóspede não respondeu: a tela segue com o que ela já faz."""
+    t = _sem_acento(texto)
+    if not t:
+        return None
+    return {"diarias": "diaria" in t, "consumo": "consumo" in t, "estacionamento": "estacionamento" in t}
+
+
+def valor_escrito(texto):
+    """O que o hóspede digitou em "Valor da Nota Fiscal" -> número, ou None se não deu para entender. Não calcula nada:
+    só lê ("700", "123.45", "1.234" = mil duzentos e trinta e quatro, "1234,50")."""
+    t = re.sub(r"[^\d.,]", "", str(texto or "")).strip(".,")
+    if not t:
+        return None
+    if "," in t:
+        t = t.replace(".", "").replace(",", ".")
+    elif re.fullmatch(r"\d{1,3}(\.\d{3})+", t):
+        t = t.replace(".", "")
+    try:
+        valor = float(t)
+    except ValueError:
+        return None
+    return valor if valor > 0 else None
+
+
 def configuracao(cfg):
     """(hotel em minúsculas, dias) do config.json -> nfse.pendentes_hotel / nfse.pendentes_dias."""
     nfse = (cfg or {}).get("nfse") or {}
@@ -88,6 +114,7 @@ def montar(fila, cfg, hoje=None):
             "cep": _so_digitos(c["cep"]), "telefone": _so_digitos(c["telefone"]), "email": pedido.get("email", ""),
             "checkin": c["checkin"], "checkout": c["checkout"], "informacoes": c["informacoes"],
             "descricao": c["descricao"], "acompanhantes": c["acompanhantes"], "valor_informado": c["valor_informado"],
+            "valor_num": valor_escrito(c["valor_informado"]), "itens": itens_pedidos(c["informacoes"]),
             "partes": int(pedido.get("partes") or 1),
             "em_tratamento": bool(pedido.get("dono")),
         })

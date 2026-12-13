@@ -22,14 +22,31 @@ function estadia(p) {
 }
 
 // O que o formulário já sabe do hóspede. O resto (valores, diárias) vem do print.
+// Os itens que ele marcou no formulário ("Valor Diárias Hospedagem, Valor Estacionamento") já vêm marcados. O valor que ele escreveu só
+// entra quando não há dúvida de onde vai: um item só (estacionamento, consumo) ou diária de uma noite. Sem conta: o que está no
+// formulário é o que aparece. Tudo pode ser mudado.
+const dinheiro = (n) => Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export function incDoPedido(p) {
+  return p.itens ? { diarias: p.itens.diarias, consumo: p.itens.consumo, estacionamento: p.itens.estacionamento, despesas: false } : null;
+}
 export function formDoPedido(p) {
-  return { ...formVazio(), tomador_nome: String(p.nome || "").trim().toUpperCase(), tomador_doc: formatarDoc(p.doc || ""),
+  const base = { ...formVazio(), tomador_nome: String(p.nome || "").trim().toUpperCase(), tomador_doc: formatarDoc(p.doc || ""),
     tomador_cep: p.cep || "", checkin: p.checkin || "", checkout: p.checkout || "" };
+  const inc = incDoPedido(p);
+  if (!inc) return base;
+  const f = { ...base, inc };
+  const escolhidos = ["diarias", "consumo", "estacionamento"].filter((i) => inc[i]);
+  if (p.valor_num && escolhidos.length === 1) {
+    if (escolhidos[0] === "estacionamento") f.valor_estacionamento = dinheiro(p.valor_num);
+    else if (escolhidos[0] === "consumo") f.valor_consumo = dinheiro(p.valor_num);
+    else if (noites(isoDe(p.checkin), isoDe(p.checkout)) === 1) f.valor_diaria = dinheiro(p.valor_num);
+  }
+  return f;
 }
 
 export function abrirPedido(p, { emitir = false } = {}) {
   const pronta = ler().prontas[p.chave];
-  mudar({ aba: "emitir", etapa: "conferente", ativo: p.chave, form: pronta ? pronta.form : formDoPedido(p), leitura: null, print: null,
+  mudar({ aba: "emitir", etapa: "conferente", ativo: p.chave, pedido: p, form: pronta ? pronta.form : formDoPedido(p), leitura: null, print: null,
     resposta: null, emissao: null, conferido: pronta ? pronta.marca : "", empresa: null, emitirAoPronto: emitir && !!pronta,
     novas: [] });
 }
