@@ -1105,7 +1105,10 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                 if (cfg.get("nfse") or {}).get("pendentes_fonte") == "planilha":   # modo antigo: tudo da planilha, sem olhar a caixa
                     dias = nfse_pendentes.configuracao(cfg)[1]
                     return self._json({"ok": True, "pendentes": nfse_pendentes.montar(estado.fila(dias), cfg), "dias": dias})
-                resposta = nfse_pendentes.montar_da_caixa(estado.lista_correio().get("emails", []), estado.fila(60), cfg)
+                todos = estado.lista_correio().get("emails", [])
+                if not todos:   # o Painel acabou de ligar e ainda não leu as caixas: lista vazia agora enganaria ("nada pendente")
+                    return self._json({"ok": False, "motivo": "O Painel ainda está lendo as caixas de e-mail. Tente de novo em instantes."})
+                resposta = nfse_pendentes.montar_da_caixa(todos, estado.fila(60), cfg)
                 return self._json({"ok": True, **resposta})
             if path == "/api/nfse/abrir_pdf":    # a janela do Painel não abre outra janela: o Windows abre o PDF da nota
                 if not pode_nfse():
