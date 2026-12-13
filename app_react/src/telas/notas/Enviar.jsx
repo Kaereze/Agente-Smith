@@ -20,13 +20,13 @@ export default function Enviar() {
   const { historico, erroHistorico } = useLoja();
   const { recado } = useAvisos();
   const envios = useEnvios();
-  const [dados, setDados] = useState({});
+  const [dados, setDados] = useState(null);   // null = ainda lendo (para as já enviadas não piscarem na lista)
   const [marcadas, setMarcadas] = useState([]);
   const [escrita, setEscrita] = useState(null);   // { modo, email, extra, chaves }
   const [preparando, setPreparando] = useState(false);
 
-  const lerDados = async (enviadas) => {
-    try { const r = await api("/api/nfse/envios", enviadas ? { enviadas } : {}); if (r?.ok) setDados(r.envios || {}); } catch { /* lista sem os dados de envio */ }
+  const lerDados = async (mudanca = {}) => {
+    try { const r = await api("/api/nfse/envios", mudanca); setDados((d) => (r?.ok ? r.envios || {} : d || {})); } catch { setDados((d) => d || {}); }
   };
   const [doFormulario, setDoFormulario] = useState({});   // e-mail informado no formulário, para as notas sem um guardado
   useEffect(() => { carregarHistorico(); lerDados(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -35,14 +35,18 @@ export default function Enviar() {
     const lista = historico.filter((n) => n.chave).map((n) => ({ chave: n.chave, doc: n.documento || "", nome: n.tomador || "" }));
     api("/api/nfse/envios", { notas: lista }).then((r) => r?.ok && setDoFormulario(r.do_formulario || {})).catch(() => {});
   }, [historico]);
-  const paraDe = (chave) => dados[chave]?.para || doFormulario[chave] || "";
+  const paraDe = (chave) => dados?.[chave]?.para || doFormulario[chave] || "";
 
-  const notas = (historico || []).filter((n) => n.situacao === "emitida" && n.pdf && n.chave);
-  const marcar = (n, sim) => {
-    const reserva = reservaDe(dados[n.chave]);
-    const juntas = reserva ? notas.filter((x) => reservaDe(dados[x.chave]) === reserva).map((x) => x.chave) : [n.chave];
-    setMarcadas((m) => (sim ? [...new Set([...m, ...juntas])] : m.filter((c) => !juntas.includes(c))));
-  };
+  const emitidas = (historico || []).filter((n) => n.situacao === "emitida" && n.pdf && n.chave);
+  const notas = dados === null ? [] : emitidas.filter((n) => !dados[n.chave]?.enviada);   // enviada some daqui e fica no Histórico
+  const jaForam = emitidas.length - notas.length;
+  // uma linha por e-mail: tudo que vai para a mesma pessoa sai junto; sem e-mail, junta só o que é da mesma reserva
+  const grupos = [...notas.reduce((m, n) => {
+    const k = paraDe(n.chave).toLowerCase() || reservaDe(dados[n.chave]) || n.chave;
+    return m.set(k, [...(m.get(k) || []), n]);
+  }, new Map())];
+  const marcar = (chaves, sim) => setMarcadas((m) => (sim ? [...new Set([...m, ...chaves])] : m.filter((c) => !chaves.includes(c))));
+  const escolhidasAgora = marcadas.filter((c) => notas.some((n) => n.chave === c));
 
   async function preparar(chaves) {
     setPreparando(true);
@@ -53,11 +57,14 @@ export default function Enviar() {
         const r = await fetch(`/nfse/nota/${n.chave}.pdf`, { credentials: "same-origin" });
         if (!r.ok) throw new Error("pdf");
         const blob = await r.blob();
-        const nome = `${nomeDaNota(n, dados[n.chave]).replace(/[\\/:*?"<>|]/g, " ")}.pdf`;
+        const nome = `${nomeDaNota(n, dados?.[n.chave]).replace(/[\\/:*?"<>|]/g, " ")}.pdf`;
         anexos.push({ tipo: "arquivo", nome, file: blob, bytes: blob.size });
       }
-      const d = escolhidas.map((n) => dados[n.chave]).find((x) => x?.para || x?.email_id) || {};
-      const extra = { anexos, para: escolhidas.map((n) => paraDe(n.chave)).find(Boolean) || "", conta: d.conta || "" };
+      const paras = [...new Set(escolhidas.map((n) => paraDe(n.chave).toLowerCase()).filter(Boolean))];
+      const misturou = paras.length > 1;   // pessoas diferentes: o Para fica em branco para ninguém receber a nota de outro sem querer
+      if (misturou) recado("Atenção: você marcou notas de e-mails diferentes. Confira e digite o Para.", true);
+      const d = misturou ? {} : escolhidas.map((n) => dados?.[n.chave]).find((x) => x?.para || x?.email_id) || {};
+      const extra = { anexos, para: misturou ? "" : paras[0] || "", conta: d.conta || "" };
       if (d.email_id) {   // o pedido ainda está na caixa: responde a ele
         const o = await api(`/api/email/opcoes?id=${encodeURIComponent(d.email_id)}`).catch(() => null);
         if (o && !o.erro && o.ok !== false) { setEscrita({ modo: "resp", email: { ...o.email, id: d.email_id }, extra, chaves }); return; }
@@ -78,34 +85,34 @@ export default function Enviar() {
     recado(r.aviso ? `Pedido de envio entregue · ${r.aviso}` : "Pedido de envio entregue");
     const { chaves, modo, extra } = escrita;
     setEscrita(null); setMarcadas([]);
-    lerDados(chaves);
-    envios.seguir(r.id, { oque: "a nota fiscal", modo, extra: { ...extra, rascunho: ctx.rascunho } });
+    lerDados({ enviadas: chaves });
+    envios.seguir(r.id, { oque: "a nota fiscal", modo, extra: { ...extra, rascunho: ctx.rascunho },
+      aoFalhou: () => lerDados({ falharam: chaves }) });   // não saiu: a nota volta para esta lista
   }
 
-  if (historico === null) return <section className="bloco vidro nf-vazio"><p className="resposta" role="status">{erroHistorico || "Lendo as notas…"}</p></section>;
+  if (historico === null || dados === null) return <section className="bloco vidro nf-vazio"><p className="resposta" role="status">{erroHistorico || "Lendo as notas…"}</p></section>;
 
   return (
     <>
     <section className="bloco vidro entra nf-historico">
       <div className="nf-historico-topo">
-        <p className="resposta">{notas.length === 0 ? "Nenhuma nota para enviar." : "Marque as notas e envie. Notas da mesma reserva são marcadas juntas e vão num e-mail só."}</p>
-        <Botao tipo="principal" icone="envelope" desligado={!marcadas.length || preparando} onClick={() => preparar(marcadas)}>
-          {preparando ? "Preparando…" : marcadas.length ? `Enviar ${marcadas.length} ${marcadas.length === 1 ? "nota" : "notas"} por e-mail` : "Enviar por e-mail"}
+        <p className="resposta">{notas.length === 0 ? "Nada para enviar." : `${notas.length} ${notas.length === 1 ? "nota" : "notas"} a enviar, ${grupos.length} ${grupos.length === 1 ? "e-mail" : "e-mails"}.`}
+          {jaForam > 0 && ` ${jaForam} já ${jaForam === 1 ? "enviada está" : "enviadas estão"} no Histórico.`}</p>
+        <Botao tipo="principal" icone="envelope" desligado={!escolhidasAgora.length || preparando} onClick={() => preparar(escolhidasAgora)}>
+          {preparando ? "Preparando…" : escolhidasAgora.length ? `Enviar ${escolhidasAgora.length} ${escolhidasAgora.length === 1 ? "nota" : "notas"} por e-mail` : "Enviar por e-mail"}
         </Botao>
       </div>
       <ul className="nf-envios">
-        {notas.map((n) => {
-          const d = dados[n.chave];
+        {grupos.map(([k, itens]) => {
+          const chaves = itens.map((n) => n.chave);
           return (
-            <li key={n.chave}>
+            <li key={k}>
               <label>
-                <input type="checkbox" checked={marcadas.includes(n.chave)} onChange={(e) => marcar(n, e.target.checked)} />
-                <b>NF {n.n_nfse}</b>
-                <span className="quem">{n.tomador || "Não identificado"}<small>{paraDe(n.chave) || "sem e-mail no pedido: você digita o Para"}</small></span>
-                <span>{brl(valorDaNota(n))}</span>
-                <small>{dataBR((n.emitida_em || "").slice(0, 10))}</small>
-                {d?.enviada ? <Etiqueta tipo="verde">Enviada {dataBR(d.enviada.slice(0, 10))}</Etiqueta> : <Etiqueta tipo="cinza">A enviar</Etiqueta>}
+                <input type="checkbox" checked={chaves.every((c) => marcadas.includes(c))} onChange={(e) => marcar(chaves, e.target.checked)} />
+                <span className="quem"><b>{paraDe(chaves[0]) || "Sem e-mail no pedido: você digita o Para"}</b>
+                  {itens.map((n) => <small key={n.chave}>NF {n.n_nfse} · {n.tomador || "Não identificado"} · {brl(valorDaNota(n))} · {dataBR((n.emitida_em || "").slice(0, 10))}</small>)}</span>
               </label>
+              <Botao pequeno icone="envelope" desligado={preparando} onClick={() => preparar(chaves)}>{itens.length > 1 ? `Enviar as ${itens.length}` : "Enviar"}</Botao>
             </li>
           );
         })}

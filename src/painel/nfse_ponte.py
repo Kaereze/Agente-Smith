@@ -305,11 +305,14 @@ def envios(pasta_estado):
 
 
 def marcar_enviada(pasta_estado, chaves, quando):
-    """Anota que o pedido de envio destas notas foi entregue. -> True se gravou."""
+    """Anota que o pedido de envio destas notas foi entregue (quando="" tira a marca: o envio falhou). -> True se gravou."""
     dados = _nomes_guardados(pasta_estado)
     for chave in chaves or []:
         if _CHAVE_DE_NOTA.fullmatch(str(chave)):
-            dados[str(chave)] = {**(dados.get(str(chave)) or {}), "enviada": str(quando)}
+            nota = {**(dados.get(str(chave)) or {}), "enviada": str(quando)}
+            if not quando:
+                del nota["enviada"]
+            dados[str(chave)] = nota
     try:
         os.makedirs(pasta_estado, exist_ok=True)
         caminho = os.path.join(pasta_estado, ARQUIVO_DOS_NOMES)

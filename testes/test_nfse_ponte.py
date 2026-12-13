@@ -492,3 +492,10 @@ def test_envio_guardado_junto_com_o_nome_e_marcado_como_enviado(tmp_path):
     assert d["para"] == "h@exemplo.com" and d["email_id"] == "abc" and "outro" not in d and "FULANO DE TAL" in d["nome"]
     assert nfse_ponte.marcar_enviada(str(tmp_path), [chave, "lixo"], "2026-12-13T15:00:00")
     assert nfse_ponte.envios(str(tmp_path))[chave]["enviada"].startswith("2026-12-13") and "lixo" not in nfse_ponte.envios(str(tmp_path))
+
+
+def test_envio_que_falhou_tira_a_marca_de_enviada(tmp_path):
+    chave = "2" * 50
+    nfse_ponte.marcar_enviada(str(tmp_path), [chave], "2026-12-13T15:00:00")
+    nfse_ponte.marcar_enviada(str(tmp_path), [chave], "")
+    assert "enviada" not in nfse_ponte.envios(str(tmp_path))[chave]

@@ -22,6 +22,9 @@ export default function Historico() {
   const { recado } = useAvisos();
   const [busca, setBusca] = useState("");
   const [detalhe, setDetalhe] = useState(null);
+  const [envios, setEnvios] = useState({});   // o que já foi enviado por e-mail (aba Enviar)
+  useEffect(() => { api("/api/nfse/envios", {}).then((r) => r?.ok && setEnvios(r.envios || {})).catch(() => {}); }, []);
+  const enviada = (n) => envios[n.chave]?.enviada;
   const [baixando, setBaixando] = useState(null);   // { nota, titular, estada }: titular da reserva e nº da estada antes de salvar com o nome certo
   const [ultima, setUltima] = useState(null);       // a reserva da última nota baixada: nota dividida = mesmo titular e estada nas outras
   async function pedirEstada(n) {
@@ -53,7 +56,10 @@ export default function Historico() {
     { chave: "numero", titulo: "Número", render: (n) => <span className="nf-nunca-quebra">{n.n_nfse ? `NFS-e ${n.n_nfse}` : `DPS ${n.n_dps}`}</span> },
     { chave: "tomador", titulo: "Hóspede", render: (n) => <>{n.tomador || "Não identificado"}{n.documento && <small className="nf-sub">{formatarDoc(n.documento)}</small>}</> },
     { chave: "valor", titulo: "Valor", direita: true, render: (n) => <span className="nf-nunca-quebra">{brl(valorDaNota(n))}</span> },
-    { chave: "situacao", titulo: "Situação", render: (n) => <Situacao n={n} /> },
+    { chave: "situacao", titulo: "Situação", render: (n) => (
+      <span className="nf-botoes nf-nunca-quebra"><Situacao n={n} />
+        {enviada(n.nota) && <span title={`Enviada por e-mail em ${quando(enviada(n.nota))}`}><Etiqueta tipo="azul">Enviada</Etiqueta></span>}</span>
+    ) },
     { chave: "acoes", titulo: "", direita: true, render: (n) => (
       <span className="nf-botoes fim">
         {n.pdf && <Botao pequeno icone="baixar" onClick={() => pedirEstada(n.nota)}>Baixar</Botao>}
@@ -119,6 +125,7 @@ export default function Historico() {
             {detalhe.pdf && <Botao tipo="principal" icone="baixar" onClick={() => pedirEstada(detalhe)}>Baixar o PDF</Botao>}
           </>}>
           <Situacao n={detalhe} />
+          {enviada(detalhe) && <> <Etiqueta tipo="azul">Enviada em {quando(enviada(detalhe))}</Etiqueta></>}
           {detalhe.situacao === "consultar" && <p className="nf-aviso real">O governo não respondeu quando esta nota foi enviada. Consulte antes de emitir outra para o mesmo hóspede.</p>}
           <dl className="nf-resumo">
             <div><dt>Valor</dt><dd className="valor">{brl(valorDaNota(detalhe))}</dd></div>
