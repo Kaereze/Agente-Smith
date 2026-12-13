@@ -27,8 +27,8 @@ async function conferirTexto(texto, minhaVez) {
   if (minhaVez !== vez) return;
   guardar("Leitura do print");
   mudar((e) => e.secoes.length
-    ? { ...aplicarLeitura(e, r), leitura: r, etapa: "conferente" }   // pedido com várias notas: o print vale para todas, cada uma com o seu valor
-    : { form: comOHospedeDoFormulario(e, daReserva(e.form, r)), leitura: r, emissao: null, resposta: null, conferido: "", empresa: null, etapa: "conferente" });
+    ? { ...aplicarLeitura(e, r), leitura: r, leituras: e.ativo ? { ...e.leituras, [e.ativo]: r } : e.leituras, etapa: "conferente" }   // pedido com várias notas: o print vale para todas, cada uma com o seu valor
+    : { form: comOHospedeDoFormulario(e, daReserva(e.form, r)), leitura: r, leituras: e.ativo ? { ...e.leituras, [e.ativo]: r } : e.leituras, emissao: null, resposta: null, conferido: "", empresa: null, etapa: "conferente" });
 }
 
 async function receber(arquivo, aoDesligar) {

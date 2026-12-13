@@ -12,6 +12,7 @@ import EmitirLote from "./EmitirLote.jsx";
 import Icone from "../../componentes/Icone.jsx";
 import { semAcento } from "../../dados/formulario.js";
 import { formatarDoc, isoDe, noites, so } from "./regras.js";
+import { compararComPrint } from "./comparar.js";
 import { andamento, chaveSecao, criarSecoes, rascunhosCom, trabalhoDe } from "./secoes.js";
 import { guardar, ler, mudar, useLoja } from "./loja.js";
 
@@ -57,12 +58,12 @@ export function abrirPedido(p, { emitir = false } = {}) {
   const s = secoes[i];
   const marca = s.conferido;
   mudar({ aba: "emitir", etapa: "conferente", ativo: p.chave, pedido: p, rascunhos, secoes, secao: i, ...trabalhoDe(s),
-    leitura: salvo?.leitura || null, print: null, emitirAoPronto: emitir && secoes.length === 1 && !!marca, novas: [] });
+    leitura: salvo?.leitura || e.leituras[p.chave] || null, print: null, emitirAoPronto: emitir && secoes.length === 1 && !!marca, novas: [] });
 }
 
 export default function Pendentes({ base, aoDesligar }) {
   const lojaTudo = useLoja();
-  const { pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, ativo, rascunhos, escondidas } = lojaTudo;
+  const { pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, ativo, rascunhos, escondidas, leituras } = lojaTudo;
   const excluir = useExcluirPedido();
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("todas");   // todas · falta · conferidas
@@ -72,16 +73,19 @@ export default function Pendentes({ base, aoDesligar }) {
   const lista = useMemo(() => (pendentes || []).filter((p) => !andamento(p, lojaTudo).completo && !escondidas.includes(p.chave)), [pendentes, feitas, escondidas, rascunhos]);   // eslint-disable-line react-hooks/exhaustive-deps
   const chavesProntas = (p) => { const a = andamento(p, lojaTudo); return Array.from({ length: a.n }, (_, i) => chaveSecao(p.chave, i)).filter((k) => prontas[k] && !feitas.includes(k)); };
   const pedidoPronto = (p) => { const a = andamento(p, lojaTudo); return a.faltam === 0 && a.conferidas > 0; };
+  const confere = (p) => compararComPrint(p, leituras[p.chave] || rascunhos[p.chave]?.leitura);   // só avisa
+  const pedeAtencao = (p) => !pedidoPronto(p) && (confere(p).estado === "confira" || p.partes > 1 || !!p.separar_estacionamento);
   const prontasN = lista.reduce((t, p) => t + chavesProntas(p).length, 0);   // notas conferidas, prontas para emitir
   const pedidosProntos = lista.filter(pedidoPronto).length
   const grupos = useMemo(() => {
     const procurado = semAcento(busca), numeros = so(busca);
-    const vistas = lista.filter((p) => (filtro === "falta" ? !pedidoPronto(p) : filtro === "conferidas" ? pedidoPronto(p) : true))
+    const vistas = lista.filter((p) => (filtro === "falta" ? !pedidoPronto(p) : filtro === "conferidas" ? pedidoPronto(p) : filtro === "atencao" ? pedeAtencao(p) : true))
       .filter((p) => !procurado || semAcento(p.nome).includes(procurado) || (numeros.length >= 3 && so(p.doc).includes(numeros)));
     const porDia = new Map();
     vistas.forEach((p) => { const d = p.data || ""; porDia.set(d, [...(porDia.get(d) || []), p]); });
+    porDia.forEach((v, d) => porDia.set(d, [...v].sort((a, b) => Number(pedeAtencao(b)) - Number(pedeAtencao(a)))));   // quem pede atenção vem primeiro no dia
     return [...porDia.entries()];
-  }, [lista, busca, filtro, prontas, rascunhos, feitas]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [lista, busca, filtro, prontas, rascunhos, feitas, leituras]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (pendentes === null) {
     return (
@@ -113,7 +117,7 @@ export default function Pendentes({ base, aoDesligar }) {
           <input type="search" value={busca} placeholder="Nome ou CPF" onChange={(e) => setBusca(e.target.value)} />
         </label>
         <div className="abas-pilula" role="group" aria-label="Mostrar">
-          {[["todas", `Todas (${lista.length})`], ["falta", `Falta conferir (${faltam})`], ["conferidas", `Conferidas (${pedidosProntos})`]].map(([v, t]) => (
+          {[["todas", `Todas (${lista.length})`], ["atencao", `Pedem atenção (${lista.filter(pedeAtencao).length})`], ["falta", `Falta conferir (${faltam})`], ["conferidas", `Conferidas (${pedidosProntos})`]].map(([v, t]) => (
             <button key={v} type="button" aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{t}</button>
           ))}
         </div>
@@ -135,6 +139,7 @@ export default function Pendentes({ base, aoDesligar }) {
                 {itens.map((p) => {
                   const a = andamento(p, lojaTudo);
                   const pronta = pedidoPronto(p);
+                  const c = confere(p);
                   return (
                     <li key={p.chave} tabIndex={0} onKeyDown={(ev) => { if (ev.key === "Delete" && ev.target === ev.currentTarget) { ev.preventDefault(); excluir(p); } }}
                       className={`nf-pend${pronta ? " pronta" : ""}${novas.includes(p.chave) ? " nova" : ""}${ativo === p.chave ? " aberta" : ""}`}>
@@ -145,10 +150,14 @@ export default function Pendentes({ base, aoDesligar }) {
                           {estadia(p) && <span><i>Estadia</i> {estadia(p)}</span>}
                           <span><i>Pediu às</i> {hora(p) || "—"}</span>
                         </span>
+                        {c.motivos.map((t) => <small key={t} className="nf-pend-dica atencao">{t}</small>)}
                         {p.valor_informado && <small className="nf-pend-dica">O hóspede escreveu {p.valor_informado}. É só uma dica: o total vem do print.</small>}
                       </div>
                       <div className="nf-pend-sinais">
                         {novas.includes(p.chave) && <Etiqueta tipo="verde">Novo</Etiqueta>}
+                        {!pronta && c.estado === "bate" && <Etiqueta tipo="verde">Bate com o print</Etiqueta>}
+                        {!pronta && c.estado === "confira" && <Etiqueta tipo="ambar">Confira com o print</Etiqueta>}
+                        {!pronta && c.estado === "sem_print" && <Etiqueta tipo="cinza">Falta o print</Etiqueta>}
                         {p.partes > 1 && <Etiqueta tipo="ambar">Dividida em {p.partes}</Etiqueta>}
                         {a.n > 1 && <Etiqueta tipo="azul">{a.n} notas{a.emitidas ? ` · ${a.emitidas} emitida${a.emitidas === 1 ? "" : "s"}` : ""}</Etiqueta>}
                         {p.em_tratamento && <Etiqueta tipo="azul">Alguém já está tratando</Etiqueta>}

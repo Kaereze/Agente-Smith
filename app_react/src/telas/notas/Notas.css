@@ -264,3 +264,4 @@
 .nf-faixa-nota.conferida { border-color: var(--verde, #2e9e5b); } .nf-faixa-nota.conferida small { color: var(--verde, #2e9e5b); }
 .nf-faixa-nota.emitida { opacity: .75; border-style: dashed; }
 .nf-faixa-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.nf-pend-dica.atencao { font-weight: 600; }

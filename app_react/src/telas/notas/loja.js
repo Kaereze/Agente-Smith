@@ -26,6 +26,7 @@ const inicial = () => ({
   pedido: null,        // o pedido inteiro (o que o hóspede escreveu no formulário), para a dica no conferente
   prontas: {},         // chave -> { form, marca }: conferidas por ele (a linha fica verde)
   rascunhos: {},       // chave -> { form, leitura, conferido }: o que ele já tinha feito quando tocou em Voltar (reabrir continua dali)
+  leituras: {},        // o que o print de cada pedido disse (por pedido): a lista compara com o formulário sem abrir o pedido
   escondidas: [],      // pedidos excluídos da Caixa de entrada: somem da lista na hora (com 10 s de Desfazer)
   feitas: [],          // chaves já emitidas desde que o Painel abriu (somem da lista)
   emitirAoPronto: false,  // "Emitir" da linha: abre a confirmação assim que a nota estiver pronta
@@ -64,7 +65,7 @@ export function esquecerHistoria() { historia.length = 0; }
 export function limpar(tudo = false) {
   if (estado.print?.url) URL.revokeObjectURL(estado.print.url);
   if (tudo) esquecerHistoria();
-  const { emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas } = estado;
-  estado = tudo ? inicial() : { ...inicial(), aba: estado.aba, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas };
+  const { emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas, leituras } = estado;
+  estado = tudo ? inicial() : { ...inicial(), aba: estado.aba, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas, leituras };
   ouvintes.forEach((f) => f());
 }
