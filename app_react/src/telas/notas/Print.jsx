@@ -7,7 +7,7 @@ import Janela from "../../componentes/Janela.jsx";
 import { pedir, TelaDesligada } from "./conversa.js";
 import { lerPrint } from "./ocr.js";
 import { daReserva } from "./regras.js";
-import { incDoPedido } from "./Pendentes.jsx";
+import { aplicarLeitura, incDoPedido } from "./secoes.js";
 import { guardar, ler, mudar, useLoja } from "./loja.js";
 
 // Quando o pedido veio da lista de pendentes, nome, documento e CEP são os que o hóspede escreveu no formulário (o print traz
@@ -26,7 +26,9 @@ async function conferirTexto(texto, minhaVez) {
   const r = await pedir("api/ler_reserva", { texto });
   if (minhaVez !== vez) return;
   guardar("Leitura do print");
-  mudar((e) => ({ form: comOHospedeDoFormulario(e, daReserva(e.form, r)), leitura: r, emissao: null, resposta: null, conferido: "", empresa: null, etapa: "conferente" }));
+  mudar((e) => e.secoes.length
+    ? { ...aplicarLeitura(e, r), leitura: r, etapa: "conferente" }   // pedido com várias notas: o print vale para todas, cada uma com o seu valor
+    : { form: comOHospedeDoFormulario(e, daReserva(e.form, r)), leitura: r, emissao: null, resposta: null, conferido: "", empresa: null, etapa: "conferente" });
 }
 
 async function receber(arquivo, aoDesligar) {

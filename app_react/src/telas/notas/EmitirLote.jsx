@@ -19,11 +19,11 @@ async function preparar(chaves, base) {
   const { prontas, pendentes, historico, emitidas } = ler();
   const saida = [];
   for (const chave of chaves) {
-    const { form, leitura } = prontas[chave];
+    const { form, leitura, rotulo } = prontas[chave];
     const corpo = corpoDaNota(form);
     const nome = form.tomador_nome.trim() || "Não identificado";
     const ref = form.referencia.trim();
-    const item = { chave, nome, doc: form.tomador_doc.trim(), ref, corpo, estado: "pronta", motivo: "", atencao: [], valor: 0, descricao: "" };
+    const item = { chave, rotulo: rotulo || "", nome, doc: form.tomador_doc.trim(), ref, corpo, estado: "pronta", motivo: "", atencao: [], valor: 0, descricao: "" };
     if (ref && emitidas.includes(ref)) {
       saida.push({ ...item, estado: "fora", motivo: "Já emiti uma nota para esta reserva desde que o Painel abriu." });
       continue;
@@ -110,7 +110,7 @@ export default function EmitirLote({ base, chaves, aoFechar, aoDesligar }) {
           <ul className="nf-lote">
             {notas.map((n) => (
               <li key={n.chave} className={`nf-lote-nota ${n.estado}`}>
-                <div className="nf-lote-quem"><b>{n.nome}</b><small className="nf-sub">{n.doc ? formatarDoc(n.doc) : "sem documento"}{n.ref ? ` · ${n.ref}` : ""}</small></div>
+                <div className="nf-lote-quem"><b>{n.nome}</b><small className="nf-sub">{n.rotulo ? `${n.rotulo} · ` : ""}{n.doc ? formatarDoc(n.doc) : "sem documento"}{n.ref ? ` · ${n.ref}` : ""}</small></div>
                 <b className="nf-lote-valor">{n.estado === "fora" ? "—" : brl(n.valor)}</b>
                 <span className="nf-lote-estado">
                   {n.estado === "pronta" && <Etiqueta tipo="verde">Pronta</Etiqueta>}

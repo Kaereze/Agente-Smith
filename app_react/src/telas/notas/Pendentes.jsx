@@ -11,7 +11,8 @@ import { carregarPendentes } from "./acoes.js";
 import EmitirLote from "./EmitirLote.jsx";
 import Icone from "../../componentes/Icone.jsx";
 import { semAcento } from "../../dados/formulario.js";
-import { formVazio, formatarDoc, isoDe, noites, so } from "./regras.js";
+import { formatarDoc, isoDe, noites, so } from "./regras.js";
+import { andamento, chaveSecao, criarSecoes, rascunhosCom, trabalhoDe } from "./secoes.js";
 import { guardar, ler, mudar, useLoja } from "./loja.js";
 
 const hora = (p) => (p.carimbo || "").slice(11, 16);
@@ -22,29 +23,6 @@ const diaDe = (iso) => (iso === HOJE() ? "Hoje" : iso === ONTEM() ? "Ontem" : is
 function estadia(p) {
   const n = noites(isoDe(p.checkin), isoDe(p.checkout));
   return p.checkin && p.checkout ? `${curta(p.checkin)} → ${curta(p.checkout)}${n ? ` · ${n} ${n === 1 ? "noite" : "noites"}` : ""}` : "";
-}
-
-// O que o formulário já sabe do hóspede. O resto (valores, diárias) vem do print.
-// Os itens que ele marcou no formulário ("Valor Diárias Hospedagem, Valor Estacionamento") já vêm marcados. O valor que ele escreveu só
-// entra quando não há dúvida de onde vai: um item só (estacionamento, consumo) ou diária de uma noite. Sem conta: o que está no
-// formulário é o que aparece. Tudo pode ser mudado.
-const dinheiro = (n) => Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export function incDoPedido(p) {
-  return p.itens ? { diarias: p.itens.diarias, consumo: p.itens.consumo, estacionamento: p.itens.estacionamento, despesas: false } : null;
-}
-export function formDoPedido(p) {
-  const base = { ...formVazio(), tomador_nome: String(p.nome || "").trim().toUpperCase(), tomador_doc: formatarDoc(p.doc || ""),
-    tomador_cep: p.cep || "", checkin: p.checkin || "", checkout: p.checkout || "" };
-  const inc = incDoPedido(p);
-  if (!inc) return base;
-  const f = { ...base, inc };
-  const escolhidos = ["diarias", "consumo", "estacionamento"].filter((i) => inc[i]);
-  if (p.valor_num && escolhidos.length === 1) {
-    if (escolhidos[0] === "estacionamento") f.valor_estacionamento = dinheiro(p.valor_num);
-    else if (escolhidos[0] === "consumo") f.valor_consumo = dinheiro(p.valor_num);
-    else if (noites(isoDe(p.checkin), isoDe(p.checkout)) === 1) f.valor_diaria = dinheiro(p.valor_num);
-  }
-  return f;
 }
 
 // Delete: exclui o(s) e-mail(s) do pedido da Caixa de entrada (vão para Itens Excluídos do Outlook, como o Excluir da Caixa de entrada), com
@@ -70,34 +48,40 @@ export function useExcluirPedido() {
 }
 
 export function abrirPedido(p, { emitir = false } = {}) {
-  const pronta = ler().prontas[p.chave];
-  const salvo = ler().rascunhos[p.chave];   // o que ele deixou quando tocou em Voltar
+  const e = ler();
   guardar("Pedido aberto");
-  const salvoOuPronta = salvo || pronta;
-  mudar({ aba: "emitir", etapa: "conferente", ativo: p.chave, pedido: p, form: salvoOuPronta ? salvoOuPronta.form : formDoPedido(p),
-    leitura: salvoOuPronta ? salvoOuPronta.leitura || null : null, print: null,
-    resposta: null, emissao: null, conferido: salvoOuPronta ? (salvoOuPronta.conferido ?? salvoOuPronta.marca ?? "") : "", empresa: null, emitirAoPronto: emitir && !!pronta,
-    novas: [] });
+  const rascunhos = e.ativo && e.ativo !== p.chave ? rascunhosCom(e) : e.rascunhos;   // o pedido que estava aberto não perde o andamento
+  const salvo = rascunhos[p.chave];
+  const secoes = salvo?.secoes || criarSecoes(p);
+  const i = Math.min(salvo?.secao ?? 0, secoes.length - 1);
+  const s = secoes[i];
+  const marca = s.conferido;
+  mudar({ aba: "emitir", etapa: "conferente", ativo: p.chave, pedido: p, rascunhos, secoes, secao: i, ...trabalhoDe(s),
+    leitura: salvo?.leitura || null, print: null, emitirAoPronto: emitir && secoes.length === 1 && !!marca, novas: [] });
 }
 
 export default function Pendentes({ base, aoDesligar }) {
-  const { pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, ativo, rascunhos, escondidas } = useLoja();
+  const lojaTudo = useLoja();
+  const { pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, ativo, rascunhos, escondidas } = lojaTudo;
   const excluir = useExcluirPedido();
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("todas");   // todas · falta · conferidas
   const [lote, setLote] = useState(null);           // chaves das conferidas na janela de emitir todas
   useEffect(() => { carregarPendentes(); }, []);
 
-  const lista = useMemo(() => (pendentes || []).filter((p) => !feitas.includes(p.chave) && !escondidas.includes(p.chave)), [pendentes, feitas, escondidas]);
-  const prontasN = lista.filter((p) => prontas[p.chave]).length;
+  const lista = useMemo(() => (pendentes || []).filter((p) => !andamento(p, lojaTudo).completo && !escondidas.includes(p.chave)), [pendentes, feitas, escondidas, rascunhos]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const chavesProntas = (p) => { const a = andamento(p, lojaTudo); return Array.from({ length: a.n }, (_, i) => chaveSecao(p.chave, i)).filter((k) => prontas[k] && !feitas.includes(k)); };
+  const pedidoPronto = (p) => { const a = andamento(p, lojaTudo); return a.faltam === 0 && a.conferidas > 0; };
+  const prontasN = lista.reduce((t, p) => t + chavesProntas(p).length, 0);   // notas conferidas, prontas para emitir
+  const pedidosProntos = lista.filter(pedidoPronto).length
   const grupos = useMemo(() => {
     const procurado = semAcento(busca), numeros = so(busca);
-    const vistas = lista.filter((p) => (filtro === "falta" ? !prontas[p.chave] : filtro === "conferidas" ? !!prontas[p.chave] : true))
+    const vistas = lista.filter((p) => (filtro === "falta" ? !pedidoPronto(p) : filtro === "conferidas" ? pedidoPronto(p) : true))
       .filter((p) => !procurado || semAcento(p.nome).includes(procurado) || (numeros.length >= 3 && so(p.doc).includes(numeros)));
     const porDia = new Map();
     vistas.forEach((p) => { const d = p.data || ""; porDia.set(d, [...(porDia.get(d) || []), p]); });
     return [...porDia.entries()];
-  }, [lista, busca, filtro, prontas]);
+  }, [lista, busca, filtro, prontas, rascunhos, feitas]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (pendentes === null) {
     return (
@@ -107,17 +91,17 @@ export default function Pendentes({ base, aoDesligar }) {
       </section>
     );
   }
-  const faltam = lista.length - prontasN;
+  const faltam = lista.length - pedidosProntos;
   return (
     <section className="bloco vidro entra nf-pendentes">
       <div className="nf-pend-resumo" role="status">
         <div className={`nf-pend-contador${faltam ? " atencao" : ""}`}><b>{faltam}</b><span>{faltam === 1 ? "falta conferir" : "faltam conferir"}</span></div>
-        <div className={`nf-pend-contador${prontasN ? " ok" : ""}`}><b>{prontasN}</b><span>{prontasN === 1 ? "pronta para emitir" : "prontas para emitir"}</span></div>
+        <div className={`nf-pend-contador${prontasN ? " ok" : ""}`}><b>{prontasN}</b><span>{prontasN === 1 ? "nota pronta para emitir" : "notas prontas para emitir"}</span></div>
         <p className="nf-pend-passos">1. Toque em <b>Conferir</b> e cole o print · 2. Marque <b>Conferido</b> · 3. A linha fica <b className="verde">verde</b> e você toca em <b>Emitir</b>.</p>
         <Botao pequeno icone="atualizar" onClick={carregarPendentes}>Atualizar</Botao>
         <Botao tipo="verde" icone="enviar" desligado={prontasN === 0 || !base?.emissao}
           titulo={!base?.emissao ? "A emissão está desligada: a tela foi aberta sem o certificado" : prontasN === 0 ? "Confira ao menos uma nota" : "Emitir todas as conferidas, uma de cada vez"}
-          onClick={() => setLote(lista.filter((p) => prontas[p.chave]).map((p) => p.chave))}>
+          onClick={() => setLote(lista.flatMap(chavesProntas))}>
           Emitir conferidas ({prontasN})
         </Botao>
       </div>
@@ -129,7 +113,7 @@ export default function Pendentes({ base, aoDesligar }) {
           <input type="search" value={busca} placeholder="Nome ou CPF" onChange={(e) => setBusca(e.target.value)} />
         </label>
         <div className="abas-pilula" role="group" aria-label="Mostrar">
-          {[["todas", `Todas (${lista.length})`], ["falta", `Falta conferir (${faltam})`], ["conferidas", `Conferidas (${prontasN})`]].map(([v, t]) => (
+          {[["todas", `Todas (${lista.length})`], ["falta", `Falta conferir (${faltam})`], ["conferidas", `Conferidas (${pedidosProntos})`]].map(([v, t]) => (
             <button key={v} type="button" aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{t}</button>
           ))}
         </div>
@@ -149,7 +133,8 @@ export default function Pendentes({ base, aoDesligar }) {
               <h3>{diaDe(dia)} <span>{itens.length} {itens.length === 1 ? "pedido" : "pedidos"}</span></h3>
               <ul className="nf-pend-lista">
                 {itens.map((p) => {
-                  const pronta = !!prontas[p.chave];
+                  const a = andamento(p, lojaTudo);
+                  const pronta = pedidoPronto(p);
                   return (
                     <li key={p.chave} tabIndex={0} onKeyDown={(ev) => { if (ev.key === "Delete" && ev.target === ev.currentTarget) { ev.preventDefault(); excluir(p); } }}
                       className={`nf-pend${pronta ? " pronta" : ""}${novas.includes(p.chave) ? " nova" : ""}${ativo === p.chave ? " aberta" : ""}`}>
@@ -165,12 +150,13 @@ export default function Pendentes({ base, aoDesligar }) {
                       <div className="nf-pend-sinais">
                         {novas.includes(p.chave) && <Etiqueta tipo="verde">Novo</Etiqueta>}
                         {p.partes > 1 && <Etiqueta tipo="ambar">Dividida em {p.partes}</Etiqueta>}
+                        {a.n > 1 && <Etiqueta tipo="azul">{a.n} notas{a.emitidas ? ` · ${a.emitidas} emitida${a.emitidas === 1 ? "" : "s"}` : ""}</Etiqueta>}
                         {p.em_tratamento && <Etiqueta tipo="azul">Alguém já está tratando</Etiqueta>}
-                        <span className={`nf-pend-estado${pronta ? " ok" : ""}`}>{pronta ? "✓ Conferida" : rascunhos[p.chave] ? "Em andamento" : "Falta conferir"}</span>
+                        <span className={`nf-pend-estado${pronta ? " ok" : ""}`}>{pronta ? (a.n > 1 ? `✓ ${a.conferidas} notas conferidas` : "✓ Conferida") : a.conferidas ? `${a.conferidas} de ${a.n} conferidas` : rascunhos[p.chave] ? "Em andamento" : "Falta conferir"}</span>
                       </div>
                       <div className="nf-pend-acoes">
                         {pronta
-                          ? <><Botao tipo="verde" icone="enviar" onClick={() => abrirPedido(p, { emitir: true })}>Emitir</Botao>
+                          ? <><Botao tipo="verde" icone="enviar" onClick={() => (a.n > 1 ? setLote(chavesProntas(p)) : abrirPedido(p, { emitir: true }))}>{a.n > 1 ? `Emitir ${a.conferidas} notas` : "Emitir"}</Botao>
                             <Botao tipo="fantasma" onClick={() => abrirPedido(p)}>Rever</Botao></>
                           : <Botao tipo="principal" icone="check" onClick={() => abrirPedido(p)}>{rascunhos[p.chave] ? "Continuar" : "Conferir"}</Botao>}
                         <Botao tipo="fantasma" icone="lixo" titulo="Excluir da Caixa de entrada (tecla Delete)" onClick={() => excluir(p)}><span className="so-leitor">Excluir</span></Botao>

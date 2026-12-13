@@ -251,3 +251,16 @@
 .nf-lote-motivo, .nf-lote-desc, .nf-lote-nota .nf-lista { grid-column: 1 / -1; margin: 0; font-size: 13.5px; color: var(--texto2); white-space: normal; }
 .nf-lote-nota.fora .nf-lote-motivo, .nf-lote-nota.falhou .nf-lote-motivo { color: var(--vermelho-texto); }
 .nf-lote-total { margin: 0; }
+
+/* Faixa "NF 1 → NF 2" (pedido com mais de uma nota) */
+.nf-faixa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 10px 14px; margin-bottom: 12px; border: 1px solid var(--borda, rgba(128,128,128,.3)); border-radius: 12px; background: var(--vidro-forte, transparent); }
+.nf-faixa.dica { border-color: var(--ambar, #d9a21b); }
+.nf-faixa-notas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.nf-faixa-notas li { display: flex; align-items: center; gap: 6px; }
+.nf-faixa-seta { color: var(--texto2); font-weight: 700; }
+.nf-faixa-nota { display: grid; text-align: left; gap: 1px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--borda, rgba(128,128,128,.35)); background: transparent; color: var(--texto); cursor: pointer; font: inherit; }
+.nf-faixa-nota small { color: var(--texto2); }
+.nf-faixa-nota.aberta { outline: 2px solid var(--destaque, #3b82f6); outline-offset: 1px; }
+.nf-faixa-nota.conferida { border-color: var(--verde, #2e9e5b); } .nf-faixa-nota.conferida small { color: var(--verde, #2e9e5b); }
+.nf-faixa-nota.emitida { opacity: .75; border-style: dashed; }
+.nf-faixa-acoes { display: flex; flex-wrap: wrap; gap: 8px; }

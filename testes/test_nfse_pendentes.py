@@ -80,3 +80,13 @@ def test_itens_pedidos_e_valor_escrito_so_leem_o_formulario():
     assert nfse_pendentes.itens_pedidos("") is None
     lido = nfse_pendentes.valor_escrito
     assert (lido("700"), lido("123.45"), lido("1.234"), lido("1234,50"), lido("R$ 99."), lido("0"), lido("abc"), lido("")) == (700.0, 123.45, 1234.0, 1234.5, 99.0, None, None, None)
+
+
+def test_descricao_que_pede_estacionamento_separado():
+    itens = {"diarias": True, "consumo": False, "estacionamento": True}
+    pede = nfse_pendentes.pede_estacionamento_separado
+    assert pede("Preciso de duas notas: diárias e estacionamento separadas", itens)
+    assert pede("Estacionamento em nota separada, por favor", itens)
+    assert not pede("Estacionamento: placa ABC1D23", itens)                      # fala do estacionamento, mas não pede separar
+    assert not pede("Duas notas separadas, uma para cada hóspede", itens)       # separar, mas não é do estacionamento
+    assert not pede("Estacionamento em nota separada", {"diarias": True, "consumo": False, "estacionamento": False})   # não marcou estacionamento

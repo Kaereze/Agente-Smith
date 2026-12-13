@@ -24,7 +24,7 @@ const definir = (campo) => (valor) => escreverForm((f) => ({ ...f, [campo]: valo
 // nome e nº da estada formam a referência (o nome do arquivo)
 const definirQuem = (campo) => (valor) => escreverForm((f) => {
   const g = { ...f, [campo]: valor };
-  return { ...g, referencia: referenciaDe(g.tomador_nome, g.estada) };
+  return { ...g, referencia: referenciaDe(g.tomador_nome, g.estada, g.parte) };
 });
 
 export function Lista({ itens }) {

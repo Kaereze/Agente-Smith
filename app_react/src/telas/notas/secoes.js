@@ -1,0 +1,153 @@
+// Pedidos com mais de uma nota (ADR-23). Cada nota do pedido é uma "seção": NF 1 → NF 2 → ...
+//   · Nota dividida entre N hóspedes: N seções, cada uma com *Despesas de hospedagem* (o João digita nome e CPF de cada hóspede e usa
+//     "Dividir o total da reserva"). Se o hóspede também marcou estacionamento, vira UMA NOTA EXTRA para o titular, só com o estacionamento.
+//   · Diária separada do estacionamento (pedido na descrição, ou botão manual): 2 notas para a mesma pessoa e o mesmo documento:
+//     a 1 só com as diárias (e consumo, se pedido) e a 2 só com o estacionamento. Sem despesas de hospedagem.
+// A tela continua trabalhando com UM formulário (o da seção aberta, em loja.form/conferido/emissao/resposta/empresa); as outras
+// seções ficam guardadas em loja.secoes e trocam de lugar com a aberta (irParaSecao).
+import { ENDERECO, daReserva, formVazio, formatarDoc, isoDe, noites, referenciaDe, so, temAlgo, virgula } from "./regras.js";
+
+export const chaveSecao = (chave, i) => `${chave}#${i}`;
+const dinheiro = (n) => Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const SO = (item) => ({ diarias: item === "diarias", consumo: item === "consumo", estacionamento: item === "estacionamento", despesas: item === "despesas" });
+const VALORES = ["valor_diaria", "valor_consumo", "valor_estacionamento", "valor_despesas", "valor_total_diarias"];
+
+// Os itens que ele marcou no formulário já vêm marcados. O valor que ele escreveu só entra quando não há dúvida de onde vai.
+export function incDoPedido(p) {
+  return p.itens ? { diarias: p.itens.diarias, consumo: p.itens.consumo, estacionamento: p.itens.estacionamento, despesas: false } : null;
+}
+export function formDoPedido(p) {
+  const base = { ...formVazio(), tomador_nome: String(p.nome || "").trim().toUpperCase(), tomador_doc: formatarDoc(p.doc || ""),
+    tomador_cep: p.cep || "", checkin: p.checkin || "", checkout: p.checkout || "" };
+  const inc = incDoPedido(p);
+  if (!inc) return base;
+  const f = { ...base, inc };
+  const escolhidos = ["diarias", "consumo", "estacionamento"].filter((i) => inc[i]);
+  if (p.valor_num && escolhidos.length === 1) {
+    if (escolhidos[0] === "estacionamento") f.valor_estacionamento = dinheiro(p.valor_num);
+    else if (escolhidos[0] === "consumo") f.valor_consumo = dinheiro(p.valor_num);
+    else if (noites(isoDe(p.checkin), isoDe(p.checkout)) === 1) f.valor_diaria = dinheiro(p.valor_num);
+  }
+  return f;
+}
+
+const semValores = (f) => Object.fromEntries(VALORES.map((c) => [c, ""]));
+const dosTomador = (f) => ({ tomador_nome: f.tomador_nome, tomador_doc: f.tomador_doc, tomador_cep: f.tomador_cep });
+
+export function contarSecoes(p) {
+  const n = Math.max(1, Number(p.partes) || 1);
+  if (n > 1) return n + (p.itens?.estacionamento ? 1 : 0);
+  return p.separar_estacionamento ? 2 : 1;
+}
+
+const nova = (rotulo, tipo, form, extra = {}) => ({ rotulo, tipo, titular: true, form, conferido: "", emissao: null, resposta: null, empresa: null, ...extra });
+
+// As seções de um pedido recém-aberto.
+export function criarSecoes(p) {
+  const base = formDoPedido(p);
+  const n = Math.max(1, Number(p.partes) || 1);
+  if (n > 1) {
+    const lista = [];
+    for (let i = 1; i <= n; i += 1) {
+      const f = i === 1 ? { ...base } : { ...formVazio(), checkin: base.checkin, checkout: base.checkout };
+      lista.push(nova(`NF ${i}`, "dividida", { ...f, ...semValores(f), inc: SO("despesas"), parte: `NF${i}` }, { titular: i === 1 }));
+    }
+    if (p.itens?.estacionamento) {
+      const f = { ...base, ...semValores(base), inc: SO("estacionamento"), parte: `NF${n + 1}` };
+      lista.push(nova(`NF ${n + 1} · Estacionamento do titular`, "estacionamento", f));
+    }
+    return lista;
+  }
+  if (p.separar_estacionamento) return separar(nova("NF 1", "unica", base));
+  return [nova("NF 1", "unica", base)];
+}
+
+// 1 nota -> 2 notas (diárias · estacionamento), mesma pessoa e mesmo documento.
+export function separar(unica) {
+  const f = unica.form;
+  const diarias = { ...f, valor_estacionamento: "", inc: { ...f.inc, estacionamento: false }, parte: "NF1" };
+  const estac = { ...f, ...semValores(f), valor_estacionamento: f.valor_estacionamento, inc: SO("estacionamento"), parte: "NF2" };
+  return [nova("NF 1 · Diárias", "diarias", { ...diarias, referencia: referenciaDe(f.tomador_nome, f.estada, "NF1") }),
+    nova("NF 2 · Estacionamento", "estacionamento", { ...estac, referencia: referenciaDe(f.tomador_nome, f.estada, "NF2") })];
+}
+export function juntar(diarias, estac) {
+  const f = { ...diarias.form, valor_estacionamento: estac.form.valor_estacionamento, inc: { ...diarias.form.inc, estacionamento: true }, parte: "" };
+  return nova("NF 1", "unica", { ...f, referencia: referenciaDe(f.tomador_nome, f.estada, "") });
+}
+
+// A seção aberta mora fora da lista (loja.form etc.): junta as duas coisas.
+export const secoesAtuais = (e) => e.secoes.map((s, i) => (i === e.secao
+  ? { ...s, form: e.form, conferido: e.conferido, emissao: e.emissao, resposta: e.resposta, empresa: e.empresa } : s));
+export const emitidaSecao = (s) => !!s?.emissao?.r?.emitida;
+export const trabalhoDe = (s) => ({ form: s.form, conferido: s.conferido, emissao: s.emissao, resposta: s.resposta, empresa: s.empresa });
+
+// O print foi lido: vale para a reserva toda. Cada seção recebe as datas e os valores dos itens que ela leva, e FICA com o seu hóspede.
+// Seção já emitida não muda.
+export function aplicarLeitura(e, r) {
+  const todas = secoesAtuais(e);
+  const pedido = e.pedido;
+  const aplicadas = todas.map((s) => {
+    if (emitidaSecao(s)) return s;
+    const lido = daReserva(s.form, r);
+    const dono = s.form;
+    const quem = s.titular
+      ? { tomador_nome: dono.tomador_nome || lido.tomador_nome, tomador_doc: dono.tomador_doc || lido.tomador_doc, tomador_cep: dono.tomador_cep || lido.tomador_cep }
+      : dosTomador(dono);
+    const comum = { ...lido, ...quem, checkin: lido.checkin || dono.checkin, checkout: lido.checkout || dono.checkout, parte: dono.parte || "" };
+    let f;
+    if (s.tipo === "estacionamento") f = { ...comum, ...semValores(lido), valor_estacionamento: lido.valor_estacionamento, inc: SO("estacionamento") };
+    else if (s.tipo === "dividida") f = { ...comum, ...semValores(lido), valor_despesas: dono.valor_despesas, inc: SO("despesas") };
+    else if (s.tipo === "diarias") f = { ...comum, valor_estacionamento: "", inc: { ...(incDoPedido(pedido || {}) || lido.inc), estacionamento: false, despesas: false } };
+    else f = { ...comum, inc: (pedido && incDoPedido(pedido)) || lido.inc };
+    if (f.parte) f.referencia = referenciaDe(f.tomador_nome, f.estada, f.parte);
+    // o endereço que a seção já tinha continua (é da pessoa), quando o CPF não mudou
+    ENDERECO.forEach((c) => { if (dono[c] && so(dono.tomador_doc) === so(f.tomador_doc)) f[c] = dono[c]; });
+    return { ...s, form: f, conferido: "", resposta: null, empresa: null };
+  });
+  const atual = aplicadas[e.secao];
+  return { secoes: aplicadas, ...trabalhoDe(atual), leitura: r };
+}
+
+// "Dividir o total da reserva por N": o total vem do print; com nota extra de estacionamento, ele sai antes. A sobra de centavos vai na
+// última nota. Só preenche o campo (o João pode mudar). -> { secoes, aviso } ou { erro }
+export function dividirTotal(e) {
+  const r = e.leitura;
+  const total = Number(r?.valor_total);
+  if (!(total > 0)) return { erro: "Cole o print da reserva primeiro: o total da reserva vem dele." };
+  const todas = secoesAtuais(e);
+  const partes = todas.map((s, i) => [s, i]).filter(([s]) => s.tipo === "dividida" && !emitidaSecao(s));
+  if (!partes.length) return { erro: "Não há nota dividida para preencher." };
+  const temEst = todas.some((s) => s.tipo === "estacionamento");
+  const est = temEst ? Number(r.valor_estacionamento) || 0 : 0;
+  const cents = Math.round((total - est) * 100);
+  if (cents <= 0) return { erro: "O total da reserva, sem o estacionamento, não passa de zero." };
+  const n = partes.length, base = Math.floor(cents / n), sobra = cents - base * n;
+  const valores = partes.map((_, k) => (base + (k === n - 1 ? sobra : 0)) / 100);
+  const novas = todas.map((s) => {
+    const k = partes.findIndex(([, i]) => todas[i] === s);
+    return k < 0 ? s : { ...s, conferido: "", form: { ...s.form, valor_despesas: virgula(valores[k]), inc: SO("despesas") } };
+  });
+  const conta = `${dinheiro(total)}${est ? ` − ${dinheiro(est)} (estacionamento)` : ""} ÷ ${n} = ${valores.map(dinheiro).join(" + ")}`;
+  return { secoes: novas, aviso: `Total da reserva dividido: ${conta}. Confira e mude se for preciso.` };
+}
+
+// Quantas notas tem o pedido e como andam (para a lista).
+export function andamento(p, loja) {
+  const salvo = loja.rascunhos[p.chave]?.secoes;
+  const n = salvo ? salvo.length : contarSecoes(p);
+  let conferidas = 0, emitidas = 0;
+  for (let i = 0; i < n; i += 1) {
+    if (loja.feitas.includes(chaveSecao(p.chave, i))) emitidas += 1;
+    else if (loja.prontas[chaveSecao(p.chave, i)]) conferidas += 1;
+  }
+  return { n, conferidas, emitidas, faltam: n - conferidas - emitidas, completo: emitidas === n };
+}
+
+// O que fica guardado quando ele toca em Voltar (ou abre outro pedido): todas as notas do pedido, como estão. Se todas já saíram, não guarda.
+export function rascunhosCom(e) {
+  if (!e.ativo || !e.secoes.length) return e.rascunhos;
+  const todas = secoesAtuais(e);
+  const { [e.ativo]: _tira, ...resto } = e.rascunhos;
+  if (todas.every(emitidaSecao) || !todas.some((s) => emitidaSecao(s) || temAlgo(s.form))) return resto;
+  return { ...resto, [e.ativo]: { secoes: todas, secao: e.secao, leitura: e.leitura } };
+}

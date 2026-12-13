@@ -11,6 +11,7 @@ import Print from "./Print.jsx";
 import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { abrirPdf, carregarHistorico, copiar } from "./acoes.js";
 import { guardar, ler, limpar, mudar, useLoja } from "./loja.js";
+import { chaveSecao, dividirTotal, emitidaSecao, juntar, rascunhosCom, secoesAtuais, separar, trabalhoDe } from "./secoes.js";
 import { brl, contas, corpoDaNota, temAlgo, dataIncompleta, conferencia, marcaDaNota } from "./regras.js";
 
 const incertaDe = (r) => !!r && !r.emitida && /NÃO sei se a nota/.test(`${r.erro || ""} ${r.relatorio || ""}`);
@@ -75,9 +76,70 @@ function Inicio({ aoDesligar }) {
   );
 }
 
+// A tira "NF 1 → NF 2": as notas deste pedido, a aberta em destaque. Trocar de nota guarda esta e abre a outra.
+function FaixaDeNotas({ aoAviso }) {
+  const e = useLoja();
+  const todas = secoesAtuais(e);
+  if (todas.length < 2 && !(e.ativo && todas.length === 1)) return null;
+  const feita = (s, i) => emitidaSecao(s) || e.feitas.includes(chaveSecao(e.ativo, i));
+  const algumaFeita = todas.some(feita);
+  const estado = (s, i) => (feita(s, i) ? "emitida" : e.prontas[chaveSecao(e.ativo, i)] || (i === e.secao && e.conferido) ? "conferida" : "falta");
+  const ir = (i) => {
+    if (i === e.secao || e.emissao?.enviando) return;
+    guardar("Outra nota do pedido");
+    mudar((x) => { const t = secoesAtuais(x); return { secoes: t, secao: i, ...trabalhoDe(t[i]), print: x.print, emitirAoPronto: false }; });
+  };
+  const separarAgora = () => {
+    const u = todas[0];
+    guardar("Estacionamento separado");
+    const nova = separar({ ...u, form: e.form });
+    mudar({ secoes: nova, secao: 0, ...trabalhoDe(nova[0]), conferido: "", resposta: null });
+    aoAviso("Separei em duas notas: diárias e estacionamento, para a mesma pessoa.");
+  };
+  const juntarAgora = () => {
+    guardar("Notas juntadas");
+    const nova = juntar(todas[0], todas[1]);
+    mudar({ secoes: [nova], secao: 0, ...trabalhoDe(nova), conferido: "", resposta: null });
+  };
+  const dividir = () => {
+    const r = dividirTotal(e);
+    if (r.erro) { aoAviso(r.erro); return; }
+    guardar("Total dividido");
+    mudar((x) => { const at = r.secoes[x.secao]; return { secoes: r.secoes, ...trabalhoDe(at), resposta: null }; });
+    aoAviso(r.aviso);
+  };
+  const unica = todas.length === 1 && todas[0].tipo === "unica";
+  const separada = todas.length === 2 && todas[0].tipo === "diarias" && todas[1].tipo === "estacionamento";
+  const dividida = todas.some((s) => s.tipo === "dividida");
+  const pedeEst = unica && e.form.inc?.estacionamento && e.form.inc?.diarias;
+  return (
+    <div className={`nf-faixa${pedeEst ? " dica" : ""}`}>
+      {todas.length > 1 && (
+        <ol className="nf-faixa-notas" aria-label="Notas deste pedido">
+          {todas.map((s, i) => (
+            <li key={i}>
+              <button type="button" className={`nf-faixa-nota ${estado(s, i)}${i === e.secao ? " aberta" : ""}`} aria-current={i === e.secao ? "step" : undefined} onClick={() => ir(i)}>
+                <b>{s.rotulo}</b>
+                <small>{estado(s, i) === "emitida" ? "emitida" : estado(s, i) === "conferida" ? "conferida" : "falta conferir"}</small>
+              </button>
+              {i < todas.length - 1 && <span className="nf-faixa-seta" aria-hidden="true">→</span>}
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="nf-faixa-acoes">
+        {dividida && <Botao pequeno onClick={dividir}>Dividir o total da reserva por {todas.filter((s) => s.tipo === "dividida").length}</Botao>}
+        {unica && !algumaFeita && <Botao pequeno tipo={pedeEst ? "principal" : "fantasma"} onClick={separarAgora}>Separar estacionamento em outra nota</Botao>}
+        {separada && !algumaFeita && <Botao pequeno tipo="fantasma" onClick={juntarAgora}>Juntar de novo numa nota só</Botao>}
+      </div>
+    </div>
+  );
+}
+
 export default function Emitir({ base, aoDesligar }) {
-  const { etapa, form: f, leitura, print, resposta, emissao, emitidas, historico, conferido, empresa, ativo, emitirAoPronto } = useLoja();
+  const { etapa, form: f, leitura, print, resposta, emissao, emitidas, historico, conferido, empresa, ativo, emitirAoPronto, secoes, secao, feitas } = useLoja();
   const { recado } = useAvisos();
+  const faixaAviso = (t) => recado(t);
   const [confirmar, setConfirmar] = useState(null);
   const [perguntarProxima, setPerguntarProxima] = useState(false);
   const [deNovo, setDeNovo] = useState(0);
@@ -107,9 +169,10 @@ export default function Emitir({ base, aoDesligar }) {
   useEffect(() => {
     if (!ativo) return;
     const prontas = ler().prontas;
-    if (conferida && !jaFoi) mudar({ prontas: { ...prontas, [ativo]: { form: f, marca: conferido, leitura } } });
-    else if (!conferida && prontas[ativo] && !jaFoi) { const { [ativo]: _tira, ...resto } = prontas; mudar({ prontas: resto }); }
-  }, [ativo, conferida, conferido, jaFoi, leitura]);   // eslint-disable-line react-hooks/exhaustive-deps
+    const k = secoes.length ? chaveSecao(ativo, secao) : ativo;
+    if (conferida && !jaFoi) mudar({ prontas: { ...prontas, [k]: { form: f, marca: conferido, leitura, rotulo: secoes[secao]?.rotulo || "" } } });
+    else if (!conferida && prontas[k] && !jaFoi) { const { [k]: _tira, ...resto } = prontas; mudar({ prontas: resto }); }
+  }, [ativo, secao, conferida, conferido, jaFoi, leitura]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {   // "Emitir" da linha verde: abre a janela de confirmação assim que a nota está pronta (o clique final é dele)
     if (emitirAoPronto && pronta) { mudar({ emitirAoPronto: false }); abrirConfirmacao(); }
   }, [emitirAoPronto, pronta]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -140,15 +203,14 @@ export default function Emitir({ base, aoDesligar }) {
     const r = await emitir(pedido.corpo);                    // o que foi confirmado é exatamente o que vai
     const ref = pedido.corpo.referencia.trim();
     mudar((e) => ({ emissao: { chave: pedido.chave, enviando: false, r }, emitidas: r.emitida && ref ? [...e.emitidas, ref] : e.emitidas,
-      feitas: r.emitida && e.ativo ? [...e.feitas, e.ativo] : e.feitas }));
+      feitas: r.emitida && e.ativo ? [...e.feitas, e.secoes.length ? chaveSecao(e.ativo, e.secao) : e.ativo] : e.feitas }));
     carregarHistorico();
   }
   // Voltar aos pendentes NÃO apaga nada: o que já foi feito neste pedido fica guardado e reabrir continua dali.
   const semRascunho = () => mudar((e) => { const { [ativo]: _tira, ...resto } = e.rascunhos; return { rascunhos: resto }; });
   const voltar = () => {
     if (ativo) {
-      if (emissao?.r?.emitida) semRascunho();
-      else if (temAlgo(f)) mudar((e) => ({ rascunhos: { ...e.rascunhos, [ativo]: { form: f, leitura, conferido } } }));
+      mudar((e) => ({ rascunhos: rascunhosCom(e) }));   // todas as notas do pedido ficam guardadas como estão
       guardar("Voltar aos pendentes"); limpar(); mudar({ aba: "pendentes" });
       return;
     }
@@ -162,7 +224,7 @@ export default function Emitir({ base, aoDesligar }) {
   }
   function excluirEste() {   // tecla Delete na tela de um pedido: exclui o e-mail da Caixa de entrada e volta para a lista
     const p = ler().pedido;
-    if (!ativo || !p || ler().emissao?.enviando || (ler().emissao?.r && ler().emissao.r.emitida)) return;
+    if (!ativo || !p || ler().emissao?.enviando || secoesAtuais(ler()).some(emitidaSecao) || feitas.some((k) => k.startsWith(`${ativo}#`))) return;
     if (excluirPedido(p)) { guardar("Pedido excluído"); semRascunho(); limpar(); mudar({ aba: "pendentes" }); }
   }
 
@@ -211,6 +273,7 @@ export default function Emitir({ base, aoDesligar }) {
 
   return (
     <>
+      {etapa === "conferente" && ativo && <FaixaDeNotas aoAviso={faixaAviso} />}
       {etapa === "conferente"
         ? <Conferente base={base} c={c} atual={atual} lista={lista} travado={enviando || jaFoi} emitida={!!emissao?.r?.emitida && jaFoi}
             conferindo={podeConferir && !atual} aviso={resultado && <Resultado key={emissao.chave} r={resultado} recado={recado} />}

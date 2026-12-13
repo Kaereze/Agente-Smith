@@ -71,6 +71,7 @@ export const formVazio = () => ({
   valor_diaria: "", valor_consumo: "", valor_estacionamento: "", valor_despesas: "", valor_total_diarias: "",
   inc: { diarias: true, consumo: true, estacionamento: false, despesas: false },
   manual: false, rascunho: "",
+  parte: "",                                 // "NF2": nota 2 do mesmo pedido (separa a referência de duas notas da mesma pessoa)
 });
 
 // Mesma regra de dps.total_das_diarias: diárias divididas com diferença de centavos usam o total da reserva.
@@ -222,7 +223,7 @@ export function daReserva(anterior, r) {
 }
 
 // "NOME - Nº DA ESTADA" não vai na nota: é o nome do arquivo e o que evita emitir a mesma reserva duas vezes.
-export const referenciaDe = (nome, estada) => [String(nome || "").trim().toUpperCase(), so(estada)].filter(Boolean).join(" - ");
+export const referenciaDe = (nome, estada, parte = "") => [String(nome || "").trim().toUpperCase(), so(estada), parte].filter(Boolean).join(" - ");
 
 // Empresa (CNPJ, 14 letras ou números) sai sempre com endereço (pedido do João); para pessoa (CPF) ele é opcional.
 // A frase é a mesma que o projeto de NFS-e devolve (nfse/tela.py), para não aparecer duas vezes.
@@ -257,12 +258,12 @@ export function empresaDaReceita(j) {
   };
 }
 export const preencherEmpresa = (f, e) => ({
-  ...f, tomador_nome: e.nome, referencia: referenciaDe(e.nome, f.estada), ...(e.endereco.tomador_cep ? e.endereco : {}),
+  ...f, tomador_nome: e.nome, referencia: referenciaDe(e.nome, f.estada, f.parte), ...(e.endereco.tomador_cep ? e.endereco : {}),
 });
 // Tira só o que ainda está igual ao que a Receita preencheu.
 export function tirarEmpresa(f, e) {
   const g = { ...f };
-  if (g.tomador_nome === e.nome) { g.tomador_nome = ""; g.referencia = referenciaDe("", g.estada); }
+  if (g.tomador_nome === e.nome) { g.tomador_nome = ""; g.referencia = referenciaDe("", g.estada, g.parte); }
   if (e.endereco.tomador_cep && g.tomador_cep === e.endereco.tomador_cep) Object.keys(e.endereco).forEach((c) => { g[c] = ""; });
   return g;
 }

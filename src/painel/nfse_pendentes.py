@@ -50,6 +50,17 @@ def itens_pedidos(texto):
     return {"diarias": "diaria" in t, "consumo": "consumo" in t, "estacionamento": "estacionamento" in t}
 
 
+_FALA_DE_ESTACIONAMENTO = re.compile(r"estacion|garagem|vaga")
+_PEDE_SEPARADO = re.compile(r"separad|separar|separa |a parte|outra nota|duas notas|2 notas|nota propria|notas diferentes|notas distintas")
+
+
+def pede_estacionamento_separado(descricao, itens):
+    """O hóspede escreveu, na descrição, que o estacionamento vai em nota separada da diária ("duas notas", "separadas"...).
+    Só vale quando ele marcou estacionamento. A tela já abre o pedido em 2 notas; o João pode juntar de novo."""
+    t = _sem_acento(descricao)
+    return bool(itens and itens.get("estacionamento") and _FALA_DE_ESTACIONAMENTO.search(t) and _PEDE_SEPARADO.search(t))
+
+
 def valor_escrito(texto):
     """O que o hóspede digitou em "Valor da Nota Fiscal" -> número, ou None se não deu para entender. Não calcula nada:
     só lê ("700", "123.45", "1.234" = mil duzentos e trinta e quatro, "1234,50")."""
@@ -115,6 +126,7 @@ def montar(fila, cfg, hoje=None):
             "checkin": c["checkin"], "checkout": c["checkout"], "informacoes": c["informacoes"],
             "descricao": c["descricao"], "acompanhantes": c["acompanhantes"], "valor_informado": c["valor_informado"],
             "valor_num": valor_escrito(c["valor_informado"]), "itens": itens_pedidos(c["informacoes"]),
+            "separar_estacionamento": pede_estacionamento_separado(c["descricao"], itens_pedidos(c["informacoes"])),
             "partes": int(pedido.get("partes") or 1),
             "em_tratamento": bool(pedido.get("dono")),
         })

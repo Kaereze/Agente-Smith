@@ -21,6 +21,8 @@ const inicial = () => ({
   infoPendentes: { sem_pedido: 0, emails: 0 },   // da Caixa de Entrada: e-mails do formulário vistos e os que não achei na planilha
   novas: [],           // chaves que chegaram agora: a linha brilha um instante
   ativo: "",           // chave do pedido que está na tela de emissão
+  secoes: [],          // as notas do pedido (NF 1 → NF 2 …); a aberta está em form/conferido/emissao (ver secoes.js)
+  secao: 0,
   pedido: null,        // o pedido inteiro (o que o hóspede escreveu no formulário), para a dica no conferente
   prontas: {},         // chave -> { form, marca }: conferidas por ele (a linha fica verde)
   rascunhos: {},       // chave -> { form, leitura, conferido }: o que ele já tinha feito quando tocou em Voltar (reabrir continua dali)
@@ -45,7 +47,7 @@ export function guardar(rotulo) {
   const e = estado;
   if (e.emissao?.enviando || e.emissao?.r?.emitida) return;
   historia.push({ rotulo, aba: e.aba, etapa: e.etapa, form: e.form, conferido: e.conferido, empresa: e.empresa, leitura: e.leitura,
-    resposta: e.resposta, ativo: e.ativo, pedido: e.pedido });
+    resposta: e.resposta, ativo: e.ativo, pedido: e.pedido, secoes: e.secoes, secao: e.secao });
   if (historia.length > 15) historia.shift();
 }
 export function desfazerUltima() {
