@@ -18,6 +18,7 @@ const inicial = () => ({
   erroHistorico: "",
   pendentes: null,     // pedidos do formulário do Cecomtur ainda sem NF (/api/nfse/pendentes)
   erroPendentes: "",
+  infoPendentes: { sem_pedido: 0, emails: 0 },   // da Caixa de Entrada: e-mails do formulário vistos e os que não achei na planilha
   novas: [],           // chaves que chegaram agora: a linha brilha um instante
   ativo: "",           // chave do pedido que está na tela de emissão
   prontas: {},         // chave -> { form, marca }: conferidas por ele (a linha fica verde)
@@ -36,7 +37,7 @@ const assinar = (f) => { ouvintes.add(f); return () => ouvintes.delete(f); };
 export const useLoja = () => useSyncExternalStore(assinar, ler);
 export function limpar(tudo = false) {
   if (estado.print?.url) URL.revokeObjectURL(estado.print.url);
-  const { emitidas, historico, erroHistorico, pendentes, erroPendentes, novas, prontas, feitas } = estado;
-  estado = tudo ? inicial() : { ...inicial(), aba: estado.aba, emitidas, historico, erroHistorico, pendentes, erroPendentes, novas, prontas, feitas };
+  const { emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas } = estado;
+  estado = tudo ? inicial() : { ...inicial(), aba: estado.aba, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas };
   ouvintes.forEach((f) => f());
 }

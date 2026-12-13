@@ -417,12 +417,16 @@ def test_rota_dos_pendentes_so_para_o_joao_no_pc_dele_e_so_do_cecomtur(monkeypat
               "campos": [("Nome Tomador", "Maria Exemplo"), ("Documento Tomador", "111.444.777-35")]}
     outro = {**pedido, "chave": "k2", "hotel": "Outro Hotel", "aba": "Solicitação Nota Fiscal (Outro Hotel) (respostas)"}
     monkeypatch.setattr(EstadoFalso, "fila", lambda self, dias=None: [pedido, outro], raising=False)
+    email = {"pasta": "entrada", "hotel": "CECOMTUR", "classes": ["formulario"], "pc": "DESKTOP-DO-JOAO", "lido": False,
+             "quando": f"{datetime.date.today().isoformat()}T10:07:00", "previa": "Enviado por: maria@exemplo.com.br <mailto:maria@exemplo.com.br>"}
+    monkeypatch.setattr(EstadoFalso, "lista_correio", lambda self: {"emails": [email]}, raising=False)
     cab = {"X-Token": "token-de-teste", "Content-Type": "application/json"}
     srv, porta = _painel(monkeypatch, tela)
     try:
         status, resposta, _ = _pedir(porta, "POST", "/api/nfse/pendentes", b"{}", cab)
         corpo = json.loads(resposta)
         assert status == 200 and [p["chave"] for p in corpo["pendentes"]] == ["k1"] and corpo["pendentes"][0]["doc"] == "11144477735"
+        assert corpo["emails"] == 1 and corpo["sem_pedido"] == 0
         assert _pedir(porta, "POST", "/api/nfse/pendentes", None, {"X-Token": "outro"})[0] == 403
     finally:
         srv.shutdown()

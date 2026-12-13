@@ -236,3 +236,4 @@
 @media (prefers-reduced-motion: reduce) { .nf-pend.nova { animation: none; } }
 @media (max-width: 860px) { .nf-pend { grid-template-columns: minmax(0, 1fr) auto; } .nf-pend-sinais { grid-column: 1 / -1; justify-content: flex-start; order: 3; } }
 @media (max-width: 560px) { .nf-pend { grid-template-columns: minmax(0, 1fr); } .nf-pend-acoes { justify-content: stretch; } .nf-pend-acoes .botao { flex: 1; } }
+.nf-pend-fonte { margin: 0; font-size: 13.5px; color: var(--texto2); } .nf-pend-fonte b { color: var(--texto); } .nf-pend-fonte .aviso { color: var(--ambar-texto); font-weight: 600; }

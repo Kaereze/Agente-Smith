@@ -35,7 +35,7 @@ export function abrirPedido(p, { emitir = false } = {}) {
 }
 
 export default function Pendentes() {
-  const { pendentes, erroPendentes, novas, prontas, feitas, ativo } = useLoja();
+  const { pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, ativo } = useLoja();
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("todas");   // todas · falta · conferidas
   useEffect(() => { carregarPendentes(); }, []);
@@ -81,10 +81,12 @@ export default function Pendentes() {
         </div>
       </div>
       {erroPendentes && <p className="nf-situacao ruim" role="alert">{erroPendentes}</p>}
+      <p className="nf-pend-fonte">Vem da <b>Caixa de entrada do Cecomtur</b>: {infoPendentes.emails} {infoPendentes.emails === 1 ? "e-mail de formulário" : "e-mails de formulário"} agora. Tirou o e-mail da caixa, o pedido sai daqui.
+        {infoPendentes.sem_pedido > 0 && <span className="aviso"> {infoPendentes.sem_pedido} {infoPendentes.sem_pedido === 1 ? "e-mail não foi ligado" : "e-mails não foram ligados"} a um pedido da planilha: veja na Caixa de entrada.</span>}</p>
       {lista.length === 0 ? (
         <div className="nf-vazio">
           <Bolinha icone="nota" tamanho={56} />
-          <p className="resposta">Nenhum pedido esperando nota. Quando um hóspede do Cecomtur preencher o formulário, ele aparece aqui sozinho.</p>
+          <p className="resposta">Nenhum formulário esperando na Caixa de entrada do Cecomtur. Quando chegar um, ele aparece aqui sozinho.</p>
         </div>
       ) : grupos.length === 0 ? <p className="resposta nf-pend-nada">Nenhum pedido com esse filtro.</p> : (
         <div className="nf-pend-grupos">

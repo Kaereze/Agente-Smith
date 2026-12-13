@@ -22,7 +22,7 @@ export async function carregarPendentes() {
     const antes = ler().pendentes;
     const vistas = new Set((antes || []).map((p) => p.chave));
     const novas = antes ? r.pendentes.filter((p) => !vistas.has(p.chave)).map((p) => p.chave) : [];
-    mudar((e) => ({ pendentes: r.pendentes, erroPendentes: "", novas: novas.length ? [...new Set([...e.novas, ...novas])] : e.novas }));
+    mudar((e) => ({ pendentes: r.pendentes, erroPendentes: "", infoPendentes: { sem_pedido: r.sem_pedido || 0, emails: r.emails ?? r.pendentes.length }, novas: novas.length ? [...new Set([...e.novas, ...novas])] : e.novas }));
   } catch {
     mudar({ erroPendentes: "O Painel deste PC não respondeu." });
   }

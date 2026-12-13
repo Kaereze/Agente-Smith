@@ -42,3 +42,31 @@ def test_mais_novo_primeiro_e_config_estranha_nao_quebra():
     fila = [_pedido(data="2026-12-10", a=1), _pedido(data="2026-12-12", b=1)]
     assert [p["data"] for p in nfse_pendentes.montar(fila, {"nfse": {"pendentes_dias": "abc"}}, HOJE)] == ["2026-12-12", "2026-12-10"]
     assert nfse_pendentes.configuracao({"nfse": {"pendentes_dias": 9999}})[1] == 180
+
+
+def _email(hora="10:07:00", previa="Enviado por: maria@exemplo.com.br <mailto:maria@exemplo.com.br>", **extra):
+    return {"pasta": "entrada", "hotel": "CECOMTUR", "classes": ["formulario"], "pc": "DESKTOP-DO-JOAO", "lido": False,
+            "quando": f"2026-12-12T{hora}", "previa": previa, **extra}
+
+
+def test_caixa_de_entrada_liga_o_email_ao_pedido_pelo_hospede_e_pela_hora():
+    fila = [_pedido()]   # formulário às 10:00 de 12/12
+    r = nfse_pendentes.montar_da_caixa([_email()], fila, CFG)
+    assert [p["nome"] for p in r["pendentes"]] == ["Maria Exemplo da Silva"] and r["pendentes"][0]["na_caixa"]["pc"] == "DESKTOP-DO-JOAO"
+    assert (r["sem_pedido"], r["ja_tem_nf"], r["emails"]) == (0, 0, 1)
+
+
+def test_caixa_ignora_outros_hoteis_outras_pastas_e_conversas_de_hospede_e_conta_o_que_nao_achou():
+    fila = [_pedido()]
+    emails = [_email(hotel="OUTRO HOTEL"), _email(pasta="enviados"), _email(classes=["pedido_nf"]),
+              _email(previa="Enviado por: ninguem@exemplo.com.br"), _email(hora="18:30:00")]   # sem pedido; e 8 h depois do formulário
+    r = nfse_pendentes.montar_da_caixa(emails, fila, CFG)
+    assert r["pendentes"] == [] and r["emails"] == 2 and r["sem_pedido"] == 2
+
+
+def test_caixa_dois_emails_do_mesmo_pedido_viram_uma_linha_e_pedido_com_nf_nao_aparece():
+    fila = [_pedido(), _pedido(nfs=["3310"], situacao=dados.CONCLUIDA, x=1,
+                               campos=[("Nome Tomador", "Joao Exemplo")]) | {"email": "joao@exemplo.com.br"}]
+    emails = [_email(), _email(hora="10:12:00"), _email(previa="Enviado por: joao@exemplo.com.br", hora="10:05:00")]
+    r = nfse_pendentes.montar_da_caixa(emails, fila, CFG)
+    assert len(r["pendentes"]) == 1 and r["emails"] == 3 and r["ja_tem_nf"] == 1

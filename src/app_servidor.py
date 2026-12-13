@@ -1102,8 +1102,11 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
             if path == "/api/nfse/pendentes":    # pedidos do formulário do Cecomtur ainda sem NF (ADR-22); só o administrador, nos 2 PCs
                 if not pode_nfse():
                     return self._json({"ok": False, "motivo": "A lista de pendentes é só do administrador, no PC dele."}, 403)
-                dias = nfse_pendentes.configuracao(cfg)[1]
-                return self._json({"ok": True, "pendentes": nfse_pendentes.montar(estado.fila(dias), cfg), "dias": dias})
+                if (cfg.get("nfse") or {}).get("pendentes_fonte") == "planilha":   # modo antigo: tudo da planilha, sem olhar a caixa
+                    dias = nfse_pendentes.configuracao(cfg)[1]
+                    return self._json({"ok": True, "pendentes": nfse_pendentes.montar(estado.fila(dias), cfg), "dias": dias})
+                resposta = nfse_pendentes.montar_da_caixa(estado.lista_correio().get("emails", []), estado.fila(60), cfg)
+                return self._json({"ok": True, **resposta})
             if path == "/api/nfse/abrir_pdf":    # a janela do Painel não abre outra janela: o Windows abre o PDF da nota
                 if not pode_nfse():
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)

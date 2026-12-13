@@ -1,7 +1,9 @@
 """Pedidos de nota do formulário do Cecomtur que ainda não têm NF: a lista "Pendentes" da aba Notas fiscais (ADR-22).
 
-Vem direto da planilha do formulário (a mesma cópia que o Painel já faz para a Central), não do e-mail: as colunas já chegam
-separadas (nome, documento, CEP, datas), então o robô não precisa interpretar texto e não lê nada a mais no Outlook.
+A lista é a Caixa de Entrada do Cecomtur: cada e-mail "Solicitação NF - Cecomtur" que está lá (no PC do João, visto também no
+Servidor RA) é um pendente. Quando o João tira o e-mail da caixa, o pedido sai da lista. Os DADOS vêm da planilha do formulário
+(colunas já separadas: nome, documento, CEP, datas), ligada ao e-mail pelo endereço do hóspede ("Enviado por", que está no começo
+do e-mail) e pela hora. Assim não se lê e-mail nenhum a mais no Outlook: só a lista de e-mails que o Painel já tem.
 
 O que sai daqui é só ajuda para preencher a tela de emissão. Quem confere e quem emite é o João; o valor da nota NUNCA sai
 daqui (o formulário só traz um "valor informado" opcional, mostrado como dica; o total vem do print ou digitado por ele).
@@ -91,3 +93,62 @@ def montar(fila, cfg, hoje=None):
         })
     saida.sort(key=lambda p: (p["data"], p["carimbo"]), reverse=True)
     return saida
+
+
+# ---------------------------------------------------------------- a partir da Caixa de Entrada
+JANELA_LIGACAO_SEGUNDOS = 2 * 3600   # o e-mail do robô chega alguns minutos depois do formulário (rodada de 10 em 10 min)
+_ENVIADO_POR = re.compile(r"Enviado por:\s*([^\s<>]+@[^\s<>]+)", re.I)
+
+
+def _email_do_hospede(previa):
+    achado = _ENVIADO_POR.search(str(previa or ""))
+    return achado.group(1).lower().rstrip(".,;:>") if achado else ""
+
+
+def _quando(email):
+    try:
+        return datetime.datetime.fromisoformat(str(email.get("quando", ""))[:19])
+    except ValueError:
+        return None
+
+
+def montar_da_caixa(emails, fila, cfg):
+    """emails = emails de /api/correio (todos os PCs); fila = app_dados.montar_fila(...).
+    -> {"pendentes": [...], "sem_pedido": n, "ja_tem_nf": n, "emails": n}.
+    Um pedido com vários e-mails na caixa aparece uma vez. `sem_pedido` = e-mail do formulário que não achei na planilha."""
+    from notas import hospedes
+    hotel, _dias = configuracao(cfg)
+    por_email = {}
+    for pedido in fila:
+        if not _do_hotel(pedido, hotel):
+            continue
+        for x in {str(a).lower() for a in [pedido.get("email")] + list(pedido.get("emails") or []) if a}:
+            por_email.setdefault(x, []).append(pedido)
+    vistos, sem_pedido, ja_tem_nf, lidos = {}, 0, 0, 0
+    for e in emails:
+        if e.get("pasta") != "entrada" or "formulario" not in (e.get("classes") or []) or hotel not in _sem_acento(e.get("hotel", "")):
+            continue
+        lidos += 1
+        recebido, hospede = _quando(e), _email_do_hospede(e.get("previa"))
+        candidatos = []
+        for pedido in por_email.get(hospede, []):
+            inicio = hospedes.inicio_do_pedido(pedido)
+            if inicio and recebido:
+                diferenca = abs((recebido - inicio).total_seconds())
+                if diferenca <= JANELA_LIGACAO_SEGUNDOS:
+                    candidatos.append((diferenca, pedido))
+        if not candidatos:
+            sem_pedido += 1
+            continue
+        pedido = min(candidatos, key=lambda t: t[0])[1]
+        if pedido.get("nfs") or pedido.get("situacao") == dados.CONCLUIDA:
+            ja_tem_nf += 1
+            continue
+        vistos.setdefault(pedido["chave"], (pedido, e))
+    pendentes = []
+    for pedido, e in vistos.values():
+        item = montar([pedido], {**cfg, "nfse": {**((cfg or {}).get("nfse") or {}), "pendentes_dias": 180}}, hoje=datetime.date.today())
+        if item:
+            pendentes.append({**item[0], "na_caixa": {"pc": e.get("pc", ""), "recebido": e.get("quando", ""), "lido": bool(e.get("lido"))}})
+    pendentes.sort(key=lambda p: (p["data"], p["carimbo"]), reverse=True)
+    return {"pendentes": pendentes, "sem_pedido": sem_pedido, "ja_tem_nf": ja_tem_nf, "emails": lidos}
