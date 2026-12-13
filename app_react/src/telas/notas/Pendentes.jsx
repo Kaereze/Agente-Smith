@@ -99,11 +99,12 @@ export default function Pendentes({ base, aoDesligar }) {
   const faltam = lista.length - pedidosProntos;
   return (
     <section className="bloco vidro entra nf-pendentes">
-      <div className="nf-pend-resumo" role="status">
-        <div className={`nf-pend-contador${faltam ? " atencao" : ""}`}><b>{faltam}</b><span>{faltam === 1 ? "falta conferir" : "faltam conferir"}</span></div>
-        <div className={`nf-pend-contador${prontasN ? " ok" : ""}`}><b>{prontasN}</b><span>{prontasN === 1 ? "nota pronta para emitir" : "notas prontas para emitir"}</span></div>
-        <p className="nf-pend-passos">1. Toque em <b>Conferir</b> e cole o print · 2. Marque <b>Conferido</b> · 3. A linha fica <b className="verde">verde</b> e você toca em <b>Emitir</b>.</p>
-        <Botao pequeno icone="atualizar" onClick={carregarPendentes}>Atualizar</Botao>
+      <div className="nf-pend-topo" role="status">
+        <div className="nf-pend-progresso">
+          <p><b>{pedidosProntos}</b> de {lista.length} {lista.length === 1 ? "conferida" : "conferidas"}{prontasN > pedidosProntos ? ` · ${prontasN} notas prontas` : ""}</p>
+          <div className="nf-barra" aria-hidden="true"><i style={{ width: `${lista.length ? Math.round((pedidosProntos / lista.length) * 100) : 0}%` }} /></div>
+        </div>
+        <Botao pequeno icone="atualizar" titulo="Atualizar a lista" onClick={carregarPendentes}><span className="so-leitor">Atualizar</span></Botao>
         <Botao tipo="verde" icone="enviar" desligado={prontasN === 0 || !base?.emissao}
           titulo={!base?.emissao ? "A emissão está desligada: a tela foi aberta sem o certificado" : prontasN === 0 ? "Confira ao menos uma nota" : "Emitir todas as conferidas, uma de cada vez"}
           onClick={() => setLote(lista.flatMap(chavesProntas))}>
@@ -124,8 +125,7 @@ export default function Pendentes({ base, aoDesligar }) {
         </div>
       </div>
       {erroPendentes && <p className="nf-situacao ruim" role="alert">{erroPendentes}</p>}
-      <p className="nf-pend-fonte">Vem da <b>Caixa de entrada do Cecomtur</b>: {infoPendentes.emails} {infoPendentes.emails === 1 ? "e-mail de formulário" : "e-mails de formulário"} agora. Tirou o e-mail da caixa, o pedido sai daqui.
-        {infoPendentes.sem_pedido > 0 && <span className="aviso"> {infoPendentes.sem_pedido} {infoPendentes.sem_pedido === 1 ? "e-mail não foi ligado" : "e-mails não foram ligados"} a um pedido da planilha: veja na Caixa de entrada.</span>}</p>
+      {infoPendentes.sem_pedido > 0 && <p className="nf-pend-fonte"><span className="aviso">{infoPendentes.sem_pedido} {infoPendentes.sem_pedido === 1 ? "e-mail não foi ligado" : "e-mails não foram ligados"} a um pedido da planilha: veja na Caixa de entrada.</span></p>}
       {lista.length === 0 ? (
         <div className="nf-vazio">
           <Bolinha icone="nota" tamanho={56} />
@@ -133,6 +133,7 @@ export default function Pendentes({ base, aoDesligar }) {
         </div>
       ) : grupos.length === 0 ? <p className="resposta nf-pend-nada">Nenhum pedido com esse filtro.</p> : (
         <div className="nf-pend-grupos">
+          <div className="nf-pend-cab" aria-hidden="true"><span>Hóspede</span><span>CPF/CNPJ</span><span>Estadia</span><span>Pediu às</span><span>Situação</span><span /></div>
           {grupos.map(([dia, itens]) => (
             <section key={dia} className="nf-pend-dia" aria-label={diaDe(dia)}>
               <h3>{diaDe(dia)} <span>{itens.length} {itens.length === 1 ? "pedido" : "pedidos"}</span></h3>
@@ -144,32 +145,25 @@ export default function Pendentes({ base, aoDesligar }) {
                   return (
                     <li key={p.chave} tabIndex={0} onKeyDown={(ev) => { if (ev.key === "Delete" && ev.target === ev.currentTarget) { ev.preventDefault(); excluir(p); } }}
                       className={`nf-pend${pronta ? " pronta" : ""}${novas.includes(p.chave) ? " nova" : ""}${ativo === p.chave ? " aberta" : ""}`}>
-                      <div className="nf-pend-quem">
-                        <b className="nf-pend-nome">{p.nome || "Sem nome no formulário"}</b>
-                        <span className="nf-pend-dados">
-                          <span><i>CPF/CNPJ</i> {p.doc ? formatarDoc(p.doc) : "não informado"}</span>
-                          {estadia(p) && <span><i>Estadia</i> {estadia(p)}</span>}
-                          <span><i>Pediu às</i> {hora(p) || "—"}</span>
-                        </span>
+                      <b className="nf-pend-nome">{p.nome || "Sem nome no formulário"}
                         {c.motivos.map((t) => <small key={t} className="nf-pend-dica atencao">{t}</small>)}
-                        {p.valor_informado && <small className="nf-pend-dica">O hóspede escreveu {p.valor_informado}. É só uma dica: o total vem do print.</small>}
-                      </div>
-                      <div className="nf-pend-sinais">
+                        {p.valor_informado && <small className="nf-pend-dica">O hóspede escreveu {p.valor_informado} (só uma dica).</small>}
+                      </b>
+                      <span className="nf-pend-doc">{p.doc ? formatarDoc(p.doc) : "não informado"}</span>
+                      <span className="nf-pend-est">{estadia(p) || "—"}</span>
+                      <span className="nf-pend-hora">{hora(p) || "—"}</span>
+                      <span className={`nf-pend-estado${pronta ? " ok" : ""}`}>
                         {novas.includes(p.chave) && <Etiqueta tipo="verde">Novo</Etiqueta>}
-                        {!pronta && c.estado === "bate" && <Etiqueta tipo="verde">Bate com o print</Etiqueta>}
-                        {!pronta && c.estado === "confira" && <Etiqueta tipo="ambar">Confira com o print</Etiqueta>}
-                        {!pronta && c.estado === "sem_print" && <Etiqueta tipo="cinza">Falta o print</Etiqueta>}
-                        {p.partes > 1 && <Etiqueta tipo="ambar">Dividida em {p.partes}</Etiqueta>}
-                        {a.n > 1 && <Etiqueta tipo="azul">{a.n} notas{a.emitidas ? ` · ${a.emitidas} emitida${a.emitidas === 1 ? "" : "s"}` : ""}</Etiqueta>}
-                        {p.em_tratamento && <Etiqueta tipo="azul">Alguém já está tratando</Etiqueta>}
-                        <span className={`nf-pend-estado${pronta ? " ok" : ""}`}>{pronta ? (a.n > 1 ? `✓ ${a.conferidas} notas conferidas` : "✓ Conferida") : a.conferidas ? `${a.conferidas} de ${a.n} conferidas` : rascunhos[p.chave] ? "Em andamento" : "Falta conferir"}</span>
-                      </div>
+                        {p.em_tratamento && <Etiqueta tipo="azul">Em tratamento</Etiqueta>}
+                        {c.estado === "confira" && !pronta && <Etiqueta tipo="ambar">Confira</Etiqueta>}
+                        {pronta ? (a.n > 1 ? `Conferida (${a.conferidas})` : "Conferida") : a.conferidas ? `${a.conferidas} de ${a.n}` : rascunhos[p.chave] ? "Em andamento" : "A conferir"}
+                      </span>
                       <div className="nf-pend-acoes">
                         {pronta
-                          ? <><Botao tipo="verde" icone="enviar" onClick={() => (a.n > 1 ? setLote(chavesProntas(p)) : abrirPedido(p, { emitir: true }))}>{a.n > 1 ? `Emitir ${a.conferidas} notas` : "Emitir"}</Botao>
-                            <Botao tipo="fantasma" onClick={() => abrirPedido(p)}>Rever</Botao></>
-                          : <Botao tipo="principal" icone="check" onClick={() => abrirPedido(p)}>{rascunhos[p.chave] ? "Continuar" : "Conferir"}</Botao>}
-                        <Botao tipo="fantasma" icone="lixo" titulo="Excluir da Caixa de entrada (tecla Delete)" onClick={() => excluir(p)}><span className="so-leitor">Excluir</span></Botao>
+                          ? <><Botao pequeno tipo="verde" icone="enviar" onClick={() => (a.n > 1 ? setLote(chavesProntas(p)) : abrirPedido(p, { emitir: true }))}>Emitir</Botao>
+                            <Botao pequeno tipo="fantasma" onClick={() => abrirPedido(p)}>Rever</Botao></>
+                          : <Botao pequeno tipo="principal" onClick={() => abrirPedido(p)}>{rascunhos[p.chave] ? "Continuar" : "Conferir"}</Botao>}
+                        <Botao pequeno tipo="fantasma" icone="lixo" titulo="Excluir da Caixa de entrada (tecla Delete)" onClick={() => excluir(p)}><span className="so-leitor">Excluir</span></Botao>
                       </div>
                     </li>
                   );

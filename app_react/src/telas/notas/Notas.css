@@ -272,3 +272,27 @@
 .nf-solic-topo h3 { margin: 0 0 2px; font-size: 16px; color: var(--texto); }
 .nf-pend.parcial { border-color: var(--ambar-texto); }
 .nf-solic-sem { color: var(--texto2); } .nf-solic-sem summary { cursor: pointer; min-height: 32px; } .nf-solic-sem ul { margin: 6px 0; padding-left: 18px; }
+
+/* Pendentes, redesenho de 13/12/2026: lista densa em colunas (rótulos uma vez no cabeçalho), botões pequenos, sem etiquetas de enfeite */
+.nf-pend-topo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 0; }
+.nf-pend-progresso { flex: 1 1 240px; min-width: 200px; display: grid; gap: 6px; }
+.nf-pend-progresso p { margin: 0; font-size: 15px; color: var(--texto2); } .nf-pend-progresso b { font-size: 26px; color: var(--texto); line-height: 1; margin-right: 2px; }
+.nf-barra { height: 6px; border-radius: 3px; background: var(--vidro-borda); overflow: hidden; } .nf-barra i { display: block; height: 100%; background: var(--verde); border-radius: 3px; transition: width .3s; }
+.nf-pend-lista { gap: 0; border: 1px solid var(--vidro-borda); border-radius: 12px; overflow: hidden; }
+.nf-pend-cab, .nf-pend { display: grid; grid-template-columns: minmax(190px, 1.7fr) 150px minmax(150px, 1.2fr) 64px minmax(120px, .9fr) 210px; align-items: center; gap: 4px 14px; }
+.nf-pend-cab { padding: 6px 16px 6px 20px; font-size: 12px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--apagado); }
+.nf-pend { padding: 9px 12px 9px 20px; border-radius: 0; background: transparent; box-shadow: none; border-top: 1px solid var(--vidro-borda); }
+.nf-pend:first-child { border-top: 0; }
+.nf-pend:hover { background: var(--vidro-forte); }
+.nf-pend::before { top: 0; bottom: 0; width: 4px; border-radius: 0; }
+.nf-pend.pronta { background: var(--verde-suave); box-shadow: none; }
+.nf-pend.aberta { box-shadow: inset 0 0 0 2px var(--azul-texto); }
+.nf-pend-nome { display: grid; gap: 2px; font-size: 15px; font-weight: 600; line-height: 1.3; min-width: 0; }
+.nf-pend-nome small { font-weight: 500; }
+.nf-pend-doc, .nf-pend-est, .nf-pend-hora { font-size: 14px; color: var(--texto2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nf-pend-estado { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13.5px; font-weight: 500; color: var(--texto2); white-space: normal; }
+.nf-pend-estado.ok { color: var(--verde-texto); font-weight: 700; }
+.nf-pend-acoes .botao { min-height: 34px; min-width: 0; padding-inline: 14px; font-size: 14px; font-weight: 600; }
+.nf-pend-dia h3 { border-radius: 0; }
+@media (max-width: 1100px) { .nf-pend-cab { display: none; } .nf-pend { grid-template-columns: minmax(0, 1fr) auto; } .nf-pend-doc, .nf-pend-est, .nf-pend-hora, .nf-pend-estado { grid-column: 1; } .nf-pend-acoes { grid-column: 2; grid-row: 1 / span 3; } }
+.nf-solic .nf-pend { grid-template-columns: minmax(0, 1fr) auto auto; padding-block: 12px; } .nf-solic .nf-pend-quem { display: grid; gap: 3px; } .nf-solic .nf-pend-dados { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--texto2); } .nf-solic .nf-pend-sinais { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .nf-solic .nf-pend-acoes { display: flex; gap: 8px; } .nf-solic .nf-pend-acoes .botao { min-height: 34px; }
