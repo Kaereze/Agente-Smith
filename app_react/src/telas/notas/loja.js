@@ -36,8 +36,30 @@ export function mudar(parte) {
 }
 const assinar = (f) => { ouvintes.add(f); return () => ouvintes.delete(f); };
 export const useLoja = () => useSyncExternalStore(assinar, ler);
+// Ctrl+Z na emissão: guarda um retrato da reserva antes de uma mudança grande (apagar, trocar de pedido, ler outro print,
+// marcar Conferido, ligar ou desligar um item). Nota já emitida nunca entra aqui: o que saiu do computador não volta.
+const historia = [];
+export function guardar(rotulo) {
+  const e = estado;
+  if (e.emissao?.enviando || e.emissao?.r?.emitida) return;
+  historia.push({ rotulo, aba: e.aba, etapa: e.etapa, form: e.form, conferido: e.conferido, empresa: e.empresa, leitura: e.leitura,
+    resposta: e.resposta, ativo: e.ativo, pedido: e.pedido });
+  if (historia.length > 15) historia.shift();
+}
+export function desfazerUltima() {
+  if (estado.emissao?.enviando) return "";
+  const h = historia.pop();
+  if (!h) return "";
+  const { rotulo, ...retrato } = h;
+  estado = { ...estado, ...retrato, emissao: null, emitirAoPronto: false };
+  ouvintes.forEach((f) => f());
+  return rotulo;
+}
+export function esquecerHistoria() { historia.length = 0; }
+
 export function limpar(tudo = false) {
   if (estado.print?.url) URL.revokeObjectURL(estado.print.url);
+  if (tudo) esquecerHistoria();
   const { emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas } = estado;
   estado = tudo ? inicial() : { ...inicial(), aba: estado.aba, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas };
   ouvintes.forEach((f) => f());

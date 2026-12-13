@@ -8,7 +8,7 @@ import { pedir, TelaDesligada } from "./conversa.js";
 import { lerPrint } from "./ocr.js";
 import { daReserva } from "./regras.js";
 import { incDoPedido } from "./Pendentes.jsx";
-import { ler, mudar, useLoja } from "./loja.js";
+import { guardar, ler, mudar, useLoja } from "./loja.js";
 
 // Quando o pedido veio da lista de pendentes, nome, documento e CEP são os que o hóspede escreveu no formulário (o print traz
 // o titular da reserva, que pode ser outra pessoa). Se o print diz outra coisa, o conferente avisa; nada é trocado em silêncio.
@@ -25,6 +25,7 @@ let vez = 0;   // um segundo print colado no meio da leitura vale mais que o pri
 async function conferirTexto(texto, minhaVez) {
   const r = await pedir("api/ler_reserva", { texto });
   if (minhaVez !== vez) return;
+  guardar("Leitura do print");
   mudar((e) => ({ form: comOHospedeDoFormulario(e, daReserva(e.form, r)), leitura: r, emissao: null, resposta: null, conferido: "", empresa: null, etapa: "conferente" }));
 }
 

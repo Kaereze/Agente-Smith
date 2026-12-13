@@ -9,7 +9,7 @@ import Conferente, { Lista } from "./Conferente.jsx";
 import Print from "./Print.jsx";
 import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { abrirPdf, carregarHistorico, copiar } from "./acoes.js";
-import { ler, limpar, mudar, useLoja } from "./loja.js";
+import { guardar, ler, limpar, mudar, useLoja } from "./loja.js";
 import { brl, contas, corpoDaNota, temAlgo, dataIncompleta, conferencia, marcaDaNota } from "./regras.js";
 
 const incertaDe = (r) => !!r && !r.emitida && /NÃO sei se a nota/.test(`${r.erro || ""} ${r.relatorio || ""}`);
@@ -141,7 +141,7 @@ export default function Emitir({ base, aoDesligar }) {
       feitas: r.emitida && e.ativo ? [...e.feitas, e.ativo] : e.feitas }));
     carregarHistorico();
   }
-  const voltar = () => { limpar(); if (ativo) mudar({ aba: "pendentes" }); };   // quem veio da lista volta para ela
+  const voltar = () => { if (temAlgo(f) || f.referencia) guardar(ativo ? "Voltar aos pendentes" : "Reserva apagada"); limpar(); if (ativo) mudar({ aba: "pendentes" }); };   // quem veio da lista volta para ela
   function proxima() {
     if ((temAlgo(f) || f.referencia) && !emissao?.r?.emitida) setPerguntarProxima(true);
     else voltar();
@@ -177,7 +177,7 @@ export default function Emitir({ base, aoDesligar }) {
         {!jaFoi && (
           <Botao tipo={conferida ? "contorno" : "principal"} icone={conferida ? "check" : undefined} desligado={enviando || !atual?.ok || erros > 0}
             titulo={conferida ? "Conferido. Toque para desmarcar" : "Confirma todos os dados de uma vez"}
-            onClick={() => mudar({ conferido: conferida ? "" : marcaDaNota(f) })}>
+            onClick={() => { guardar(conferida ? "Conferido tirado" : "Conferido"); mudar({ conferido: conferida ? "" : marcaDaNota(f) }); }}>
             {conferida ? "Conferido" : "Conferir"}
           </Botao>
         )}

@@ -9,7 +9,7 @@ import { carregarPendentes } from "./acoes.js";
 import Icone from "../../componentes/Icone.jsx";
 import { semAcento } from "../../dados/formulario.js";
 import { formVazio, formatarDoc, isoDe, noites, so } from "./regras.js";
-import { ler, mudar, useLoja } from "./loja.js";
+import { guardar, ler, mudar, useLoja } from "./loja.js";
 
 const hora = (p) => (p.carimbo || "").slice(11, 16);
 const curta = (txt) => String(txt || "").slice(0, 5);   // "10/12/2026" -> "10/12"
@@ -46,6 +46,7 @@ export function formDoPedido(p) {
 
 export function abrirPedido(p, { emitir = false } = {}) {
   const pronta = ler().prontas[p.chave];
+  guardar("Pedido aberto");
   mudar({ aba: "emitir", etapa: "conferente", ativo: p.chave, pedido: p, form: pronta ? pronta.form : formDoPedido(p), leitura: null, print: null,
     resposta: null, emissao: null, conferido: pronta ? pronta.marca : "", empresa: null, emitirAoPronto: emitir && !!pronta,
     novas: [] });

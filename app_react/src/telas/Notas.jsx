@@ -12,7 +12,8 @@ import Historico from "./notas/Historico.jsx";
 import Pendentes from "./notas/Pendentes.jsx";
 import { usarCodigo } from "./notas/conversa.js";
 import { carregarHistorico, carregarPendentes } from "./notas/acoes.js";
-import { limpar, mudar, useLoja } from "./notas/loja.js";
+import { desfazerUltima, limpar, mudar, useLoja } from "./notas/loja.js";
+import { useAvisos } from "../componentes/Avisos.jsx";
 import { formatarDoc } from "./notas/regras.js";
 import "./notas/Notas.css";
 
@@ -20,6 +21,8 @@ let baseGuardada = null;   // voltar para esta aba não pisca "procurando…"
 const percentual = (v) => (v === null || v === undefined || v === "" ? "-" : String(v).replace(".", ","));
 
 function Ligada({ base, podeLigar, sair, aoDesligar }) {
+  const { registrarDesfazer } = useAvisos();
+  useEffect(() => registrarDesfazer(desfazerUltima), [registrarDesfazer]);   // Ctrl+Z
   const { aba, historico, emissao, pendentes, prontas, feitas } = useLoja();
   const real = base.perfil === "producao";
   useEffect(() => { if (base.emissao) carregarHistorico(); }, [base.emissao, base.token]);

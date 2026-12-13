@@ -13,7 +13,7 @@ import NotaPrevista from "./NotaPrevista.jsx";
 import { composicao, modeloDaNota, modeloDoForm } from "./previa.js";
 import { copiar } from "./acoes.js";
 import { buscarEmpresa, useCadastroDaEmpresa } from "./cnpj.js";
-import { mudar, useLoja } from "./loja.js";
+import { guardar, mudar, useLoja } from "./loja.js";
 import { ITENS, ENDERECO, so, brl, numero, aposMudarCampo, garantirCifrao, doRascunho, textoDoRascunho, referenciaDe,
   ehCnpj, marcaDaNota, detalheDasDiarias } from "./regras.js";
 
@@ -230,7 +230,7 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
             {ITENS.map(({ item, campo, nome }) => (
               <div key={item} className={`nf-item${f.inc[item] ? "" : " fora"}`}>
                 <div>
-                  <Marca marcado={f.inc[item]} rotulo={nome} aoMudar={(sim) => escreverForm((a) => ({ ...a, inc: { ...a.inc, [item]: sim } }))} />
+                  <Marca marcado={f.inc[item]} rotulo={nome} aoMudar={(sim) => { guardar(`${nome} ${sim ? "incluído" : "tirado"}`); escreverForm((a) => ({ ...a, inc: { ...a.inc, [item]: sim } })); }} />
                   {item === "diarias" && (
                     <small>{f.inc.diarias && c.valido && c.diaria > 0
                       ? `${detalheDasDiarias(c)} = ${brl(c.diarias)}`
