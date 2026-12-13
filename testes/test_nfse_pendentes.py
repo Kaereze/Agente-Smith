@@ -45,7 +45,8 @@ def test_mais_novo_primeiro_e_config_estranha_nao_quebra():
 
 
 def _email(hora="10:07:00", previa="Enviado por: maria@exemplo.com.br <mailto:maria@exemplo.com.br>", **extra):
-    return {"pasta": "entrada", "hotel": "CECOMTUR", "classes": ["formulario"], "pc": "DESKTOP-DO-JOAO", "lido": False,
+    return {"id": f"em-{hora}", "caixa": "cecomtur@exemplo.com.br", "de": "formulario@exemplo.com.br", "nome": "Formulário", "assunto": "Solicitação NF - Cecomtur",
+            "pasta": "entrada", "hotel": "CECOMTUR", "classes": ["formulario"], "pc": "DESKTOP-DO-JOAO", "lido": False,
             "quando": f"2026-12-12T{hora}", "previa": previa, **extra}
 
 
@@ -70,6 +71,7 @@ def test_caixa_dois_emails_do_mesmo_pedido_viram_uma_linha_e_pedido_com_nf_nao_a
     emails = [_email(), _email(hora="10:12:00"), _email(previa="Enviado por: joao@exemplo.com.br", hora="10:05:00")]
     r = nfse_pendentes.montar_da_caixa(emails, fila, CFG)
     assert len(r["pendentes"]) == 1 and r["emails"] == 3 and r["ja_tem_nf"] == 1
+    assert len(r["pendentes"][0]["na_caixa"]["emails"]) == 2   # os dois e-mails do mesmo pedido: o Delete exclui os dois
 
 
 def test_itens_pedidos_e_valor_escrito_so_leem_o_formulario():

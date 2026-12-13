@@ -171,11 +171,15 @@ def montar_da_caixa(emails, fila, cfg):
         if pedido.get("nfs") or pedido.get("situacao") == dados.CONCLUIDA:
             ja_tem_nf += 1
             continue
-        vistos.setdefault(pedido["chave"], (pedido, e))
+        vistos.setdefault(pedido["chave"], (pedido, []))[1].append(e)
     pendentes = []
-    for pedido, e in vistos.values():
+    for pedido, mails in vistos.values():
+        e = mails[0]
         item = montar([pedido], {**cfg, "nfse": {**((cfg or {}).get("nfse") or {}), "pendentes_dias": 180}}, hoje=datetime.date.today())
         if item:
-            pendentes.append({**item[0], "na_caixa": {"pc": e.get("pc", ""), "recebido": e.get("quando", ""), "lido": bool(e.get("lido"))}})
+            pendentes.append({**item[0], "na_caixa": {"pc": e.get("pc", ""), "recebido": e.get("quando", ""), "lido": all(bool(m.get("lido")) for m in mails),
+                                         # os e-mails do pedido que estão na caixa: o Delete da tela exclui todos (vão para Itens Excluídos do Outlook)
+                                         "emails": [{"id": m.get("id", ""), "caixa": m.get("caixa", ""), "de": m.get("de", ""), "nome": m.get("nome", ""),
+                                                     "hotel": m.get("hotel", ""), "assunto": m.get("assunto", "")} for m in mails]}})
     pendentes.sort(key=lambda p: (p["data"], p["carimbo"]), reverse=True)
     return {"pendentes": pendentes, "sem_pedido": sem_pedido, "ja_tem_nf": ja_tem_nf, "emails": lidos}

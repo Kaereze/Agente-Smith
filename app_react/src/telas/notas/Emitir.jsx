@@ -6,6 +6,7 @@ import Botao from "../../componentes/Botao.jsx";
 import Janela from "../../componentes/Janela.jsx";
 import { useAvisos } from "../../componentes/Avisos.jsx";
 import Conferente, { Lista } from "./Conferente.jsx";
+import { useExcluirPedido } from "./Pendentes.jsx";
 import Print from "./Print.jsx";
 import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { abrirPdf, carregarHistorico, copiar } from "./acoes.js";
@@ -80,6 +81,7 @@ export default function Emitir({ base, aoDesligar }) {
   const [confirmar, setConfirmar] = useState(null);
   const [perguntarProxima, setPerguntarProxima] = useState(false);
   const [deNovo, setDeNovo] = useState(0);
+  const excluirPedido = useExcluirPedido();
   const vez = useRef(0);
 
   const real = base.perfil === "producao";
@@ -141,14 +143,35 @@ export default function Emitir({ base, aoDesligar }) {
       feitas: r.emitida && e.ativo ? [...e.feitas, e.ativo] : e.feitas }));
     carregarHistorico();
   }
-  const voltar = () => { if (temAlgo(f) || f.referencia) guardar(ativo ? "Voltar aos pendentes" : "Reserva apagada"); limpar(); if (ativo) mudar({ aba: "pendentes" }); };   // quem veio da lista volta para ela
+  // Voltar aos pendentes NÃO apaga nada: o que já foi feito neste pedido fica guardado e reabrir continua dali.
+  const semRascunho = () => mudar((e) => { const { [ativo]: _tira, ...resto } = e.rascunhos; return { rascunhos: resto }; });
+  const voltar = () => {
+    if (ativo) {
+      if (emissao?.r?.emitida) semRascunho();
+      else if (temAlgo(f)) mudar((e) => ({ rascunhos: { ...e.rascunhos, [ativo]: { form: f, leitura, conferido } } }));
+      guardar("Voltar aos pendentes"); limpar(); mudar({ aba: "pendentes" });
+      return;
+    }
+    if (temAlgo(f) || f.referencia) guardar("Reserva apagada");
+    limpar();
+  };
   function proxima() {
-    if ((temAlgo(f) || f.referencia) && !emissao?.r?.emitida) setPerguntarProxima(true);
+    if (ativo) voltar();
+    else if ((temAlgo(f) || f.referencia) && !emissao?.r?.emitida) setPerguntarProxima(true);
     else voltar();
+  }
+  function excluirEste() {   // tecla Delete na tela de um pedido: exclui o e-mail da Caixa de entrada e volta para a lista
+    const p = ler().pedido;
+    if (!ativo || !p || ler().emissao?.enviando || (ler().emissao?.r && ler().emissao.r.emitida)) return;
+    if (excluirPedido(p)) { guardar("Pedido excluído"); semRascunho(); limpar(); mudar({ aba: "pendentes" }); }
   }
 
   useEffect(() => {
-    const tecla = (ev) => { if (ev.ctrlKey && ev.key === "Enter") { ev.preventDefault(); abrirConfirmacao(); } };
+    const tecla = (ev) => {
+      if (ev.ctrlKey && ev.key === "Enter") { ev.preventDefault(); abrirConfirmacao(); return; }
+      if (ev.key === "Delete" && !ev.ctrlKey && !ev.altKey && !ev.shiftKey && !confirmar && !perguntarProxima
+        && !ev.target?.closest?.("input, textarea, select, [contenteditable='true'], [role='dialog']")) { ev.preventDefault(); excluirEste(); }
+    };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   });
@@ -197,7 +220,7 @@ export default function Emitir({ base, aoDesligar }) {
       {confirmar && <Confirmacao pedido={confirmar} real={real} aoCancelar={() => setConfirmar(null)} aoEmitir={() => enviar(confirmar)} />}
       {perguntarProxima && (
         <Janela titulo="Apagar esta reserva?" sub="A nota ainda não foi emitida." largura={440} aoFechar={() => setPerguntarProxima(false)}
-          rodape={<><Botao foco onClick={() => setPerguntarProxima(false)}>Continuar nesta</Botao><Botao tipo="perigo" icone="lixo" onClick={() => { setPerguntarProxima(false); voltar(); }}>{ativo ? "Apagar e voltar aos pendentes" : "Apagar e começar a próxima"}</Botao></>}>
+          rodape={<><Botao foco onClick={() => setPerguntarProxima(false)}>Continuar nesta</Botao><Botao tipo="perigo" icone="lixo" onClick={() => { setPerguntarProxima(false); voltar(); }}>Apagar e começar a próxima</Botao></>}>
           Os dados preenchidos vão ser apagados.
         </Janela>
       )}

@@ -1,8 +1,10 @@
 // Pendentes: os pedidos de nota do formulário do Cecomtur que ainda não têm NF (ADR-22). Cada linha tem um botão pequeno
 // "Conferir": abre a tela de emissão com os dados do hóspede já no lugar. Depois de conferida, a linha fica verde e ganha o
 // botão "Emitir". Quem confere e quem emite é sempre o João; o valor vem do print (ou digitado), nunca do formulário.
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Botao from "../../componentes/Botao.jsx";
+import { api } from "../../api.js";
+import { useAvisos } from "../../componentes/Avisos.jsx";
 import Etiqueta from "../../componentes/Etiqueta.jsx";
 import { Bolinha } from "../../componentes/Bloco.jsx";
 import { carregarPendentes } from "./acoes.js";
@@ -45,22 +47,48 @@ export function formDoPedido(p) {
   return f;
 }
 
+// Delete: exclui o(s) e-mail(s) do pedido da Caixa de entrada (vão para Itens Excluídos do Outlook, como o Excluir da Caixa de entrada), com
+// 10 s de Desfazer (e Ctrl+Z). O pedido some da lista na hora. Se o Outlook não fizer, ele volta e o Painel avisa.
+export function useExcluirPedido() {
+  const { desfazer, recado } = useAvisos();
+  return useCallback((p) => {
+    const mails = p?.na_caixa?.emails || [];
+    if (!mails.length) { recado("Este pedido não tem e-mail na Caixa de entrada para excluir.", true); return false; }
+    const tirar = (sim) => mudar((e) => ({ escondidas: sim ? [...e.escondidas, p.chave] : e.escondidas.filter((c) => c !== p.chave) }));
+    tirar(true);
+    desfazer(`Pedido de ${p.nome || "hóspede"} excluído da Caixa de entrada`, () => tirar(false), async () => {
+      let falhou = "";
+      for (const m of mails) {
+        try { const r = await api("/api/correio/excluir", m); if (r?.ok === false) falhou = r.motivo || r.erro || "Não deu certo agora."; }
+        catch { falhou = "O Painel deste PC não respondeu."; }
+      }
+      if (falhou) { tirar(false); recado(falhou, true); }
+      carregarPendentes();
+    }, "Exclusão desfeita");
+    return true;
+  }, [desfazer, recado]);
+}
+
 export function abrirPedido(p, { emitir = false } = {}) {
   const pronta = ler().prontas[p.chave];
+  const salvo = ler().rascunhos[p.chave];   // o que ele deixou quando tocou em Voltar
   guardar("Pedido aberto");
-  mudar({ aba: "emitir", etapa: "conferente", ativo: p.chave, pedido: p, form: pronta ? pronta.form : formDoPedido(p), leitura: pronta ? pronta.leitura || null : null, print: null,
-    resposta: null, emissao: null, conferido: pronta ? pronta.marca : "", empresa: null, emitirAoPronto: emitir && !!pronta,
+  const salvoOuPronta = salvo || pronta;
+  mudar({ aba: "emitir", etapa: "conferente", ativo: p.chave, pedido: p, form: salvoOuPronta ? salvoOuPronta.form : formDoPedido(p),
+    leitura: salvoOuPronta ? salvoOuPronta.leitura || null : null, print: null,
+    resposta: null, emissao: null, conferido: salvoOuPronta ? (salvoOuPronta.conferido ?? salvoOuPronta.marca ?? "") : "", empresa: null, emitirAoPronto: emitir && !!pronta,
     novas: [] });
 }
 
 export default function Pendentes({ base, aoDesligar }) {
-  const { pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, ativo } = useLoja();
+  const { pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, ativo, rascunhos, escondidas } = useLoja();
+  const excluir = useExcluirPedido();
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("todas");   // todas · falta · conferidas
   const [lote, setLote] = useState(null);           // chaves das conferidas na janela de emitir todas
   useEffect(() => { carregarPendentes(); }, []);
 
-  const lista = useMemo(() => (pendentes || []).filter((p) => !feitas.includes(p.chave)), [pendentes, feitas]);
+  const lista = useMemo(() => (pendentes || []).filter((p) => !feitas.includes(p.chave) && !escondidas.includes(p.chave)), [pendentes, feitas, escondidas]);
   const prontasN = lista.filter((p) => prontas[p.chave]).length;
   const grupos = useMemo(() => {
     const procurado = semAcento(busca), numeros = so(busca);
@@ -123,7 +151,8 @@ export default function Pendentes({ base, aoDesligar }) {
                 {itens.map((p) => {
                   const pronta = !!prontas[p.chave];
                   return (
-                    <li key={p.chave} className={`nf-pend${pronta ? " pronta" : ""}${novas.includes(p.chave) ? " nova" : ""}${ativo === p.chave ? " aberta" : ""}`}>
+                    <li key={p.chave} tabIndex={0} onKeyDown={(ev) => { if (ev.key === "Delete" && ev.target === ev.currentTarget) { ev.preventDefault(); excluir(p); } }}
+                      className={`nf-pend${pronta ? " pronta" : ""}${novas.includes(p.chave) ? " nova" : ""}${ativo === p.chave ? " aberta" : ""}`}>
                       <div className="nf-pend-quem">
                         <b className="nf-pend-nome">{p.nome || "Sem nome no formulário"}</b>
                         <span className="nf-pend-dados">
@@ -137,13 +166,14 @@ export default function Pendentes({ base, aoDesligar }) {
                         {novas.includes(p.chave) && <Etiqueta tipo="verde">Novo</Etiqueta>}
                         {p.partes > 1 && <Etiqueta tipo="ambar">Dividida em {p.partes}</Etiqueta>}
                         {p.em_tratamento && <Etiqueta tipo="azul">Alguém já está tratando</Etiqueta>}
-                        <span className={`nf-pend-estado${pronta ? " ok" : ""}`}>{pronta ? "✓ Conferida" : "Falta conferir"}</span>
+                        <span className={`nf-pend-estado${pronta ? " ok" : ""}`}>{pronta ? "✓ Conferida" : rascunhos[p.chave] ? "Em andamento" : "Falta conferir"}</span>
                       </div>
                       <div className="nf-pend-acoes">
                         {pronta
                           ? <><Botao tipo="verde" icone="enviar" onClick={() => abrirPedido(p, { emitir: true })}>Emitir</Botao>
                             <Botao tipo="fantasma" onClick={() => abrirPedido(p)}>Rever</Botao></>
-                          : <Botao tipo="principal" icone="check" onClick={() => abrirPedido(p)}>Conferir</Botao>}
+                          : <Botao tipo="principal" icone="check" onClick={() => abrirPedido(p)}>{rascunhos[p.chave] ? "Continuar" : "Conferir"}</Botao>}
+                        <Botao tipo="fantasma" icone="lixo" titulo="Excluir da Caixa de entrada (tecla Delete)" onClick={() => excluir(p)}><span className="so-leitor">Excluir</span></Botao>
                       </div>
                     </li>
                   );
