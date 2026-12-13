@@ -298,6 +298,42 @@ def abrir_pdf(cfg, chave, abrir=None, pasta_estado=""):
         return False, "Não consegui abrir o PDF."
     return True, ""
 
+def pasta_do_agente(cfg, agente):
+    """Pasta do Dropbox onde este agente guarda as notas (config `dropbox_notas.pastas`, %USERPROFILE% expandido).
+    Prefere a que já existe; se nenhuma existe, a que tem a pasta-mãe aqui. -> caminho ou None."""
+    from painel import notas_dropbox
+    candidatas = [os.path.expandvars(str(p)) for p in ((cfg or {}).get("dropbox_notas") or {}).get("pastas") or []
+                  if notas_dropbox.agente_da_pasta(p) == agente]
+    for p in candidatas:
+        if os.path.isdir(p):
+            return p
+    return next((p for p in candidatas if os.path.isdir(os.path.dirname(p))), None)
+
+
+def salvar_na_pasta(cfg, pasta_estado, chave, agente, servir, nome_padrao=""):
+    """"Baixar": pede o PDF da nota (daqui ou ao Servidor RA, por `servir`) e salva como "NF n - TITULAR - ESTADA.pdf" na pasta do
+    agente. Nunca sobrescreve: se o nome já existe, mantém o arquivo que está lá. -> (ok, caminho, motivo)."""
+    if not _CHAVE_DE_NOTA.fullmatch(str(chave or "")):
+        return False, "", "Chave de nota inválida."
+    padrao = re.sub(r'[\\/:*?"<>|\r\n]+', " ", str(nome_padrao or "")).strip()[:150]
+    nome = nome_guardado(pasta_estado, chave) or padrao or f"NF {numero_da_nfse(chave)}"
+    pasta = pasta_do_agente(cfg, agente)
+    if not pasta:
+        return False, "", f"Não achei a pasta do Dropbox de {agente or 'este agente'} neste PC. O Dropbox está aberto?"
+    status, _tipo, dados = servir("GET", f"/nota/{chave}.pdf", None, {}, agente)
+    if status != 200 or not dados.startswith(b"%PDF"):
+        return False, "", "Não consegui pegar o PDF. A tela de emissão está ligada?"
+    destino = os.path.join(pasta, f"{nome}.pdf")
+    try:
+        os.makedirs(pasta, exist_ok=True)
+        if not os.path.isfile(destino):
+            with open(destino + ".tmp", "wb") as f:
+                f.write(dados)
+            os.replace(destino + ".tmp", destino)
+    except OSError:
+        return False, "", "Não consegui salvar na pasta do Dropbox."
+    return True, destino, ""
+
 
 def montar_pedido(metodo, caminho, corpo, cabecalhos, quem, pc):
     """Pedido que o PC do João manda ao Servidor RA (vai dentro do /rede/nfse, assinado e cifrado)."""

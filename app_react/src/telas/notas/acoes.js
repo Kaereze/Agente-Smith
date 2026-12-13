@@ -47,25 +47,14 @@ export async function guardarNome(chave, titular, estada) {
   try { await api("/api/nfse/guardar_nome", { chave, titular, estada }); } catch { /* o PDF continua com o nome do governo */ }
 }
 
-// "Baixar": o Painel pede o PDF da nota e salva com o nome "NF 3110 - TITULAR DA RESERVA - ESTADA" (nome guardado quando a nota sai).
+// "Baixar": o próprio Painel pega o PDF e salva na pasta do agente no Dropbox, com o nome "NF 3110 - TITULAR DA RESERVA - ESTADA".
 export async function baixarPdf(chave, recado, nomePadrao = "") {
-  let nome = nomePadrao;
-  try { nome = (await api("/api/nfse/nome_da_nota", { chave }))?.nome || nomePadrao; } catch { /* usa o nome padrão */ }
-  const arquivo = `${(nome || `NFSe_${chave}`).replace(/[\\/:*?"<>|]/g, " ")}.pdf`;
   try {
-    const r = await fetch(`/nfse/nota/${chave}.pdf`, { credentials: "same-origin" });
-    if (!r.ok) throw new Error(String(r.status));
-    const url = URL.createObjectURL(await r.blob());
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = arquivo;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-    recado(`Baixando: ${arquivo}`);
+    const r = await api("/api/nfse/baixar", { chave, nome: nomePadrao });
+    if (r?.ok) recado(`Salvo na sua pasta: ${String(r.caminho).split(/[\\/]/).pop()}`);
+    else recado(r?.motivo || "Não consegui salvar o PDF agora.", true);
   } catch {
-    recado("Não consegui baixar o PDF agora. A tela de emissão está ligada?", true);
+    recado("Não consegui salvar o PDF agora. O Painel está ligado?", true);
   }
 }
 

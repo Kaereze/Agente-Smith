@@ -1122,6 +1122,12 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
                 ok, motivo = nfse_ponte.abrir_pdf(cfg, str(corpo.get("chave") or ""), pasta_estado=PASTA_ESTADO)
                 return self._json({"ok": ok, "motivo": motivo})
+            if path == "/api/nfse/baixar":    # salva o PDF na pasta do agente no Dropbox, com o nome "NF n - TITULAR - ESTADA"
+                if not pode_nfse():
+                    return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
+                ok, caminho, motivo = nfse_ponte.salvar_na_pasta(cfg, PASTA_ESTADO, str(corpo.get("chave") or ""), nome_do_agente(),
+                                                                 estado.nfse_servir, str(corpo.get("nome") or ""))
+                return self._json({"ok": ok, "caminho": caminho, "motivo": motivo})
             if path in ("/api/nfse/guardar_nome", "/api/nfse/nome_da_nota"):   # nome do PDF: "NF n - TITULAR - ESTADA"
                 if not pode_nfse():
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)

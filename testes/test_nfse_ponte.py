@@ -2,6 +2,7 @@
 import datetime
 import http.client
 import json
+import os
 import socket
 import sys
 import threading
@@ -463,3 +464,21 @@ def test_pdf_ganha_copia_com_o_nome_certo_no_pc_que_emite(tmp_path):
     abertos = []
     assert nfse_ponte.abrir_pdf(cfg, chave, abrir=abertos.append, pasta_estado=str(tmp_path / "estado")) == (True, "")
     assert abertos == [str(copia)]
+
+
+def test_baixar_salva_na_pasta_do_agente_sem_sobrescrever(tmp_path):
+    chave = "26" + "1" + "19895532130" + "0" * 37
+    chave = chave[:23] + "0000000003110" + chave[36:50] if len(chave) >= 50 else chave
+    dropbox = tmp_path / "PC 1 - JOÃO" / "2026 - JOÃO"
+    dropbox.mkdir(parents=True)
+    cfg = {"dropbox_notas": {"pastas": [str(dropbox)]}}
+    estado = tmp_path / "estado"
+    nfse_ponte.guardar_nome(cfg, str(estado), chave, "Fulano de Tal", "410159")
+    servir = lambda *_a: (200, "application/pdf", b"%PDF-1.4 novo")
+    ok, caminho, _ = nfse_ponte.salvar_na_pasta(cfg, str(estado), chave, "João", servir)
+    assert ok and caminho.endswith("NF 3110 - FULANO DE TAL - 410159.pdf") and os.path.isfile(caminho)
+    open(caminho, "wb").write(b"%PDF-1.4 antigo")
+    nfse_ponte.salvar_na_pasta(cfg, str(estado), chave, "João", servir)
+    assert open(caminho, "rb").read() == b"%PDF-1.4 antigo"
+    assert not nfse_ponte.salvar_na_pasta(cfg, str(estado), chave, "Clara", servir)[0]
+    assert not nfse_ponte.salvar_na_pasta(cfg, str(estado), chave, "João", lambda *_a: (503, "", b"x"))[0]

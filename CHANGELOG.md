@@ -9,6 +9,9 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicada] — 2026-12-13 (Notas fiscais: Baixar salva na pasta do agente)
+- **Mudou:** o botão **Baixar** não depende mais do navegador (que não baixava nada): o Painel pega o PDF e salva na pasta do Dropbox do agente (`dropbox_notas.pastas` do config), com o nome `NF 3110 - TITULAR - ESTADA.pdf`. Nunca sobrescreve um arquivo que já existe.
+
 ## [2026.12.13.2] — 2026-12-13 (Notas fiscais: nota sem e-mail, solicitações por e-mail e nota igual à do governo)
 
 - **Adicionado:** botão **Nova nota fiscal** na lista de Pendentes: abre o mesmo conferente com tudo vazio, para nota que não está no e-mail (por exemplo, pedido por telefone). Fica na lista como rascunho até emitir ou descartar.
