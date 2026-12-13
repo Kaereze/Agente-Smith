@@ -50,6 +50,12 @@ export const novoPedidoManual = () => ({ chave: `manual:${Date.now()}`, origem: 
 // Nome que vai no arquivo da nota: o titular da reserva (o do print; senão o que o formulário/e-mail diz; senão quem recebe a nota).
 export const titularDaNota = (form, leitura, pedido) => String(leitura?.nome || pedido?.titular || form?.tomador_nome || "").trim();
 
+// Para quem a nota vai depois (aba Enviar): o e-mail do hóspede no formulário (ou de quem pediu por e-mail) e o e-mail do pedido na caixa.
+export function envioDoPedido(p) {
+  const m = p?.na_caixa?.emails?.[0];
+  return { para: p?.email || (p?.origem === "email" ? m?.de : "") || "", email_id: m?.id || "", conta: m?.caixa || "" };
+}
+
 export function contarSecoes(p) {
   const n = Math.max(1, Number(p.partes) || 1);
   if (n > 1) return n + (p.itens?.estacionamento ? 1 : 0);

@@ -11,7 +11,7 @@ import Print from "./Print.jsx";
 import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { baixarPdf, carregarHistorico, copiar, guardarNome } from "./acoes.js";
 import { guardar, ler, limpar, mudar, useLoja } from "./loja.js";
-import { chaveSecao, titularDaNota, dividirTotal, emitidaSecao, juntar, rascunhosCom, secoesAtuais, separar, trabalhoDe } from "./secoes.js";
+import { chaveSecao, titularDaNota, envioDoPedido, dividirTotal, emitidaSecao, juntar, rascunhosCom, secoesAtuais, separar, trabalhoDe } from "./secoes.js";
 import { so, estadaDaReferencia, brl, contas, corpoDaNota, temAlgo, dataIncompleta, conferencia, marcaDaNota } from "./regras.js";
 
 const incertaDe = (r) => !!r && !r.emitida && /NÃO sei se a nota/.test(`${r.erro || ""} ${r.relatorio || ""}`);
@@ -204,7 +204,7 @@ export default function Emitir({ base, aoDesligar }) {
     const ref = pedido.corpo.referencia.trim();
     mudar((e) => ({ emissao: { chave: pedido.chave, enviando: false, r }, emitidas: r.emitida && ref ? [...e.emitidas, ref] : e.emitidas,
       feitas: r.emitida && e.ativo ? [...e.feitas, e.secoes.length ? chaveSecao(e.ativo, e.secao) : e.ativo] : e.feitas }));
-    if (r.emitida && r.chave) { const e = ler(); guardarNome(r.chave, titularDaNota(e.form, e.leitura, e.pedido), so(e.form.estada) || estadaDaReferencia(ref)); }   // nome do PDF: NF n - TITULAR - ESTADA
+    if (r.emitida && r.chave) { const e = ler(); guardarNome(r.chave, titularDaNota(e.form, e.leitura, e.pedido), so(e.form.estada) || estadaDaReferencia(ref), envioDoPedido(e.pedido)); }   // nome do PDF: NF n - TITULAR - ESTADA
     carregarHistorico();
   }
   // Voltar aos pendentes NÃO apaga nada: o que já foi feito neste pedido fica guardado e reabrir continua dali.

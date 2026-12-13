@@ -62,6 +62,10 @@ export default function Escrever({ modo, email, chave, extra = {}, paraDoFormula
       setSelo((r.selos || []).some((s) => s.id === salvo) ? salvo : r.selo || r.selos?.[0]?.id || "");
       const sug = r.sugestoes || [];
       if (sug.length === 1 && !sug[0].outra && !sug[0].possivel) trocarAnexos([{ tipo: "dropbox", rel: sug[0].rel, nome: sug[0].nome }], r);   // nota confirmada pelo conteúdo
+      if (extra.anexos?.length) {   // aba Enviar das Notas fiscais: a nota já vem anexada, com a mensagem de envio de NF
+        trocarAnexos(extra.anexos, r);
+        if (novo && r.corpo_nf) setMsg(r.corpo_nf);
+      }
       setTimeout(() => ((enc || (novo && !extra.para)) ? campoPara : campoMsg).current?.focus(), 60);
     });
     return () => { vivo = false; };

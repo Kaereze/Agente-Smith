@@ -9,6 +9,7 @@ import Etiqueta from "../componentes/Etiqueta.jsx";
 import { CabecalhoTela, Bolinha, AbasPilula } from "../componentes/Bloco.jsx";
 import Emitir from "./notas/Emitir.jsx";
 import Historico from "./notas/Historico.jsx";
+import Enviar from "./notas/Enviar.jsx";
 import Pendentes from "./notas/Pendentes.jsx";
 import { usarCodigo } from "./notas/conversa.js";
 import { carregarHistorico, carregarPendentes } from "./notas/acoes.js";
@@ -39,10 +40,10 @@ function Ligada({ base, podeLigar, sair, aoDesligar }) {
         explica={`NFS-e · CNPJ ${formatarDoc(base.prestador_cnpj)} · ${base.municipio} · série ${base.serie} · tributos aprox. ${(base.p_tot_trib || []).map(percentual).join(" / ")}%`}>
         <Etiqueta tipo={real ? "vermelho" : "azul"} icone="alerta">{real ? "Nota real: tem valor fiscal" : "Modo de teste: não vale como nota"}</Etiqueta>
         <AbasPilula rotulo="Emitir ou ver o histórico" valor={aba} aoEscolher={(v) => mudar({ aba: v })}
-          opcoes={[["pendentes", pendentes ? `Pendentes (${esperando.length})` : "Pendentes"], ["emitir", "Emitir"], ["historico", historico ? `Histórico (${historico.length})` : "Histórico"]]} />
+          opcoes={[["pendentes", pendentes ? `Pendentes (${esperando.length})` : "Pendentes"], ["emitir", "Emitir"], ["historico", historico ? `Histórico (${historico.length})` : "Histórico"], ["enviar", "Enviar"]]} />
         {podeLigar && <Botao pequeno icone="cadeado" desligado={!!emissao?.enviando} onClick={sair}>Sair do certificado</Botao>}
       </CabecalhoTela>
-      {aba === "historico" ? <Historico /> : aba === "pendentes" ? <Pendentes base={base} aoDesligar={aoDesligar} /> : <Emitir base={base} aoDesligar={aoDesligar} />}
+      {aba === "historico" ? <Historico /> : aba === "enviar" ? <Enviar /> : aba === "pendentes" ? <Pendentes base={base} aoDesligar={aoDesligar} /> : <Emitir base={base} aoDesligar={aoDesligar} />}
       </div>
     </main>
   );

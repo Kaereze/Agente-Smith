@@ -482,3 +482,13 @@ def test_baixar_salva_na_pasta_do_agente_sem_sobrescrever(tmp_path):
     assert open(caminho, "rb").read() == b"%PDF-1.4 antigo"
     assert not nfse_ponte.salvar_na_pasta(cfg, str(estado), chave, "Clara", servir)[0]
     assert not nfse_ponte.salvar_na_pasta(cfg, str(estado), chave, "João", lambda *_a: (503, "", b"x"))[0]
+
+
+def test_envio_guardado_junto_com_o_nome_e_marcado_como_enviado(tmp_path):
+    chave = "1" * 50
+    nfse_ponte.guardar_nome({}, str(tmp_path), chave, "Fulano", "410159", {"para": "h@exemplo.com", "email_id": "abc", "outro": "x"})
+    nfse_ponte.guardar_nome({}, str(tmp_path), chave, "Fulano de Tal", "410159")   # o Baixar renomeia sem perder o e-mail
+    d = nfse_ponte.envios(str(tmp_path))[chave]
+    assert d["para"] == "h@exemplo.com" and d["email_id"] == "abc" and "outro" not in d and "FULANO DE TAL" in d["nome"]
+    assert nfse_ponte.marcar_enviada(str(tmp_path), [chave, "lixo"], "2026-12-13T15:00:00")
+    assert nfse_ponte.envios(str(tmp_path))[chave]["enviada"].startswith("2026-12-13") and "lixo" not in nfse_ponte.envios(str(tmp_path))

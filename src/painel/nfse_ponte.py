@@ -261,13 +261,14 @@ def _copia_com_nome(cfg, chave, nome):
     return destino
 
 
-def guardar_nome(cfg, pasta_estado, chave, titular, estada):
+def guardar_nome(cfg, pasta_estado, chave, titular, estada, envio=None):
     """Chamado quando a nota sai: guarda o nome ("NF n - TITULAR - ESTADA") e, no PC que emite, já deixa o PDF com esse nome. -> (ok, nome, motivo)."""
     nome = nome_da_nota(chave, titular, estada)
     if not nome:
         return False, "", "Chave de nota inválida."
     dados = _nomes_guardados(pasta_estado)
-    dados[str(chave)] = {"nome": nome}
+    para_enviar = {k: str(v)[:400] for k, v in (envio or {}).items() if k in ("para", "email_id", "conta") and v}
+    dados[str(chave)] = {**(dados.get(str(chave)) or {}), "nome": nome, **para_enviar}   # aba Enviar: para quem vai a nota
     try:
         os.makedirs(pasta_estado, exist_ok=True)
         caminho = os.path.join(pasta_estado, ARQUIVO_DOS_NOMES)
@@ -297,6 +298,28 @@ def abrir_pdf(cfg, chave, abrir=None, pasta_estado=""):
     except OSError:
         return False, "Não consegui abrir o PDF."
     return True, ""
+
+def envios(pasta_estado):
+    """O que o Painel sabe de cada nota para a aba Enviar: {chave: {"nome", "para", "email_id", "conta", "enviada"}}."""
+    return _nomes_guardados(pasta_estado)
+
+
+def marcar_enviada(pasta_estado, chaves, quando):
+    """Anota que o pedido de envio destas notas foi entregue. -> True se gravou."""
+    dados = _nomes_guardados(pasta_estado)
+    for chave in chaves or []:
+        if _CHAVE_DE_NOTA.fullmatch(str(chave)):
+            dados[str(chave)] = {**(dados.get(str(chave)) or {}), "enviada": str(quando)}
+    try:
+        os.makedirs(pasta_estado, exist_ok=True)
+        caminho = os.path.join(pasta_estado, ARQUIVO_DOS_NOMES)
+        with open(caminho + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(dados, f, ensure_ascii=False, indent=1)
+        os.replace(caminho + ".tmp", caminho)
+    except OSError:
+        return False
+    return True
+
 
 def pasta_do_agente(cfg, agente):
     """Pasta do Dropbox onde este agente guarda as notas (config `dropbox_notas.pastas`, %USERPROFILE% expandido).

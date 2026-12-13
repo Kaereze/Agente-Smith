@@ -1122,6 +1122,12 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
                 ok, motivo = nfse_ponte.abrir_pdf(cfg, str(corpo.get("chave") or ""), pasta_estado=PASTA_ESTADO)
                 return self._json({"ok": ok, "motivo": motivo})
+            if path == "/api/nfse/envios":    # aba Enviar: para quem vai cada nota e o que já foi enviado
+                if not pode_nfse():
+                    return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
+                if corpo.get("enviadas"):
+                    nfse_ponte.marcar_enviada(PASTA_ESTADO, corpo.get("enviadas"), time.strftime("%Y-%m-%dT%H:%M:%S"))
+                return self._json({"ok": True, "envios": nfse_ponte.envios(PASTA_ESTADO)})
             if path == "/api/nfse/baixar":    # salva o PDF na pasta do agente no Dropbox, com o nome "NF n - TITULAR - ESTADA"
                 if not pode_nfse():
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
@@ -1134,7 +1140,8 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                 chave = str(corpo.get("chave") or "")
                 if path.endswith("nome_da_nota"):
                     return self._json({"ok": True, "nome": nfse_ponte.nome_guardado(PASTA_ESTADO, chave)})
-                ok, nome, motivo = nfse_ponte.guardar_nome(cfg, PASTA_ESTADO, chave, str(corpo.get("titular") or ""), str(corpo.get("estada") or ""))
+                ok, nome, motivo = nfse_ponte.guardar_nome(cfg, PASTA_ESTADO, chave, str(corpo.get("titular") or ""), str(corpo.get("estada") or ""),
+                                                           corpo.get("envio") if isinstance(corpo.get("envio"), dict) else None)
                 return self._json({"ok": ok, "nome": nome, "motivo": motivo})
             if getattr(estado, "so_ver", False) and path not in rotas_api.POST_NO_MODO_CASA:
                 return self._json({"ok": False, "motivo": "Modo casa: só visualização. Faça isso no PC do trabalho."})

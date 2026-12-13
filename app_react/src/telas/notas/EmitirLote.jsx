@@ -9,7 +9,7 @@ import { Lista } from "./Conferente.jsx";
 import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { carregarHistorico, guardarNome } from "./acoes.js";
 import { ler, mudar } from "./loja.js";
-import { titularDaNota } from "./secoes.js";
+import { titularDaNota, envioDoPedido } from "./secoes.js";
 import { brl, conferencia, corpoDaNota, estadaDaReferencia, formatarDoc } from "./regras.js";
 
 const incerta = (r) => !!r && !r.emitida && /NÃO sei se a nota/.test(`${r.erro || ""} ${r.relatorio || ""}`);
@@ -25,7 +25,7 @@ async function preparar(chaves, base) {
     const nome = form.tomador_nome.trim() || "Não identificado";
     const ref = form.referencia.trim();
     const base = chave.split("#")[0], pedidoDe = pendentes?.find((p) => p.chave === base) || ler().rascunhos[base]?.pedido || (ler().pedido?.chave === base ? ler().pedido : null);
-    const item = { titular: titularDaNota(form, leitura, pedidoDe), estada: String(form.estada || "") || estadaDaReferencia(ref), chave, rotulo: rotulo || "", nome, doc: form.tomador_doc.trim(), ref, corpo, estado: "pronta", motivo: "", atencao: [], valor: 0, descricao: "" };
+    const item = { titular: titularDaNota(form, leitura, pedidoDe), envio: envioDoPedido(pedidoDe), estada: String(form.estada || "") || estadaDaReferencia(ref), chave, rotulo: rotulo || "", nome, doc: form.tomador_doc.trim(), ref, corpo, estado: "pronta", motivo: "", atencao: [], valor: 0, descricao: "" };
     if (ref && emitidas.includes(ref)) {
       saida.push({ ...item, estado: "fora", motivo: "Já emiti uma nota para esta reserva desde que o Painel abriu." });
       continue;
@@ -68,7 +68,7 @@ export default function EmitirLote({ base, chaves, aoFechar, aoDesligar }) {
       alteraNota(n.chave, { estado: "enviando" });
       const r = await emitir(n.corpo);
       if (r.emitida) {
-        if (r.chave) guardarNome(r.chave, n.titular, n.estada);
+        if (r.chave) guardarNome(r.chave, n.titular, n.estada, n.envio);
         alteraNota(n.chave, { estado: "emitida", dps: r.n_dps, chave_nfse: r.chave, valor: r.valor ?? n.valor });
         mudar((e) => ({ emitidas: n.ref ? [...e.emitidas, n.ref] : e.emitidas, feitas: [...e.feitas, n.chave] }));
       } else {

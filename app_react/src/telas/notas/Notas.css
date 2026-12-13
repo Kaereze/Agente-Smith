@@ -298,3 +298,5 @@
 .nf-solic .nf-pend { grid-template-columns: minmax(0, 1fr) auto auto; padding-block: 12px; } .nf-solic .nf-pend-quem { display: grid; gap: 3px; } .nf-solic .nf-pend-dados { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--texto2); } .nf-solic .nf-pend-sinais { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .nf-solic .nf-pend-acoes { display: flex; gap: 8px; } .nf-solic .nf-pend-acoes .botao { min-height: 34px; }
 
 .nf-campo { display: grid; gap: 6px; font-weight: 600; margin-bottom: 12px; } .nf-campo input { min-height: 44px; padding: 0 12px; font-size: 18px; border: 1px solid var(--borda, #c9ced6); border-radius: 8px; background: var(--fundo-campo, #fff); color: inherit; }
+
+.nf-envios { list-style: none; margin: 0; padding: 0; } .nf-envios li { border-top: 1px solid var(--borda, rgba(128,128,128,.25)); } .nf-envios label { display: grid; grid-template-columns: 20px 90px minmax(0,1fr) auto auto auto; gap: 14px; align-items: center; padding: 10px 6px; cursor: pointer; } .nf-envios .quem { display: grid; min-width: 0; } .nf-envios small { color: var(--texto2); }

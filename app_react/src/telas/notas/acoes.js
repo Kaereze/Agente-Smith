@@ -43,8 +43,8 @@ export async function carregarSolicitacoes() {
 
 // A janela do Painel não abre outra janela: o Painel manda o Windows abrir o PDF; se o arquivo está em outro PC, baixa.
 // O PDF sai com o nome "NF 3110 - TITULAR DA RESERVA - ESTADA" (pedido do João): o nome é guardado quando a nota sai.
-export async function guardarNome(chave, titular, estada) {
-  try { await api("/api/nfse/guardar_nome", { chave, titular, estada }); } catch { /* o PDF continua com o nome do governo */ }
+export async function guardarNome(chave, titular, estada, envio) {
+  try { await api("/api/nfse/guardar_nome", { chave, titular, estada, envio }); } catch { /* o PDF continua com o nome do governo */ }
 }
 
 // "Baixar": o próprio Painel pega o PDF e salva na pasta do agente no Dropbox, com o nome "NF 3110 - TITULAR DA RESERVA - ESTADA".
