@@ -52,7 +52,7 @@ from painel import saude
 from central import fiscal_intelligence
 from painel import painel_metricas as metricas
 from painel import agentes_smith, registros
-from painel import nfse_pendentes, nfse_ponte
+from painel import nfse_pendentes, nfse_ponte, nfse_solicitacoes
 from painel import rotas_api
 from painel.cache_disco import ler_cache_seguro   # noqa: F401  (usado por testes)
 from painel.resposta_http import VOLATEIS_JUNTO, VOLATEIS_TELA, assinatura_do_texto, assinatura_tela, comprimir_se_vale   # noqa: F401
@@ -1110,6 +1110,13 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                     return self._json({"ok": False, "motivo": "O Painel ainda está lendo as caixas de e-mail. Tente de novo em instantes."})
                 resposta = nfse_pendentes.montar_da_caixa(todos, estado.fila(60), cfg)
                 return self._json({"ok": True, **resposta})
+            if path == "/api/nfse/solicitacoes":    # solicitações por e-mail do Cecomtur (não formulário), lidas sob pedido (ADR-25)
+                if not pode_nfse():
+                    return self._json({"ok": False, "motivo": "A leitura das solicitações é só do administrador, no PC dele."}, 403)
+                todos = estado.lista_correio().get("emails", [])
+                if not todos:
+                    return self._json({"ok": False, "motivo": "O Painel ainda está lendo as caixas de e-mail. Tente de novo em instantes."})
+                return self._json({"ok": True, **nfse_solicitacoes.ler(todos, cfg, lambda i, pc: estado.texto_email(i, pc))})
             if path == "/api/nfse/abrir_pdf":    # a janela do Painel não abre outra janela: o Windows abre o PDF da nota
                 if not pode_nfse():
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)

@@ -8,6 +8,7 @@ import { useAvisos } from "../../componentes/Avisos.jsx";
 import Etiqueta from "../../componentes/Etiqueta.jsx";
 import { Bolinha } from "../../componentes/Bloco.jsx";
 import { carregarPendentes } from "./acoes.js";
+import Solicitacoes from "./Solicitacoes.jsx";
 import EmitirLote from "./EmitirLote.jsx";
 import Icone from "../../componentes/Icone.jsx";
 import { semAcento } from "../../dados/formulario.js";
@@ -178,6 +179,7 @@ export default function Pendentes({ base, aoDesligar }) {
           ))}
         </div>
       )}
+      <Solicitacoes abrir={abrirPedido} excluir={excluir} />
     </section>
   );
 }

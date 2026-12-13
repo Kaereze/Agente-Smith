@@ -265,3 +265,10 @@
 .nf-faixa-nota.emitida { opacity: .75; border-style: dashed; }
 .nf-faixa-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .nf-pend-dica.atencao { font-weight: 600; }
+
+/* Solicitações por e-mail */
+.nf-solic { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--linha); display: flex; flex-direction: column; gap: 10px; }
+.nf-solic-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px 16px; }
+.nf-solic-topo h3 { margin: 0 0 2px; font-size: 16px; color: var(--texto); }
+.nf-pend.parcial { border-color: var(--ambar-texto); }
+.nf-solic-sem { color: var(--texto2); } .nf-solic-sem summary { cursor: pointer; min-height: 32px; } .nf-solic-sem ul { margin: 6px 0; padding-left: 18px; }

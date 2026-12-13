@@ -28,6 +28,19 @@ export async function carregarPendentes() {
   }
 }
 
+// Solicitações por e-mail (fora o formulário): o Painel lê o texto no PC dono do e-mail, então só sob pedido do João.
+export async function carregarSolicitacoes() {
+  if (ler().lendoSolicitacoes) return;
+  mudar({ lendoSolicitacoes: true, erroSolicitacoes: "" });
+  try {
+    const r = await api("/api/nfse/solicitacoes", {});
+    if (!r?.ok) { mudar({ lendoSolicitacoes: false, erroSolicitacoes: r?.motivo || "Não consegui ler as solicitações." }); return; }
+    mudar({ lendoSolicitacoes: false, solicitacoes: { lista: r.solicitacoes, falhas: r.falhas || 0, candidatos: r.candidatos || 0 } });
+  } catch {
+    mudar({ lendoSolicitacoes: false, erroSolicitacoes: "O Painel deste PC não respondeu." });
+  }
+}
+
 // A janela do Painel não abre outra janela: o Painel manda o Windows abrir o PDF; se o arquivo está em outro PC, baixa.
 export async function abrirPdf(chave, recado) {
   let r = null;

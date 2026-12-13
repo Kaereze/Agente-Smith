@@ -34,6 +34,15 @@ export function formDoPedido(p) {
 const semValores = (f) => Object.fromEntries(VALORES.map((c) => [c, ""]));
 const dosTomador = (f) => ({ tomador_nome: f.tomador_nome, tomador_doc: f.tomador_doc, tomador_cep: f.tomador_cep });
 
+// Uma solicitação lida de e-mail vira um "pedido" como os do formulário (a mesma tela de conferência).
+export function pedidoDaSolicitacao(s) {
+  const um = s.pessoas[0] || {};
+  const dia = String(s.recebido || "").slice(0, 10);
+  return { chave: s.chave, origem: "email", nome: s.pessoas.length > 1 ? um.nome : (um.nome || s.titular), doc: um.doc || "", cep: "", checkin: s.checkin, checkout: s.checkout,
+    partes: s.pessoas.length > 1 ? s.pessoas.length : 1, itens: null, pessoas: s.pessoas.length > 1 ? s.pessoas : null, estada: s.estada || "", titular: s.titular || "",
+    valor_informado: s.valor_total ? `R$ ${s.valor_total}` : "", valor_num: 0, data: dia, carimbo: s.recebido || "", na_caixa: s.na_caixa };
+}
+
 export function contarSecoes(p) {
   const n = Math.max(1, Number(p.partes) || 1);
   if (n > 1) return n + (p.itens?.estacionamento ? 1 : 0);
@@ -44,13 +53,16 @@ const nova = (rotulo, tipo, form, extra = {}) => ({ rotulo, tipo, titular: true,
 
 // As seções de um pedido recém-aberto.
 export function criarSecoes(p) {
-  const base = formDoPedido(p);
+  const base = { ...formDoPedido(p), ...(p.estada ? { estada: so(p.estada) } : {}) };
+  if (p.estada && !base.referencia) base.referencia = referenciaDe(base.tomador_nome, base.estada);
   const n = Math.max(1, Number(p.partes) || 1);
   if (n > 1) {
     const lista = [];
     for (let i = 1; i <= n; i += 1) {
-      const f = i === 1 ? { ...base } : { ...formVazio(), checkin: base.checkin, checkout: base.checkout };
-      lista.push(nova(`NF ${i}`, "dividida", { ...f, ...semValores(f), inc: SO("despesas"), parte: `NF${i}` }, { titular: i === 1 }));
+      const f = i === 1 ? { ...base } : { ...formVazio(), checkin: base.checkin, checkout: base.checkout, estada: base.estada };
+      const q = p.pessoas?.[i - 1];   // e-mail com "NF 1 … NF 2 …": cada nota já vem com o nome, o documento e o valor que a pessoa escreveu
+      const quem = q ? { tomador_nome: String(q.nome || "").trim().toUpperCase(), tomador_doc: formatarDoc(q.doc || ""), valor_despesas: q.valor || "" } : {};
+      lista.push(nova(`NF ${i}`, "dividida", { ...f, ...semValores(f), ...quem, inc: SO("despesas"), parte: `NF${i}` }, { titular: i === 1 }));
     }
     if (p.itens?.estacionamento) {
       const f = { ...base, ...semValores(base), inc: SO("estacionamento"), parte: `NF${n + 1}` };
