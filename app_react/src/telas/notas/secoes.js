@@ -43,6 +43,10 @@ export function pedidoDaSolicitacao(s) {
     valor_informado: s.valor_total ? `R$ ${s.valor_total}` : "", valor_num: 0, data: dia, carimbo: s.recebido || "", na_caixa: s.na_caixa };
 }
 
+// Nota que não veio de e-mail (o hóspede ligou e a nota sai na hora): o mesmo conferente, com tudo vazio.
+export const novoPedidoManual = () => ({ chave: `manual:${Date.now()}`, origem: "manual", nome: "", doc: "", cep: "", checkin: "", checkout: "", partes: 1, itens: null,
+  data: new Date().toLocaleDateString("sv-SE"), carimbo: `${new Date().toLocaleDateString("sv-SE")} ${new Date().toTimeString().slice(0, 5)}` });
+
 export function contarSecoes(p) {
   const n = Math.max(1, Number(p.partes) || 1);
   if (n > 1) return n + (p.itens?.estacionamento ? 1 : 0);
@@ -161,5 +165,5 @@ export function rascunhosCom(e) {
   const todas = secoesAtuais(e);
   const { [e.ativo]: _tira, ...resto } = e.rascunhos;
   if (todas.every(emitidaSecao) || !todas.some((s) => emitidaSecao(s) || temAlgo(s.form))) return resto;
-  return { ...resto, [e.ativo]: { secoes: todas, secao: e.secao, leitura: e.leitura } };
+  return { ...resto, [e.ativo]: { secoes: todas, secao: e.secao, leitura: e.leitura, pedido: e.pedido } };
 }

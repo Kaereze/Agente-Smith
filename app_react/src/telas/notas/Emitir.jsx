@@ -224,7 +224,7 @@ export default function Emitir({ base, aoDesligar }) {
   }
   function excluirEste() {   // tecla Delete na tela de um pedido: exclui o e-mail da Caixa de entrada e volta para a lista
     const p = ler().pedido;
-    if (!ativo || !p || ler().emissao?.enviando || secoesAtuais(ler()).some(emitidaSecao) || feitas.some((k) => k.startsWith(`${ativo}#`))) return;
+    if (!ativo || !p || p.origem === "manual" || ler().emissao?.enviando || secoesAtuais(ler()).some(emitidaSecao) || feitas.some((k) => k.startsWith(`${ativo}#`))) return;
     if (excluirPedido(p)) { guardar("Pedido excluído"); semRascunho(); limpar(); mudar({ aba: "pendentes" }); }
   }
 

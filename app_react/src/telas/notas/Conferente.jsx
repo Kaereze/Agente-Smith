@@ -9,7 +9,7 @@ import { useAvisos } from "../../componentes/Avisos.jsx";
 import { Campo, Texto, Data, Documento, Dinheiro, Marca } from "./Campos.jsx";
 import Print from "./Print.jsx";
 import Previa from "./Previa.jsx";
-import NotaPrevista from "./NotaPrevista.jsx";
+import NotaPrevista, { Danfse } from "./NotaPrevista.jsx";
 import { composicao, modeloDaNota, modeloDoForm } from "./previa.js";
 import { copiar } from "./acoes.js";
 import { buscarEmpresa, useCadastroDaEmpresa } from "./cnpj.js";
@@ -202,7 +202,7 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
       <div className="nf-dados">
         <Print aoDesligar={aoDesligar} />
         {aviso}
-        {pedido && <DoFormulario pedido={pedido} c={c} f={f} />}
+        {pedido && pedido.origem !== "manual" && <DoFormulario pedido={pedido} c={c} f={f} />}
         {lista.length > 0 && <div className="bloco vidro nf-olhar"><h3 className="nf-titulo">Pontos para olhar</h3><Lista itens={lista} /></div>}
 
         <Grupo titulo="Para quem é a nota?" {...comum}>
@@ -254,10 +254,10 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
           {verPrint && <Botao pequeno tipo="fantasma" icone="busca" onClick={() => setAmpliada(true)}>Ver grande</Botao>}
           {!verPrint && !emitida && (
             <Botao pequeno tipo="contorno" icone="nota" desligado={!podeVer} onClick={() => setPrevista(true)}
-              titulo={podeVer ? "Pré-visualização, sem valor fiscal" : "Aparece quando os dados passarem na conferência"}>Ver como fica a nota</Botao>
+              titulo={podeVer ? "Abrir a nota em tamanho grande (sem valor fiscal)" : "A nota igual à do governo aparece quando os dados passarem na conferência"}>Ampliar a nota</Botao>
           )}
         </div>
-        {verPrint ? <img className="nf-comparar" src={print.url} alt="Print da reserva colado" /> : folha}
+        {verPrint ? <img className="nf-comparar" src={print.url} alt="Print da reserva colado" /> : podeVer ? <Danfse xml={atual.xml} base={base} cidade={cidade} /> : folha}
         {atual?.xml && lado === "nota" && (
           <>
             <button type="button" className="nf-ligacao" aria-expanded={verXml} onClick={() => setVerXml((v) => !v)}>{verXml ? "Esconder o XML" : "Ver o XML (detalhe técnico)"}</button>

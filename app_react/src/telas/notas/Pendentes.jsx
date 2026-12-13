@@ -14,7 +14,7 @@ import Icone from "../../componentes/Icone.jsx";
 import { semAcento } from "../../dados/formulario.js";
 import { formatarDoc, isoDe, noites, so } from "./regras.js";
 import { compararComPrint } from "./comparar.js";
-import { andamento, chaveSecao, criarSecoes, rascunhosCom, trabalhoDe } from "./secoes.js";
+import { novoPedidoManual, andamento, chaveSecao, criarSecoes, rascunhosCom, trabalhoDe } from "./secoes.js";
 import { guardar, ler, mudar, useLoja } from "./loja.js";
 
 const hora = (p) => (p.carimbo || "").slice(11, 16);
@@ -65,13 +65,28 @@ export function abrirPedido(p, { emitir = false } = {}) {
 export default function Pendentes({ base, aoDesligar }) {
   const lojaTudo = useLoja();
   const { pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, ativo, rascunhos, escondidas, leituras } = lojaTudo;
-  const excluir = useExcluirPedido();
+  const excluirEmail = useExcluirPedido();
+  const { desfazer } = useAvisos();
+  const excluir = (p) => {
+    if (p.origem !== "manual") return excluirEmail(p);
+    const tirar = (sim) => mudar((e) => ({ escondidas: sim ? [...e.escondidas, p.chave] : e.escondidas.filter((c) => c !== p.chave) }));
+    tirar(true);
+    desfazer("Nota sem e-mail descartada", () => tirar(false), () => mudar((e) => {
+      const { [p.chave]: _tira, ...resto } = e.rascunhos;
+      return { rascunhos: resto, escondidas: e.escondidas.filter((c) => c !== p.chave) };
+    }), "Nota de volta");
+    return true;
+  };
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("todas");   // todas · falta · conferidas
   const [lote, setLote] = useState(null);           // chaves das conferidas na janela de emitir todas
   useEffect(() => { carregarPendentes(); }, []);
 
-  const lista = useMemo(() => (pendentes || []).filter((p) => !andamento(p, lojaTudo).completo && !escondidas.includes(p.chave)), [pendentes, feitas, escondidas, rascunhos]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const manuais = useMemo(() => Object.entries(rascunhos).filter(([k, r]) => k.startsWith("manual:") && r.pedido).map(([, r]) => {
+    const f = r.secoes?.[0]?.form || {};
+    return { ...r.pedido, nome: f.tomador_nome || "Nota sem nome", doc: f.tomador_doc || "", checkin: f.checkin || "", checkout: f.checkout || "" };
+  }), [rascunhos]);
+  const lista = useMemo(() => [...manuais, ...(pendentes || [])].filter((p) => !andamento(p, lojaTudo).completo && !escondidas.includes(p.chave)), [pendentes, manuais, feitas, escondidas, rascunhos]);   // eslint-disable-line react-hooks/exhaustive-deps
   const chavesProntas = (p) => { const a = andamento(p, lojaTudo); return Array.from({ length: a.n }, (_, i) => chaveSecao(p.chave, i)).filter((k) => prontas[k] && !feitas.includes(k)); };
   const pedidoPronto = (p) => { const a = andamento(p, lojaTudo); return a.faltam === 0 && a.conferidas > 0; };
   const confere = (p) => compararComPrint(p, leituras[p.chave] || rascunhos[p.chave]?.leitura);   // só avisa
@@ -104,6 +119,7 @@ export default function Pendentes({ base, aoDesligar }) {
           <p><b>{pedidosProntos}</b> de {lista.length} {lista.length === 1 ? "conferida" : "conferidas"}{prontasN > pedidosProntos ? ` · ${prontasN} notas prontas` : ""}</p>
           <div className="nf-barra" aria-hidden="true"><i style={{ width: `${lista.length ? Math.round((pedidosProntos / lista.length) * 100) : 0}%` }} /></div>
         </div>
+        <Botao pequeno tipo="contorno" icone="mais" titulo="Emitir uma nota que não está no e-mail (por exemplo, pedido por telefone)" onClick={() => abrirPedido(novoPedidoManual())}>Nova nota fiscal</Botao>
         <Botao pequeno icone="atualizar" titulo="Atualizar a lista" onClick={carregarPendentes}><span className="so-leitor">Atualizar</span></Botao>
         <Botao tipo="verde" icone="enviar" desligado={prontasN === 0 || !base?.emissao}
           titulo={!base?.emissao ? "A emissão está desligada: a tela foi aberta sem o certificado" : prontasN === 0 ? "Confira ao menos uma nota" : "Emitir todas as conferidas, uma de cada vez"}

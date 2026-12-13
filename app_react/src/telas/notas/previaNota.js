@@ -102,7 +102,7 @@ export function notaPrevista(xml, base, cidadeDoTomador = "") {
 
   return {
     municipio: base.municipio.replace(" / ", " - "),
-    ambiente: campo(xml, "tpAmb") === "1" ? "Produção" : "Produção restrita (teste)",
+    ambiente: campo(xml, "tpAmb") === "1" ? "Produção" : "Produção restrita (teste)", tpAmb: campo(xml, "tpAmb") || "2",
     identificacao, blocos,
     informacoes: aproximados ? `Totais aproximados dos Tributos cfe. Lei n° 12.741/2012: ${aproximados}` : "-",
     comUltimaNota: !!hotel,

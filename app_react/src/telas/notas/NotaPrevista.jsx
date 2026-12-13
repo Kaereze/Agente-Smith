@@ -3,6 +3,7 @@
 import Botao from "../../componentes/Botao.jsx";
 import Janela from "../../componentes/Janela.jsx";
 import { notaPrevista } from "./previaNota.js";
+import logo from "./danfse-logo.png";
 import "./NotaPrevista.css";
 
 const AVISO = "Pré-visualização: não vale como documento fiscal. A nota só é válida depois de emitida.";
@@ -18,21 +19,21 @@ const Linha = ({ celulas, colunas }) => (
   </dl>
 );
 
-export default function NotaPrevista({ xml, base, cidade, aoFechar }) {
+// A folha igual ao DANFSe v2.0 que o governo gera (cabeçalho, blocos e rodapé), só que marcada em vermelho como prévia, sem validade.
+export function Danfse({ xml, base, cidade }) {
   const n = notaPrevista(xml, base, cidade);
   return (
-    <Janela titulo="Como a nota vai ficar" sub={AVISO} largura={920} classe="dp-janela" aoFechar={aoFechar}
-      rodape={<Botao foco onClick={aoFechar}>Voltar a conferir</Botao>}>
       <article className="dp" aria-label="Pré-visualização da NFS-e, sem valor fiscal">
-        <div className="dp-marca" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <span key={i}>PRÉ-VISUALIZAÇÃO · SEM VALOR FISCAL</span>)}</div>
+        <div className="dp-marca" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <span key={i}>PRÉ-VISUALIZAÇÃO · SEM VALIDADE FISCAL</span>)}</div>
 
         <div className="dp-topo">
-          <b className="dp-selo">PRÉ-VISUALIZAÇÃO</b>
+          <img className="dp-logo" src={logo} alt="Nota Fiscal de Serviço Eletrônica" />
           <div>
-            <h4>Como a NFS-e deve ficar</h4>
-            <p className="dp-sem-valor">SEM VALOR FISCAL · NOTA AINDA NÃO EMITIDA</p>
+            <h4>DANFSe v2.0</h4>
+            <p className="dp-titulo2">Documento Auxiliar da NFS-e</p>
+            <p className="dp-sem-valor">PRÉ-VISUALIZAÇÃO · SEM VALIDADE FISCAL</p>
           </div>
-          <p className="dp-ambiente">Município: {n.municipio}<br />Ambiente: {n.ambiente}</p>
+          <p className="dp-ambiente">Município: {n.municipio}<br /><small>Ambiente Gerador: {n.tpAmb}<br />Tipo de Ambiente: {n.tpAmb}</small></p>
         </div>
 
         <div className="dp-ident">
@@ -49,8 +50,22 @@ export default function NotaPrevista({ xml, base, cidade, aoFechar }) {
           <p>{n.informacoes}</p>
         </div>
 
+        <dl className="dp-linha col-3 dp-assina">
+          <div className="dp-cel"><dt>DATA CIENTIFICAÇÃO:</dt><dd>&nbsp;</dd></div>
+          <div className="dp-cel"><dt>IDENTIFICAÇÃO E ASSINATURA:</dt><dd>&nbsp;</dd></div>
+          <div className="dp-cel"><dt>N° NFS-e / CHAVE NFS-e</dt><dd>gerados na emissão</dd></div>
+        </dl>
         <p className="dp-rodape">{AVISO}</p>
       </article>
+  );
+}
+
+export default function NotaPrevista({ xml, base, cidade, aoFechar }) {
+  const n = notaPrevista(xml, base, cidade);
+  return (
+    <Janela titulo="Como a nota vai ficar" sub={AVISO} largura={920} classe="dp-janela" aoFechar={aoFechar}
+      rodape={<Botao foco onClick={aoFechar}>Voltar a conferir</Botao>}>
+      <Danfse xml={xml} base={base} cidade={cidade} />
       <p className="dp-nota">
         Número, chave, QR Code e data são criados pelo governo na emissão.
         {n.comUltimaNota ? " Nome, endereço e alíquota do hotel vieram da última nota emitida." : ""}
