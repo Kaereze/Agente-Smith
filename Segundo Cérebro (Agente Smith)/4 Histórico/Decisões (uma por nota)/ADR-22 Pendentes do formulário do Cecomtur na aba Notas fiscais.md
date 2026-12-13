@@ -22,6 +22,12 @@ tags: [cerebro/historico, decisao, nfse]
 - **O conferente já abre pré-programado pelo formulário:** os itens marcados na pergunta "Informações necessárias na Nota Fiscal" (diárias, consumo, estacionamento) vêm marcados; o resto fica como está. Despesas de hospedagem nunca vêm marcada.
 - **Valor que o hóspede escreveu:** só entra no campo quando não há dúvida (um item só, ou diária de uma noite). Nos outros casos aparece numa caixa "O que o hóspede escreveu" com botões; o clique é do João. Tudo pode ser mudado. O print continua mandando nos valores.
 
+## Emitir conferidas (13/12/2026, pedido do João)
+- Botão **Emitir conferidas (N)** na lista: abre uma janela com cada nota (hóspede, reserva, valor, avisos) e o **total em reais**; o **clique do João** nessa janela é a confirmação de todas (o mesmo papel da janela "Emitir esta nota?").
+- Antes de mostrar, cada nota é testada no esquema oficial (nada é enviado). Nota que não passa, ou reserva já emitida desde que o Painel abriu, **fica de fora** do lote, com o motivo.
+- As notas saem **uma de cada vez**. A **primeira que falhar ou ficar na dúvida ("não sei se saiu") PARA o lote**: as seguintes não são enviadas e nada é repetido sozinho. O resumo final mostra o que saiu e o que não saiu.
+- A frase de confirmação e o clique são sempre do João; o programa não emite nada sozinho.
+
 ## Onde está
 `src/painel/nfse_pendentes.py`, rota `POST /api/nfse/pendentes` (`app_servidor.py`), `app_react/src/telas/notas/Pendentes.jsx`, `loja.js`, `Print.jsx`, `Emitir.jsx`; testes em `testes/test_nfse_pendentes.py`.
 

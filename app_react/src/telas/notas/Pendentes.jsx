@@ -6,6 +6,7 @@ import Botao from "../../componentes/Botao.jsx";
 import Etiqueta from "../../componentes/Etiqueta.jsx";
 import { Bolinha } from "../../componentes/Bloco.jsx";
 import { carregarPendentes } from "./acoes.js";
+import EmitirLote from "./EmitirLote.jsx";
 import Icone from "../../componentes/Icone.jsx";
 import { semAcento } from "../../dados/formulario.js";
 import { formVazio, formatarDoc, isoDe, noites, so } from "./regras.js";
@@ -47,15 +48,16 @@ export function formDoPedido(p) {
 export function abrirPedido(p, { emitir = false } = {}) {
   const pronta = ler().prontas[p.chave];
   guardar("Pedido aberto");
-  mudar({ aba: "emitir", etapa: "conferente", ativo: p.chave, pedido: p, form: pronta ? pronta.form : formDoPedido(p), leitura: null, print: null,
+  mudar({ aba: "emitir", etapa: "conferente", ativo: p.chave, pedido: p, form: pronta ? pronta.form : formDoPedido(p), leitura: pronta ? pronta.leitura || null : null, print: null,
     resposta: null, emissao: null, conferido: pronta ? pronta.marca : "", empresa: null, emitirAoPronto: emitir && !!pronta,
     novas: [] });
 }
 
-export default function Pendentes() {
+export default function Pendentes({ base, aoDesligar }) {
   const { pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, ativo } = useLoja();
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("todas");   // todas · falta · conferidas
+  const [lote, setLote] = useState(null);           // chaves das conferidas na janela de emitir todas
   useEffect(() => { carregarPendentes(); }, []);
 
   const lista = useMemo(() => (pendentes || []).filter((p) => !feitas.includes(p.chave)), [pendentes, feitas]);
@@ -85,7 +87,13 @@ export default function Pendentes() {
         <div className={`nf-pend-contador${prontasN ? " ok" : ""}`}><b>{prontasN}</b><span>{prontasN === 1 ? "pronta para emitir" : "prontas para emitir"}</span></div>
         <p className="nf-pend-passos">1. Toque em <b>Conferir</b> e cole o print · 2. Marque <b>Conferido</b> · 3. A linha fica <b className="verde">verde</b> e você toca em <b>Emitir</b>.</p>
         <Botao pequeno icone="atualizar" onClick={carregarPendentes}>Atualizar</Botao>
+        <Botao tipo="verde" icone="enviar" desligado={prontasN === 0 || !base?.emissao}
+          titulo={!base?.emissao ? "A emissão está desligada: a tela foi aberta sem o certificado" : prontasN === 0 ? "Confira ao menos uma nota" : "Emitir todas as conferidas, uma de cada vez"}
+          onClick={() => setLote(lista.filter((p) => prontas[p.chave]).map((p) => p.chave))}>
+          Emitir conferidas ({prontasN})
+        </Botao>
       </div>
+      {lote && <EmitirLote base={base} chaves={lote} aoFechar={() => setLote(null)} aoDesligar={aoDesligar} />}
       <div className="nf-pend-ferramentas">
         <label className="nf-busca">
           <Icone nome="busca" tamanho={15} />

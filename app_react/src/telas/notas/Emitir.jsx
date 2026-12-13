@@ -105,9 +105,9 @@ export default function Emitir({ base, aoDesligar }) {
   useEffect(() => {
     if (!ativo) return;
     const prontas = ler().prontas;
-    if (conferida && !jaFoi) mudar({ prontas: { ...prontas, [ativo]: { form: f, marca: conferido } } });
+    if (conferida && !jaFoi) mudar({ prontas: { ...prontas, [ativo]: { form: f, marca: conferido, leitura } } });
     else if (!conferida && prontas[ativo] && !jaFoi) { const { [ativo]: _tira, ...resto } = prontas; mudar({ prontas: resto }); }
-  }, [ativo, conferida, conferido, jaFoi]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ativo, conferida, conferido, jaFoi, leitura]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {   // "Emitir" da linha verde: abre a janela de confirmação assim que a nota está pronta (o clique final é dele)
     if (emitirAoPronto && pronta) { mudar({ emitirAoPronto: false }); abrirConfirmacao(); }
   }, [emitirAoPronto, pronta]);   // eslint-disable-line react-hooks/exhaustive-deps

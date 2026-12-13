@@ -238,3 +238,16 @@
 @media (max-width: 560px) { .nf-pend { grid-template-columns: minmax(0, 1fr); } .nf-pend-acoes { justify-content: stretch; } .nf-pend-acoes .botao { flex: 1; } }
 .nf-pend-fonte { margin: 0; font-size: 13.5px; color: var(--texto2); } .nf-pend-fonte b { color: var(--texto); } .nf-pend-fonte .aviso { color: var(--ambar-texto); font-weight: 600; }
 .nf-form-dados { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; font-size: 14px; color: var(--texto2); } .nf-form-dados b { color: var(--texto); } .nf-formulario .nf-sub { white-space: normal; margin-top: 6px; }
+
+/* Emitir conferidas (lote) */
+.nf-lote { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.nf-lote-nota { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 14px; padding: 10px 14px; border-radius: 12px; background: var(--vidro-forte); box-shadow: inset 0 0 0 1px var(--vidro-borda); }
+.nf-lote-nota.emitida { background: var(--verde-suave); box-shadow: inset 0 0 0 1.5px var(--verde); }
+.nf-lote-nota.fora, .nf-lote-nota.falhou { box-shadow: inset 0 0 0 1.5px var(--vermelho); }
+.nf-lote-nota.duvida { box-shadow: inset 0 0 0 1.5px var(--ambar-texto); }
+.nf-lote-nota.nao_enviada { opacity: .7; }
+.nf-lote-quem { display: grid; min-width: 0; } .nf-lote-quem b { overflow-wrap: anywhere; color: var(--texto); }
+.nf-lote-valor { font-size: 17px; color: var(--texto); white-space: nowrap; }
+.nf-lote-motivo, .nf-lote-desc, .nf-lote-nota .nf-lista { grid-column: 1 / -1; margin: 0; font-size: 13.5px; color: var(--texto2); white-space: normal; }
+.nf-lote-nota.fora .nf-lote-motivo, .nf-lote-nota.falhou .nf-lote-motivo { color: var(--vermelho-texto); }
+.nf-lote-total { margin: 0; }

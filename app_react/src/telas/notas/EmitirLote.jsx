@@ -1,0 +1,139 @@
+// Emitir conferidas: as notas que o João já conferiu, numa janela só e com UM clique dele no final.
+// 1) a tela testa cada nota no esquema oficial (nada é enviado); 2) ele vê cada nota e o total em reais; 3) as notas saem UMA DE CADA
+// VEZ, e a primeira que falhar ou ficar na dúvida PARA o lote (as seguintes não são enviadas, e nada é repetido sozinho).
+import { useEffect, useRef, useState } from "react";
+import Botao from "../../componentes/Botao.jsx";
+import Etiqueta from "../../componentes/Etiqueta.jsx";
+import Janela from "../../componentes/Janela.jsx";
+import { Lista } from "./Conferente.jsx";
+import { pedir, emitir, TelaDesligada } from "./conversa.js";
+import { carregarHistorico } from "./acoes.js";
+import { ler, mudar } from "./loja.js";
+import { brl, conferencia, corpoDaNota, formatarDoc } from "./regras.js";
+
+const incerta = (r) => !!r && !r.emitida && /NÃO sei se a nota/.test(`${r.erro || ""} ${r.relatorio || ""}`);
+const soma = (itens) => Math.round(itens.reduce((a, x) => a + Number(x.valor || 0), 0) * 100) / 100;
+
+// Teste de cada nota (api/conferir): ok = passou e não tem "erro" na conferência.
+async function preparar(chaves, base) {
+  const { prontas, pendentes, historico, emitidas } = ler();
+  const saida = [];
+  for (const chave of chaves) {
+    const { form, leitura } = prontas[chave];
+    const corpo = corpoDaNota(form);
+    const nome = form.tomador_nome.trim() || "Não identificado";
+    const ref = form.referencia.trim();
+    const item = { chave, nome, doc: form.tomador_doc.trim(), ref, corpo, estado: "pronta", motivo: "", atencao: [], valor: 0, descricao: "" };
+    if (ref && emitidas.includes(ref)) {
+      saida.push({ ...item, estado: "fora", motivo: "Já emiti uma nota para esta reserva desde que o Painel abriu." });
+      continue;
+    }
+    let r;
+    try { r = await pedir("api/conferir", corpo); }
+    catch (e) { if (e instanceof TelaDesligada) throw e; saida.push({ ...item, estado: "fora", motivo: "Não consegui testar esta nota." }); continue; }
+    const lista = conferencia({ form, leitura, historico, resposta: r, hoje: new Date().toLocaleDateString("sv-SE"), empresa: null, base });
+    const erros = lista.filter((x) => x.tom === "erro");
+    const atencao = lista.filter((x) => x.tom === "grave" || x.tom === "aviso");
+    if (!r.ok || erros.length) saida.push({ ...item, estado: "fora", motivo: erros[0]?.texto || r.erro || "A nota não passou na conferência.", atencao });
+    else saida.push({ ...item, valor: r.valor, descricao: r.descricao || "", atencao });
+  }
+  return saida;
+}
+
+export default function EmitirLote({ base, chaves, aoFechar, aoDesligar }) {
+  const [fase, setFase] = useState("preparando");   // preparando · revisar · emitindo · fim
+  const [notas, setNotas] = useState([]);
+  const [liberado, setLiberado] = useState(false);   // um clique duplo não atravessa a janela
+  const [parou, setParou] = useState(null);
+  const vivo = useRef(true);
+  const real = base.perfil === "producao";
+
+  useEffect(() => {
+    vivo.current = true;
+    preparar(chaves, base).then((r) => { if (vivo.current) { setNotas(r); setFase("revisar"); } })
+      .catch((e) => { if (e instanceof TelaDesligada) { aoDesligar(); } if (vivo.current) aoFechar(); });
+    return () => { vivo.current = false; };
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (fase !== "revisar") return undefined; const t = setTimeout(() => setLiberado(true), 900); return () => clearTimeout(t); }, [fase]);
+
+  const emitiveis = notas.filter((n) => n.estado === "pronta");
+  const alteraNota = (chave, parte) => setNotas((l) => l.map((n) => (n.chave === chave ? { ...n, ...parte } : n)));
+
+  async function emitirTodas() {
+    if (fase !== "revisar" || !liberado || ler().emissao?.enviando) return;
+    setFase("emitindo");
+    for (const n of emitiveis) {
+      alteraNota(n.chave, { estado: "enviando" });
+      const r = await emitir(n.corpo);
+      if (r.emitida) {
+        alteraNota(n.chave, { estado: "emitida", dps: r.n_dps, chave_nfse: r.chave, valor: r.valor ?? n.valor });
+        mudar((e) => ({ emitidas: n.ref ? [...e.emitidas, n.ref] : e.emitidas, feitas: [...e.feitas, n.chave] }));
+      } else {
+        const duvida = incerta(r);
+        alteraNota(n.chave, { estado: duvida ? "duvida" : "falhou", motivo: r.erro || "A nota não foi emitida." });
+        setParou({ nome: n.nome, duvida, motivo: r.erro || "A nota não foi emitida." });
+        // as que sobraram NÃO são enviadas
+        setNotas((l) => l.map((x) => (x.estado === "pronta" ? { ...x, estado: "nao_enviada" } : x)));
+        break;
+      }
+    }
+    carregarHistorico();
+    if (vivo.current) setFase("fim");
+  }
+
+  const emitidas = notas.filter((n) => n.estado === "emitida");
+  const titulo = fase === "fim" ? "Resultado" : fase === "emitindo" ? "Emitindo as notas…" : "Emitir as notas conferidas?";
+  const rodape = fase === "revisar" ? (
+    <>
+      <Botao foco onClick={aoFechar}>Cancelar</Botao>
+      <Botao tipo="verde" icone="enviar" desligado={!liberado || emitiveis.length === 0} onClick={emitirTodas}>
+        {emitiveis.length === 1 ? `Emitir 1 nota (${brl(soma(emitiveis))})` : `Emitir ${emitiveis.length} notas (${brl(soma(emitiveis))})`}
+      </Botao>
+    </>
+  ) : fase === "fim" ? <Botao tipo="principal" onClick={aoFechar}>Fechar</Botao> : null;
+
+  return (
+    <Janela titulo={titulo} sub={real ? "Notas reais, com valor fiscal" : "Notas de teste, sem valor fiscal"} largura={720}
+      aoFechar={fase === "preparando" || fase === "revisar" || fase === "fim" ? aoFechar : undefined} fecharFora={false} rodape={rodape}>
+      {fase === "preparando" && <p className="resposta" role="status"><i className="nf-gira" aria-hidden="true" /> Testando cada nota no esquema oficial… nada é enviado ainda.</p>}
+      {fase !== "preparando" && (
+        <>
+          {fase === "revisar" && <p className={`nf-aviso${real ? " real" : ""}`}>{real ? "Nota real: depois de emitida, só sai por cancelamento. As notas saem uma de cada vez e o lote para na primeira que falhar." : "Notas de teste (produção restrita), sem valor fiscal."}</p>}
+          {fase === "emitindo" && <p className="nf-aviso" role="status"><i className="nf-gira" aria-hidden="true" /> Cada nota pode levar até um minuto e meio. Não feche o Painel.</p>}
+          {parou && (
+            <div className="nf-resultado erro" role="alert">
+              <b>{parou.duvida ? `Parei na nota de ${parou.nome}: não sei se ela saiu. Consulte antes de tentar de novo.` : `Parei na nota de ${parou.nome}: ela não foi emitida.`}</b>
+              <p>{parou.motivo}</p>
+              <p>As notas seguintes <b>não foram enviadas</b>. Nada foi repetido.</p>
+            </div>
+          )}
+          <ul className="nf-lote">
+            {notas.map((n) => (
+              <li key={n.chave} className={`nf-lote-nota ${n.estado}`}>
+                <div className="nf-lote-quem"><b>{n.nome}</b><small className="nf-sub">{n.doc ? formatarDoc(n.doc) : "sem documento"}{n.ref ? ` · ${n.ref}` : ""}</small></div>
+                <b className="nf-lote-valor">{n.estado === "fora" ? "—" : brl(n.valor)}</b>
+                <span className="nf-lote-estado">
+                  {n.estado === "pronta" && <Etiqueta tipo="verde">Pronta</Etiqueta>}
+                  {n.estado === "enviando" && <Etiqueta tipo="azul"><i className="nf-gira" aria-hidden="true" /> Enviando</Etiqueta>}
+                  {n.estado === "emitida" && <Etiqueta tipo="verde" icone="check">{n.dps ? `Emitida · DPS ${n.dps}` : "Emitida"}</Etiqueta>}
+                  {n.estado === "fora" && <Etiqueta tipo="vermelho">Fica de fora</Etiqueta>}
+                  {n.estado === "falhou" && <Etiqueta tipo="vermelho">Não emitida</Etiqueta>}
+                  {n.estado === "duvida" && <Etiqueta tipo="ambar">Consultar</Etiqueta>}
+                  {n.estado === "nao_enviada" && <Etiqueta tipo="cinza">Não enviada</Etiqueta>}
+                </span>
+                {(n.estado === "fora" || n.estado === "falhou" || n.estado === "duvida") && n.motivo && <p className="nf-lote-motivo">{n.motivo}{n.estado === "fora" ? " Abra a nota em “Rever” para ajustar." : ""}</p>}
+                {fase === "revisar" && n.estado === "pronta" && n.descricao && <small className="nf-sub nf-lote-desc">{n.descricao}</small>}
+                {fase === "revisar" && n.estado === "pronta" && n.atencao.length > 0 && <Lista itens={n.atencao} />}
+              </li>
+            ))}
+          </ul>
+          <dl className="nf-resumo nf-lote-total">
+            {fase === "fim"
+              ? <div><dt>Emitidas</dt><dd className="valor">{emitidas.length} de {notas.length} · {brl(soma(emitidas))}</dd></div>
+              : <div><dt>Total a emitir</dt><dd className="valor">{emitiveis.length} {emitiveis.length === 1 ? "nota" : "notas"} · {brl(soma(emitiveis))}</dd></div>}
+          </dl>
+        </>
+      )}
+    </Janela>
+  );
+}
