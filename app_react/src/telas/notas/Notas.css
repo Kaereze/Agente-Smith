@@ -195,17 +195,44 @@
 @media (max-width: 760px) { .nf-atalho { display: none; } }   /* sem teclado: o Painel esconde as teclas */
 @media (prefers-reduced-motion: reduce) { .nf-gira, .nf-barra i { animation: none; transition: none; } }
 
-/* Pendentes (ADR-22): uma linha por pedido; verde = conferida; brilha quando chega um novo */
-.nf-pend-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.nf-pend { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px;
-  background: var(--vidro-2, rgba(255, 255, 255, .5)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--texto2) 18%, transparent); transition: background .25s, box-shadow .25s; }
-.nf-pend.pronta { background: var(--verde-suave); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--verde) 60%, transparent); }
-.nf-pend.aberta { box-shadow: inset 0 0 0 2px var(--azul, #2d7dd2); }
+/* Pendentes (ADR-22). Desenho pensado para ler de relance: contraste alto (texto principal e secundário, nunca o "apagado"),
+   alvos grandes (44 px), uma ação por linha, status escrito (não só cor), grupos por dia. Só usa as cores do tema (claro e escuro). */
+.nf-pendentes { display: grid; gap: 16px; }
+.nf-pend-resumo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.nf-pend-contador { display: grid; gap: 0; min-width: 132px; padding: 10px 16px; border-radius: 14px; background: var(--vidro-forte); box-shadow: inset 0 0 0 1px var(--vidro-borda); }
+.nf-pend-contador b { font-size: 28px; line-height: 1.1; color: var(--texto); }
+.nf-pend-contador span { font-size: 13.5px; color: var(--texto2); }
+.nf-pend-contador.atencao b { color: var(--ambar-texto); }
+.nf-pend-contador.ok { background: var(--verde-suave); box-shadow: inset 0 0 0 1.5px var(--verde); }
+.nf-pend-contador.ok b { color: var(--verde-texto); }
+.nf-pend-passos { flex: 1 1 280px; margin: 0; font-size: 14px; line-height: 1.5; color: var(--texto2); }
+.nf-pend-passos b { color: var(--texto); } .nf-pend-passos b.verde { color: var(--verde-texto); }
+.nf-pend-ferramentas { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.nf-pend-nada { padding: 24px; text-align: center; color: var(--texto2); }
+.nf-pend-grupos { display: grid; gap: 22px; }
+.nf-pend-dia h3 { position: sticky; top: 0; z-index: 1; display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; padding: 6px 2px; font-size: 15px; font-weight: 700; color: var(--texto);
+  background: var(--folha); border-bottom: 1px solid var(--linha); }
+.nf-pend-dia h3 span { font-size: 13px; font-weight: 500; color: var(--texto2); }
+.nf-pend-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.nf-pend { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 18px; padding: 14px 16px 14px 20px; border-radius: 14px; position: relative;
+  background: var(--vidro-forte); box-shadow: inset 0 0 0 1px var(--vidro-borda); transition: background .2s, box-shadow .2s; }
+.nf-pend::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 5px; border-radius: 0 4px 4px 0; background: var(--ambar-texto); }
+.nf-pend.pronta { background: var(--verde-suave); box-shadow: inset 0 0 0 1.5px var(--verde); }
+.nf-pend.pronta::before { background: var(--verde); }
+.nf-pend.aberta { box-shadow: inset 0 0 0 2px var(--azul-texto); }
 .nf-pend.nova { animation: nf-chegou 1.6s ease-out 2; }
-.nf-pend-quem { display: grid; gap: 2px; min-width: 0; }
-.nf-pend-quem b { overflow-wrap: anywhere; }
-.nf-pend-sinais { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.nf-pend-quem { display: grid; gap: 4px; min-width: 0; }
+.nf-pend-nome { font-size: 17px; line-height: 1.25; color: var(--texto); overflow-wrap: anywhere; }
+.nf-pend-dados { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--texto2); }
+.nf-pend-dados i { font-style: normal; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--apagado); margin-right: 4px; }
+.nf-pend-dica { font-size: 13px; color: var(--ambar-texto); }
+.nf-pend-sinais { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.nf-pend-estado { font-size: 13.5px; font-weight: 600; color: var(--ambar-texto); white-space: nowrap; }
+.nf-pend-estado.ok { color: var(--verde-texto); }
+.nf-pend-acoes { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+.nf-pend-acoes .botao { min-height: 44px; min-width: 112px; padding-inline: 18px; font-size: 15px; font-weight: 700; }
 @keyframes nf-chegou { 0% { transform: translateY(-6px); opacity: 0; box-shadow: 0 0 0 0 color-mix(in srgb, var(--verde) 55%, transparent); }
   40% { transform: none; opacity: 1; box-shadow: 0 0 0 8px color-mix(in srgb, var(--verde) 0%, transparent); } 100% { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .nf-pend.nova { animation: none; } }
-@media (max-width: 700px) { .nf-pend { grid-template-columns: minmax(0, 1fr); } .nf-pend-sinais { justify-content: flex-start; } }
+@media (max-width: 860px) { .nf-pend { grid-template-columns: minmax(0, 1fr) auto; } .nf-pend-sinais { grid-column: 1 / -1; justify-content: flex-start; order: 3; } }
+@media (max-width: 560px) { .nf-pend { grid-template-columns: minmax(0, 1fr); } .nf-pend-acoes { justify-content: stretch; } .nf-pend-acoes .botao { flex: 1; } }

@@ -1,15 +1,25 @@
 // Pendentes: os pedidos de nota do formulário do Cecomtur que ainda não têm NF (ADR-22). Cada linha tem um botão pequeno
 // "Conferir": abre a tela de emissão com os dados do hóspede já no lugar. Depois de conferida, a linha fica verde e ganha o
 // botão "Emitir". Quem confere e quem emite é sempre o João; o valor vem do print (ou digitado), nunca do formulário.
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Botao from "../../componentes/Botao.jsx";
 import Etiqueta from "../../componentes/Etiqueta.jsx";
 import { Bolinha } from "../../componentes/Bloco.jsx";
 import { carregarPendentes } from "./acoes.js";
-import { formVazio, formatarDoc } from "./regras.js";
+import Icone from "../../componentes/Icone.jsx";
+import { semAcento } from "../../dados/formulario.js";
+import { formVazio, formatarDoc, isoDe, noites, so } from "./regras.js";
 import { ler, mudar, useLoja } from "./loja.js";
 
-const quando = (p) => (p.carimbo ? p.carimbo.slice(0, 16) : p.data);
+const hora = (p) => (p.carimbo || "").slice(11, 16);
+const curta = (txt) => String(txt || "").slice(0, 5);   // "10/12/2026" -> "10/12"
+const HOJE = () => new Date().toLocaleDateString("sv-SE");
+const ONTEM = () => new Date(Date.now() - 864e5).toLocaleDateString("sv-SE");
+const diaDe = (iso) => (iso === HOJE() ? "Hoje" : iso === ONTEM() ? "Ontem" : iso ? iso.split("-").reverse().join("/") : "Sem data");
+function estadia(p) {
+  const n = noites(isoDe(p.checkin), isoDe(p.checkout));
+  return p.checkin && p.checkout ? `${curta(p.checkin)} → ${curta(p.checkout)}${n ? ` · ${n} ${n === 1 ? "noite" : "noites"}` : ""}` : "";
+}
 
 // O que o formulário já sabe do hóspede. O resto (valores, diárias) vem do print.
 export function formDoPedido(p) {
@@ -26,7 +36,20 @@ export function abrirPedido(p, { emitir = false } = {}) {
 
 export default function Pendentes() {
   const { pendentes, erroPendentes, novas, prontas, feitas, ativo } = useLoja();
+  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState("todas");   // todas · falta · conferidas
   useEffect(() => { carregarPendentes(); }, []);
+
+  const lista = useMemo(() => (pendentes || []).filter((p) => !feitas.includes(p.chave)), [pendentes, feitas]);
+  const prontasN = lista.filter((p) => prontas[p.chave]).length;
+  const grupos = useMemo(() => {
+    const procurado = semAcento(busca), numeros = so(busca);
+    const vistas = lista.filter((p) => (filtro === "falta" ? !prontas[p.chave] : filtro === "conferidas" ? !!prontas[p.chave] : true))
+      .filter((p) => !procurado || semAcento(p.nome).includes(procurado) || (numeros.length >= 3 && so(p.doc).includes(numeros)));
+    const porDia = new Map();
+    vistas.forEach((p) => { const d = p.data || ""; porDia.set(d, [...(porDia.get(d) || []), p]); });
+    return [...porDia.entries()];
+  }, [lista, busca, filtro, prontas]);
 
   if (pendentes === null) {
     return (
@@ -36,48 +59,71 @@ export default function Pendentes() {
       </section>
     );
   }
-  const lista = pendentes.filter((p) => !feitas.includes(p.chave));
-  const prontasN = lista.filter((p) => prontas[p.chave]).length;
+  const faltam = lista.length - prontasN;
   return (
     <section className="bloco vidro entra nf-pendentes">
-      <div className="nf-historico-topo">
-        <p className="resposta">
-          {lista.length === 0 ? "Nenhum pedido esperando nota."
-            : <><b>{lista.length} {lista.length === 1 ? "pedido esperando" : "pedidos esperando"}</b>{prontasN > 0 && <> · <b>{prontasN} pronto{prontasN === 1 ? "" : "s"} para emitir</b></>}.</>}
-        </p>
+      <div className="nf-pend-resumo" role="status">
+        <div className={`nf-pend-contador${faltam ? " atencao" : ""}`}><b>{faltam}</b><span>{faltam === 1 ? "falta conferir" : "faltam conferir"}</span></div>
+        <div className={`nf-pend-contador${prontasN ? " ok" : ""}`}><b>{prontasN}</b><span>{prontasN === 1 ? "pronta para emitir" : "prontas para emitir"}</span></div>
+        <p className="nf-pend-passos">1. Toque em <b>Conferir</b> e cole o print · 2. Marque <b>Conferido</b> · 3. A linha fica <b className="verde">verde</b> e você toca em <b>Emitir</b>.</p>
         <Botao pequeno icone="atualizar" onClick={carregarPendentes}>Atualizar</Botao>
+      </div>
+      <div className="nf-pend-ferramentas">
+        <label className="nf-busca">
+          <Icone nome="busca" tamanho={15} />
+          <span className="so-leitor">Procurar pedido</span>
+          <input type="search" value={busca} placeholder="Nome ou CPF" onChange={(e) => setBusca(e.target.value)} />
+        </label>
+        <div className="abas-pilula" role="group" aria-label="Mostrar">
+          {[["todas", `Todas (${lista.length})`], ["falta", `Falta conferir (${faltam})`], ["conferidas", `Conferidas (${prontasN})`]].map(([v, t]) => (
+            <button key={v} type="button" aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{t}</button>
+          ))}
+        </div>
       </div>
       {erroPendentes && <p className="nf-situacao ruim" role="alert">{erroPendentes}</p>}
       {lista.length === 0 ? (
         <div className="nf-vazio">
           <Bolinha icone="nota" tamanho={56} />
-          <p className="resposta">Quando um hóspede do Cecomtur preencher o formulário, o pedido aparece aqui sozinho.</p>
+          <p className="resposta">Nenhum pedido esperando nota. Quando um hóspede do Cecomtur preencher o formulário, ele aparece aqui sozinho.</p>
         </div>
-      ) : (
-        <ul className="nf-pend-lista" aria-label="Pedidos esperando nota">
-          {lista.map((p) => {
-            const pronta = !!prontas[p.chave];
-            return (
-              <li key={p.chave} className={`nf-pend${pronta ? " pronta" : ""}${novas.includes(p.chave) ? " nova" : ""}${ativo === p.chave ? " aberta" : ""}`}>
-                <div className="nf-pend-quem">
-                  <b>{p.nome || "Sem nome no formulário"}</b>
-                  <small className="nf-sub">{p.doc ? formatarDoc(p.doc) : "sem documento"} · pediu em {quando(p)}{p.checkin && p.checkout ? ` · ${p.checkin} a ${p.checkout}` : ""}</small>
-                  {p.valor_informado && <small className="nf-sub">Valor que o hóspede escreveu: {p.valor_informado} (só uma dica; o total vem do print)</small>}
-                </div>
-                <div className="nf-pend-sinais">
-                  {p.partes > 1 && <Etiqueta tipo="ambar">Dividida em {p.partes}</Etiqueta>}
-                  {p.em_tratamento && <Etiqueta tipo="azul">Alguém já está tratando</Etiqueta>}
-                  {novas.includes(p.chave) && <Etiqueta tipo="verde">Novo</Etiqueta>}
-                  {pronta && <Etiqueta tipo="verde" icone="check">Conferida</Etiqueta>}
-                </div>
-                <div className="nf-botoes fim">
-                  <Botao pequeno tipo={pronta ? "contorno" : "principal"} icone="check" onClick={() => abrirPedido(p)}>{pronta ? "Rever" : "Conferir"}</Botao>
-                  {pronta && <Botao pequeno tipo="verde" icone="enviar" onClick={() => abrirPedido(p, { emitir: true })}>Emitir</Botao>}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+      ) : grupos.length === 0 ? <p className="resposta nf-pend-nada">Nenhum pedido com esse filtro.</p> : (
+        <div className="nf-pend-grupos">
+          {grupos.map(([dia, itens]) => (
+            <section key={dia} className="nf-pend-dia" aria-label={diaDe(dia)}>
+              <h3>{diaDe(dia)} <span>{itens.length} {itens.length === 1 ? "pedido" : "pedidos"}</span></h3>
+              <ul className="nf-pend-lista">
+                {itens.map((p) => {
+                  const pronta = !!prontas[p.chave];
+                  return (
+                    <li key={p.chave} className={`nf-pend${pronta ? " pronta" : ""}${novas.includes(p.chave) ? " nova" : ""}${ativo === p.chave ? " aberta" : ""}`}>
+                      <div className="nf-pend-quem">
+                        <b className="nf-pend-nome">{p.nome || "Sem nome no formulário"}</b>
+                        <span className="nf-pend-dados">
+                          <span><i>CPF/CNPJ</i> {p.doc ? formatarDoc(p.doc) : "não informado"}</span>
+                          {estadia(p) && <span><i>Estadia</i> {estadia(p)}</span>}
+                          <span><i>Pediu às</i> {hora(p) || "—"}</span>
+                        </span>
+                        {p.valor_informado && <small className="nf-pend-dica">O hóspede escreveu {p.valor_informado}. É só uma dica: o total vem do print.</small>}
+                      </div>
+                      <div className="nf-pend-sinais">
+                        {novas.includes(p.chave) && <Etiqueta tipo="verde">Novo</Etiqueta>}
+                        {p.partes > 1 && <Etiqueta tipo="ambar">Dividida em {p.partes}</Etiqueta>}
+                        {p.em_tratamento && <Etiqueta tipo="azul">Alguém já está tratando</Etiqueta>}
+                        <span className={`nf-pend-estado${pronta ? " ok" : ""}`}>{pronta ? "✓ Conferida" : "Falta conferir"}</span>
+                      </div>
+                      <div className="nf-pend-acoes">
+                        {pronta
+                          ? <><Botao tipo="verde" icone="enviar" onClick={() => abrirPedido(p, { emitir: true })}>Emitir</Botao>
+                            <Botao tipo="fantasma" onClick={() => abrirPedido(p)}>Rever</Botao></>
+                          : <Botao tipo="principal" icone="check" onClick={() => abrirPedido(p)}>Conferir</Botao>}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
     </section>
   );
