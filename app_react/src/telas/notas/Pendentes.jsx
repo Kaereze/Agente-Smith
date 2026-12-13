@@ -14,7 +14,7 @@ import Icone from "../../componentes/Icone.jsx";
 import { semAcento } from "../../dados/formulario.js";
 import { formatarDoc, isoDe, noites, so } from "./regras.js";
 import { compararComPrint } from "./comparar.js";
-import { novoPedidoManual, andamento, chaveSecao, criarSecoes, rascunhosCom, trabalhoDe } from "./secoes.js";
+import { novoPedidoManual, andamento, chaveSecao, criarSecoes, pedidoDaSolicitacao, rascunhosCom, trabalhoDe } from "./secoes.js";
 import { guardar, ler, mudar, useLoja } from "./loja.js";
 
 const hora = (p) => (p.carimbo || "").slice(11, 16);
@@ -91,7 +91,9 @@ export default function Pendentes({ base, aoDesligar }) {
   const pedidoPronto = (p) => { const a = andamento(p, lojaTudo); return a.faltam === 0 && a.conferidas > 0; };
   const confere = (p) => compararComPrint(p, leituras[p.chave] || rascunhos[p.chave]?.leitura);   // só avisa
   const pedeAtencao = (p) => !pedidoPronto(p) && (confere(p).estado === "confira" || p.partes > 1 || !!p.separar_estacionamento);
-  const prontasN = lista.reduce((t, p) => t + chavesProntas(p).length, 0);   // notas conferidas, prontas para emitir
+  const porEmail = (lojaTudo.solicitacoes?.lista || []).map(pedidoDaSolicitacao).filter((p) => !escondidas.includes(p.chave));
+  const paraEmitir = [...lista, ...porEmail].flatMap(chavesProntas);   // formulário e solicitações por e-mail
+  const prontasN = paraEmitir.length;   // notas conferidas, prontas para emitir
   const pedidosProntos = lista.filter(pedidoPronto).length
   const grupos = useMemo(() => {
     const procurado = semAcento(busca), numeros = so(busca);
@@ -123,7 +125,7 @@ export default function Pendentes({ base, aoDesligar }) {
         <Botao pequeno icone="atualizar" titulo="Atualizar a lista" onClick={carregarPendentes}><span className="so-leitor">Atualizar</span></Botao>
         <Botao tipo="verde" icone="enviar" desligado={prontasN === 0 || !base?.emissao}
           titulo={!base?.emissao ? "A emissão está desligada: a tela foi aberta sem o certificado" : prontasN === 0 ? "Confira ao menos uma nota" : "Emitir todas as conferidas, uma de cada vez"}
-          onClick={() => setLote(lista.flatMap(chavesProntas))}>
+          onClick={() => setLote(paraEmitir)}>
           Emitir conferidas ({prontasN})
         </Botao>
       </div>
@@ -189,7 +191,7 @@ export default function Pendentes({ base, aoDesligar }) {
           ))}
         </div>
       )}
-      <Solicitacoes abrir={abrirPedido} excluir={excluir} />
+      <Solicitacoes abrir={abrirPedido} excluir={excluir} chavesProntas={chavesProntas} emitirVarias={setLote} />
     </section>
   );
 }

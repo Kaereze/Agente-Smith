@@ -9,7 +9,7 @@ import { andamento, pedidoDaSolicitacao } from "./secoes.js";
 
 const quando = (iso) => { const m = String(iso || "").match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2})/); return m ? `${m[3]}/${m[2]} ${m[4]}` : ""; };
 
-export default function Solicitacoes({ abrir, excluir }) {
+export default function Solicitacoes({ abrir, excluir, chavesProntas, emitirVarias }) {
   const loja = useLoja();
   const { solicitacoes, erroSolicitacoes, lendoSolicitacoes, escondidas } = loja;
   const lista = (solicitacoes?.lista || []).filter((s) => !escondidas.includes(s.chave) && !andamento(pedidoDaSolicitacao(s), loja).completo);
@@ -34,8 +34,10 @@ export default function Solicitacoes({ abrir, excluir }) {
           <ul className="nf-pend-lista">
             {comDados.map((s) => {
               const p = pedidoDaSolicitacao(s);
+              const a = andamento(p, loja);
+              const pronta = a.faltam === 0 && a.conferidas > 0;   // conferida: a linha fica verde e ganha o Emitir, como as do formulário
               return (
-                <li key={s.chave} className={`nf-pend${s.completo ? "" : " parcial"}`}>
+                <li key={s.chave} className={`nf-pend${pronta ? " pronta" : s.completo ? "" : " parcial"}`}>
                   <div className="nf-pend-quem">
                     <b className="nf-pend-nome">{s.remetente || s.de || "Sem remetente"}</b>
                     <span className="nf-pend-dados"><span><i>Assunto</i> {s.assunto || "—"}</span><span><i>Chegou</i> {quando(s.recebido) || "—"}</span>{s.estada && <span><i>Estada</i> {s.estada}</span>}
@@ -46,11 +48,16 @@ export default function Solicitacoes({ abrir, excluir }) {
                     {s.titular && <small className="nf-pend-dica">Titular da reserva escrito no e-mail: {s.titular}</small>}
                   </div>
                   <div className="nf-pend-sinais">
+                    {pronta && <Etiqueta tipo="verde">{a.n > 1 ? `Conferida (${a.conferidas})` : "Conferida"}</Etiqueta>}
+                    {!pronta && a.conferidas > 0 && <Etiqueta tipo="azul">{a.conferidas} de {a.n} conferidas</Etiqueta>}
                     <Etiqueta tipo={s.completo ? "verde" : "ambar"}>{s.completo ? "Dados completos" : `Falta: ${s.falta.filter((f) => f === "nome" || f === "documento" || f === "documento válido").join(", ") || "conferir"}`}</Etiqueta>
                     {s.completo && s.falta.length > 0 && <small className="nf-sub">Sem {s.falta.join(", ")} no e-mail.</small>}
                   </div>
                   <div className="nf-pend-acoes">
-                    <Botao tipo="principal" icone="check" onClick={() => abrir(p)}>Conferir</Botao>
+                    {pronta
+                      ? <><Botao tipo="verde" icone="enviar" onClick={() => (a.n > 1 ? emitirVarias(chavesProntas(p)) : abrir(p, { emitir: true }))}>Emitir</Botao>
+                        <Botao tipo="fantasma" onClick={() => abrir(p)}>Rever</Botao></>
+                      : <Botao tipo="principal" icone="check" onClick={() => abrir(p)}>{loja.rascunhos[p.chave] ? "Continuar" : "Conferir"}</Botao>}
                     <Botao tipo="fantasma" icone="lixo" titulo="Excluir da Caixa de entrada" onClick={() => excluir(p)}><span className="so-leitor">Excluir</span></Botao>
                   </div>
                 </li>
