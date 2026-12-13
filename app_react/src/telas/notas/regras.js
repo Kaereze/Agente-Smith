@@ -223,6 +223,8 @@ export function daReserva(anterior, r) {
 }
 
 // "NOME - Nº DA ESTADA" não vai na nota: é o nome do arquivo e o que evita emitir a mesma reserva duas vezes.
+// O nº da estada que foi confirmado vem junto da referência ("NOME - 410159 - NF1"): é a parte só de números.
+export const estadaDaReferencia = (ref) => String(ref || "").split(" - ").map((p) => p.trim()).find((p) => /^\d{3,12}$/.test(p)) || "";
 export const referenciaDe = (nome, estada, parte = "") => [String(nome || "").trim().toUpperCase(), so(estada), parte].filter(Boolean).join(" - ");
 
 // Empresa (CNPJ, 14 letras ou números) sai sempre com endereço (pedido do João); para pessoa (CPF) ele é opcional.

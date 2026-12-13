@@ -10,7 +10,7 @@ import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { carregarHistorico, guardarNome } from "./acoes.js";
 import { ler, mudar } from "./loja.js";
 import { titularDaNota } from "./secoes.js";
-import { brl, conferencia, corpoDaNota, formatarDoc } from "./regras.js";
+import { brl, conferencia, corpoDaNota, estadaDaReferencia, formatarDoc } from "./regras.js";
 
 const incerta = (r) => !!r && !r.emitida && /NÃO sei se a nota/.test(`${r.erro || ""} ${r.relatorio || ""}`);
 const soma = (itens) => Math.round(itens.reduce((a, x) => a + Number(x.valor || 0), 0) * 100) / 100;
@@ -25,7 +25,7 @@ async function preparar(chaves, base) {
     const nome = form.tomador_nome.trim() || "Não identificado";
     const ref = form.referencia.trim();
     const base = chave.split("#")[0], pedidoDe = pendentes?.find((p) => p.chave === base) || ler().rascunhos[base]?.pedido || (ler().pedido?.chave === base ? ler().pedido : null);
-    const item = { titular: titularDaNota(form, leitura, pedidoDe), estada: String(form.estada || ""), chave, rotulo: rotulo || "", nome, doc: form.tomador_doc.trim(), ref, corpo, estado: "pronta", motivo: "", atencao: [], valor: 0, descricao: "" };
+    const item = { titular: titularDaNota(form, leitura, pedidoDe), estada: String(form.estada || "") || estadaDaReferencia(ref), chave, rotulo: rotulo || "", nome, doc: form.tomador_doc.trim(), ref, corpo, estado: "pronta", motivo: "", atencao: [], valor: 0, descricao: "" };
     if (ref && emitidas.includes(ref)) {
       saida.push({ ...item, estado: "fora", motivo: "Já emiti uma nota para esta reserva desde que o Painel abriu." });
       continue;
