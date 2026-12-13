@@ -296,3 +296,5 @@
 .nf-pend-dia h3 { border-radius: 0; }
 @media (max-width: 1100px) { .nf-pend-cab { display: none; } .nf-pend { grid-template-columns: minmax(0, 1fr) auto; } .nf-pend-doc, .nf-pend-est, .nf-pend-hora, .nf-pend-estado { grid-column: 1; } .nf-pend-acoes { grid-column: 2; grid-row: 1 / span 3; } }
 .nf-solic .nf-pend { grid-template-columns: minmax(0, 1fr) auto auto; padding-block: 12px; } .nf-solic .nf-pend-quem { display: grid; gap: 3px; } .nf-solic .nf-pend-dados { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--texto2); } .nf-solic .nf-pend-sinais { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .nf-solic .nf-pend-acoes { display: flex; gap: 8px; } .nf-solic .nf-pend-acoes .botao { min-height: 34px; }
+
+.nf-campo { display: grid; gap: 6px; font-weight: 600; margin-bottom: 12px; } .nf-campo input { min-height: 44px; padding: 0 12px; font-size: 18px; border: 1px solid var(--borda, #c9ced6); border-radius: 8px; background: var(--fundo-campo, #fff); color: inherit; }

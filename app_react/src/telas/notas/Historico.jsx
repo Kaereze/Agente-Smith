@@ -8,7 +8,8 @@ import Tabela from "../../componentes/Tabela.jsx";
 import { Bolinha, ComoLer } from "../../componentes/Bloco.jsx";
 import { useAvisos } from "../../componentes/Avisos.jsx";
 import { semAcento } from "../../dados/formulario.js";
-import { baixarPdf, carregarHistorico, copiar } from "./acoes.js";
+import { api } from "../../api.js";
+import { baixarPdf, carregarHistorico, copiar, guardarNome } from "./acoes.js";
 import { useLoja } from "./loja.js";
 import { brl, dataBR, formatarDoc, so, valorDaNota } from "./regras.js";
 
@@ -21,6 +22,18 @@ export default function Historico() {
   const { recado } = useAvisos();
   const [busca, setBusca] = useState("");
   const [detalhe, setDetalhe] = useState(null);
+  const [baixando, setBaixando] = useState(null);   // { nota, estada }: pergunta o nº da estada antes de salvar com o nome certo
+  async function pedirEstada(n) {
+    let estada = "";
+    try { estada = String((await api("/api/nfse/nome_da_nota", { chave: n.chave }))?.nome || "").split(" - ").slice(2).join(" - "); } catch { /* digita */ }
+    setDetalhe(null); setBaixando({ nota: n, estada: so(estada) });
+  }
+  async function salvarNota() {
+    const { nota, estada } = baixando;
+    setBaixando(null);
+    await guardarNome(nota.chave, nota.tomador || "", estada);   // o nome fica guardado: da próxima vez já vem preenchido
+    baixarPdf(nota.chave, recado, `NF ${nota.n_nfse} - ${nota.tomador || ""}`.trim());
+  }
   useEffect(() => { carregarHistorico(); }, []);
 
   const notas = historico || [];
@@ -39,7 +52,7 @@ export default function Historico() {
     { chave: "situacao", titulo: "Situação", render: (n) => <Situacao n={n} /> },
     { chave: "acoes", titulo: "", direita: true, render: (n) => (
       <span className="nf-botoes fim">
-        {n.pdf && <Botao pequeno icone="baixar" onClick={() => baixarPdf(n.nota.chave, recado, `NF ${n.n_nfse} - ${n.tomador || ""}`.trim())}>Baixar</Botao>}
+        {n.pdf && <Botao pequeno icone="baixar" onClick={() => pedirEstada(n.nota)}>Baixar</Botao>}
         <Botao pequeno tipo="fantasma" onClick={() => setDetalhe(n.nota)}>Detalhes</Botao>
       </span>
     ) },
@@ -75,11 +88,26 @@ export default function Historico() {
       ) : <Tabela rotulo="Notas emitidas" colunas={colunas} linhas={achadas.map((n, i) => ({ ...n, nota: n, chave: n.chave || n.id_dps || i }))} vazio="Nenhuma nota com essa busca." />}
       <ComoLer>Notas reais emitidas por este projeto neste PC. O que foi feito direto no portal do governo (emitir ou cancelar) não aparece aqui.</ComoLer>
 
+      {baixando && (
+        <Janela titulo={`Baixar a NFS-e nº ${baixando.nota.n_nfse}`} sub="O arquivo vai para a sua pasta do Dropbox" largura={520} aoFechar={() => setBaixando(null)}
+          rodape={<>
+            <Botao tipo="fantasma" onClick={() => setBaixando(null)}>Cancelar</Botao>
+            <Botao tipo="principal" icone="baixar" onClick={salvarNota}>Salvar na minha pasta</Botao>
+          </>}>
+          <label className="nf-campo">
+            <span>Nº da estada</span>
+            <input autoFocus inputMode="numeric" value={baixando.estada} placeholder="Ex.: 410159" onChange={(e) => setBaixando({ ...baixando, estada: so(e.target.value).slice(0, 12) })}
+              onKeyDown={(e) => { if (e.key === "Enter") salvarNota(); }} />
+          </label>
+          <p className="resposta">Vai salvar como: <b>{["NF " + baixando.nota.n_nfse, String(baixando.nota.tomador || "").toUpperCase(), baixando.estada].filter(Boolean).join(" - ")}.pdf</b></p>
+        </Janela>
+      )}
+
       {detalhe && (
         <Janela titulo={detalhe.n_nfse ? `NFS-e nº ${detalhe.n_nfse}` : `DPS nº ${detalhe.n_dps}`} sub={`Emitida em ${quando(detalhe.emitida_em)}`} largura={620} aoFechar={() => setDetalhe(null)}
           rodape={<>
             <Botao icone="copiar" onClick={() => copiar(detalhe.chave || detalhe.id_dps, detalhe.chave ? "Chave copiada" : "Id da DPS copiado", recado)}>{detalhe.chave ? "Copiar chave" : "Copiar Id da DPS"}</Botao>
-            {detalhe.pdf && <Botao tipo="principal" icone="baixar" onClick={() => baixarPdf(detalhe.chave, recado, `NF ${detalhe.n_nfse} - ${detalhe.tomador || ""}`.trim())}>Baixar o PDF</Botao>}
+            {detalhe.pdf && <Botao tipo="principal" icone="baixar" onClick={() => pedirEstada(detalhe)}>Baixar o PDF</Botao>}
           </>}>
           <Situacao n={detalhe} />
           {detalhe.situacao === "consultar" && <p className="nf-aviso real">O governo não respondeu quando esta nota foi enviada. Consulte antes de emitir outra para o mesmo hóspede.</p>}
