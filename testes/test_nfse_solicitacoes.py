@@ -68,7 +68,7 @@ def test_numero_de_nf_ja_emitida_no_assunto_nao_vira_pessoa():
 def test_ler_usa_so_e_mails_nao_formulario_do_cecomtur_e_guarda_na_memoria():
     s._cache.clear()
     emails = [
-        {"id": "a", "pasta": "entrada", "hotel": "CECOMTUR", "classes": ["pedido_nf"], "quando": "2026-12-10 09:00", "assunto": "x", "pc": "P1"},
+        {"id": "a", "pasta": "entrada", "hotel": "CECOMTUR", "classes": ["pedido_nf"], "quando": "2099-12-10 09:00", "assunto": "x", "pc": "P1"},
         {"id": "b", "pasta": "entrada", "hotel": "CECOMTUR", "classes": ["formulario"], "quando": "2026-12-10 09:00", "assunto": "y", "pc": "P1"},
         {"id": "c", "pasta": "entrada", "hotel": "OUTRO", "classes": ["pedido_nf"], "quando": "2026-12-10 09:00", "assunto": "z", "pc": "P1"},
     ]
@@ -79,6 +79,8 @@ def test_ler_usa_so_e_mails_nao_formulario_do_cecomtur_e_guarda_na_memoria():
         return {"texto": BLOCOS}
     r = s.ler(emails, {}, texto, agora=1000)
     assert chamadas == ["a"] and r["candidatos"] == 1 and r["solicitacoes"][0]["completo"]
+    antigo = [{**emails[0], "id": "d", "quando": "2020-01-01 09:00"}]
+    assert s.candidatos(antigo, {}) == []   # fora dos últimos dias não abre
     s.ler(emails, {}, texto, agora=1100)
     assert chamadas == ["a"]   # segunda vez vem da memória
     assert r["solicitacoes"][0]["na_caixa"]["emails"][0]["id"] == "a"

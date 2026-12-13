@@ -6,6 +6,7 @@ o e-mail precisa ser aberto à mão.
 
 O texto de cada e-mail vem do PC dono (leitura sob pedido, `estado.texto_email`); fica guardado só na memória, por 1 hora.
 """
+import datetime
 import re
 import time
 
@@ -136,10 +137,14 @@ _cache = {}   # id do e-mail -> (quando, dados): só na memória
 
 
 def candidatos(emails, cfg):
-    hotel, _ = configuracao(cfg)
+    hotel, dias = configuracao(cfg)
+    corte = datetime.datetime.now() - datetime.timedelta(days=dias)   # só os dos últimos dias (os mesmos 30 dos pendentes): menos e-mails para abrir
     achados = []
     for e in emails:
         if e.get("pasta") != "entrada" or hotel not in _sem_acento(e.get("hotel", "")):
+            continue
+        quando = _quando(e)
+        if quando and quando < corte:
             continue
         classes = set(e.get("classes") or [])
         if "formulario" in classes or not (classes & CLASSES_DE_PEDIDO):
