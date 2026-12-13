@@ -1127,7 +1127,8 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
                 if corpo.get("enviadas"):
                     nfse_ponte.marcar_enviada(PASTA_ESTADO, corpo.get("enviadas"), time.strftime("%Y-%m-%dT%H:%M:%S"))
-                return self._json({"ok": True, "envios": nfse_ponte.envios(PASTA_ESTADO)})
+                achados = nfse_pendentes.emails_informados(estado.fila(60), cfg, corpo.get("notas")) if corpo.get("notas") else {}
+                return self._json({"ok": True, "envios": nfse_ponte.envios(PASTA_ESTADO), "do_formulario": achados})
             if path == "/api/nfse/baixar":    # salva o PDF na pasta do agente no Dropbox, com o nome "NF n - TITULAR - ESTADA"
                 if not pode_nfse():
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)

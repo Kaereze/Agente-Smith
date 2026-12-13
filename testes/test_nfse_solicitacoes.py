@@ -84,3 +84,12 @@ def test_ler_usa_so_e_mails_nao_formulario_do_cecomtur_e_guarda_na_memoria():
     s.ler(emails, {}, texto, agora=1100)
     assert chamadas == ["a"]   # segunda vez vem da memória
     assert r["solicitacoes"][0]["na_caixa"]["emails"][0]["id"] == "a"
+
+
+def test_email_informado_no_pedido_nunca_o_de_quem_mandou():
+    f = s.email_informado
+    assert f("E-mail para envio: hospede@exemplo.com.\nAtt, recepção recepcao@agencia.com", "recepcao@agencia.com") == "hospede@exemplo.com"
+    assert f("mande para hospede@exemplo.com por favor", "recepcao@agencia.com") == "hospede@exemplo.com"
+    assert f("Att, Maria maria@agencia.com", "maria@agencia.com") == ""
+    assert f("a@exemplo.com ou b@exemplo.com") == ""
+    assert f("Email: notafiscal@redeandradex.com.br") == ""

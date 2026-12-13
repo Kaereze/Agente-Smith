@@ -90,3 +90,11 @@ def test_descricao_que_pede_estacionamento_separado():
     assert not pede("Estacionamento: placa ABC1D23", itens)                      # fala do estacionamento, mas não pede separar
     assert not pede("Duas notas separadas, uma para cada hóspede", itens)       # separar, mas não é do estacionamento
     assert not pede("Estacionamento em nota separada", {"diarias": True, "consumo": False, "estacionamento": False})   # não marcou estacionamento
+
+
+def test_emails_informados_acha_pelo_documento_e_pelo_nome():
+    fila = [{"hotel": "Cecomtur", "aba": "Cecomtur", "email": "h@exemplo.com", "data": "2026-12-01",
+             "campos": [["Nome Tomador", "Fulano de Tal"], ["Documento Tomador", "111.444.777-35"]]}]
+    r = nfse_pendentes.emails_informados(fila, {}, [{"chave": "a", "doc": "11144477735", "nome": ""},
+                                                    {"chave": "b", "doc": "", "nome": "FULANO DE TAL"}, {"chave": "c", "doc": "1", "nome": "Outro"}])
+    assert r == {"a": "h@exemplo.com", "b": "h@exemplo.com"}

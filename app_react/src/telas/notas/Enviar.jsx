@@ -28,7 +28,14 @@ export default function Enviar() {
   const lerDados = async (enviadas) => {
     try { const r = await api("/api/nfse/envios", enviadas ? { enviadas } : {}); if (r?.ok) setDados(r.envios || {}); } catch { /* lista sem os dados de envio */ }
   };
+  const [doFormulario, setDoFormulario] = useState({});   // e-mail informado no formulário, para as notas sem um guardado
   useEffect(() => { carregarHistorico(); lerDados(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!historico?.length) return;
+    const lista = historico.filter((n) => n.chave).map((n) => ({ chave: n.chave, doc: n.documento || "", nome: n.tomador || "" }));
+    api("/api/nfse/envios", { notas: lista }).then((r) => r?.ok && setDoFormulario(r.do_formulario || {})).catch(() => {});
+  }, [historico]);
+  const paraDe = (chave) => dados[chave]?.para || doFormulario[chave] || "";
 
   const notas = (historico || []).filter((n) => n.situacao === "emitida" && n.pdf && n.chave);
   const marcar = (n, sim) => {
@@ -50,7 +57,7 @@ export default function Enviar() {
         anexos.push({ tipo: "arquivo", nome, file: blob, bytes: blob.size });
       }
       const d = escolhidas.map((n) => dados[n.chave]).find((x) => x?.para || x?.email_id) || {};
-      const extra = { anexos, para: d.para || "", conta: d.conta || "" };
+      const extra = { anexos, para: escolhidas.map((n) => paraDe(n.chave)).find(Boolean) || "", conta: d.conta || "" };
       if (d.email_id) {   // o pedido ainda está na caixa: responde a ele
         const o = await api(`/api/email/opcoes?id=${encodeURIComponent(d.email_id)}`).catch(() => null);
         if (o && !o.erro && o.ok !== false) { setEscrita({ modo: "resp", email: { ...o.email, id: d.email_id }, extra, chaves }); return; }
@@ -94,7 +101,7 @@ export default function Enviar() {
               <label>
                 <input type="checkbox" checked={marcadas.includes(n.chave)} onChange={(e) => marcar(n, e.target.checked)} />
                 <b>NF {n.n_nfse}</b>
-                <span className="quem">{n.tomador || "Não identificado"}<small>{d?.para || "sem e-mail guardado: você digita o Para"}</small></span>
+                <span className="quem">{n.tomador || "Não identificado"}<small>{paraDe(n.chave) || "sem e-mail no pedido: você digita o Para"}</small></span>
                 <span>{brl(valorDaNota(n))}</span>
                 <small>{dataBR((n.emitida_em || "").slice(0, 10))}</small>
                 {d?.enviada ? <Etiqueta tipo="verde">Enviada {dataBR(d.enviada.slice(0, 10))}</Etiqueta> : <Etiqueta tipo="cinza">A enviar</Etiqueta>}

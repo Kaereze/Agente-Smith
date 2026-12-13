@@ -105,6 +105,29 @@ def _do_hotel(pedido, hotel):
     return hotel in _sem_acento(f"{pedido.get('hotel', '')} {pedido.get('aba', '')}")
 
 
+def emails_informados(fila, cfg, notas):
+    """Aba Enviar, notas sem e-mail guardado: acha no formulário o e-mail que o hóspede informou, pelo CPF/CNPJ e, se não, pelo nome.
+    notas = [{"chave", "doc", "nome"}] -> {chave: email}. O pedido mais novo vale."""
+    hotel, _ = configuracao(cfg)
+    por_doc, por_nome = {}, {}
+    for pedido in sorted(fila, key=lambda p: (p.get("data", ""), p.get("carimbo", ""))):
+        email = str(pedido.get("email") or "").strip()
+        if "@" not in email or not _do_hotel(pedido, hotel):
+            continue
+        c = _campos(pedido)
+        if _so_digitos(c["doc"]):
+            por_doc[_so_digitos(c["doc"])] = email
+        for nome in (c["nome"], c["titular"]):
+            if nome:
+                por_nome[_sem_acento(nome).strip()] = email
+    achados = {}
+    for n in notas or []:
+        email = por_doc.get(_so_digitos(str(n.get("doc") or ""))) or por_nome.get(_sem_acento(str(n.get("nome") or "")).strip())
+        if email:
+            achados[str(n.get("chave") or "")] = email
+    return achados
+
+
 def montar(fila, cfg, hoje=None):
     """fila = app_dados.montar_fila(...). -> lista dos pedidos do hotel, sem NF, dos últimos dias, do mais novo ao mais velho."""
     hotel, dias = configuracao(cfg)

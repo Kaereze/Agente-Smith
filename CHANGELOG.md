@@ -10,6 +10,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
 ## [Não publicada] — 2026-12-13 (Notas fiscais: Baixar salva na pasta do agente)
+- **Corrigido:** na aba **Enviar**, o **Para** é o e-mail informado no pedido (formulário ou escrito na mensagem), nunca o de quem mandou; o **assunto** é o nome do arquivo da nota; a assinatura é a de quem envia.
 - **Adicionado:** aba **Enviar** nas Notas fiscais: marca as notas emitidas e abre a mesma tela de escrever do Painel com o PDF já anexado (responde ao pedido, se ele ainda está na caixa). Notas da mesma reserva vão num e-mail só. Nada sai sem clicar em Enviar.
 - **Mudou:** o **Baixar** do Histórico pergunta o titular da reserva e o nº da estada; nota dividida usa o mesmo titular.
 - **Mudou:** o botão **Baixar** não depende mais do navegador (que não baixava nada): o Painel pega o PDF e salva na pasta do Dropbox do agente (`dropbox_notas.pastas` do config), com o nome `NF 3110 - TITULAR - ESTADA.pdf`. Nunca sobrescreve um arquivo que já existe.

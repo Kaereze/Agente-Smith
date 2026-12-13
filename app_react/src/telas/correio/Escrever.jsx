@@ -47,7 +47,8 @@ export default function Escrever({ modo, email, chave, extra = {}, paraDoFormula
       setContaDe(r.conta_de || "");
       setContaLocal((r.contas_locais || [])[0] || "");
       const rasc = extra.rascunho;
-      setPara(rasc?.para || extra.para || paraDoFormulario || (r.para || [])[0] || "");
+      // aba Enviar (anexos prontos): só o e-mail informado no pedido; vazio se não houver, nunca o de quem mandou a mensagem
+      setPara(rasc?.para || (extra.anexos ? extra.para : extra.para || paraDoFormulario || (r.para || [])[0]) || "");
       setCc(rasc?.cc || "");
       let texto = resposta ? (r.corpo_nf || r.corpo || "") : (r.corpo || "");
       let titulo = novo ? `Nota Fiscal - ${r.hotel}` : resposta ? r.assunto || "" : "";
@@ -63,8 +64,11 @@ export default function Escrever({ modo, email, chave, extra = {}, paraDoFormula
       const sug = r.sugestoes || [];
       if (sug.length === 1 && !sug[0].outra && !sug[0].possivel) trocarAnexos([{ tipo: "dropbox", rel: sug[0].rel, nome: sug[0].nome }], r);   // nota confirmada pelo conteúdo
       if (extra.anexos?.length) {   // aba Enviar das Notas fiscais: a nota já vem anexada, com a mensagem de envio de NF
-        trocarAnexos(extra.anexos, r);
-        if (novo && r.corpo_nf) setMsg(r.corpo_nf);
+        setAnexos(extra.anexos);
+        setAssunto(extra.anexos[0].nome.replace(/\.pdf$/i, ""));   // o assunto é o nome do arquivo salvo da nota
+        manual.current = true;
+        if (r.corpo_nf) setMsg(r.corpo_nf);
+        if (r.selo) setSelo(r.selo);   // a assinatura de quem está enviando
       }
       setTimeout(() => ((enc || (novo && !extra.para)) ? campoPara : campoMsg).current?.focus(), 60);
     });

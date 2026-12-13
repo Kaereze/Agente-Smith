@@ -38,7 +38,7 @@ const dosTomador = (f) => ({ tomador_nome: f.tomador_nome, tomador_doc: f.tomado
 export function pedidoDaSolicitacao(s) {
   const um = s.pessoas[0] || {};
   const dia = String(s.recebido || "").slice(0, 10);
-  return { chave: s.chave, origem: "email", nome: s.pessoas.length > 1 ? um.nome : (um.nome || s.titular), doc: um.doc || "", cep: "", checkin: s.checkin, checkout: s.checkout,
+  return { chave: s.chave, origem: "email", email: s.email || "", nome: s.pessoas.length > 1 ? um.nome : (um.nome || s.titular), doc: um.doc || "", cep: "", checkin: s.checkin, checkout: s.checkout,
     partes: s.pessoas.length > 1 ? s.pessoas.length : 1, itens: null, pessoas: s.pessoas.length > 1 ? s.pessoas : null, estada: s.estada || "", titular: s.titular || "",
     valor_informado: s.valor_total ? `R$ ${s.valor_total}` : "", valor_num: 0, data: dia, carimbo: s.recebido || "", na_caixa: s.na_caixa };
 }
@@ -50,10 +50,11 @@ export const novoPedidoManual = () => ({ chave: `manual:${Date.now()}`, origem: 
 // Nome que vai no arquivo da nota: o titular da reserva (o do print; senão o que o formulário/e-mail diz; senão quem recebe a nota).
 export const titularDaNota = (form, leitura, pedido) => String(leitura?.nome || pedido?.titular || form?.tomador_nome || "").trim();
 
-// Para quem a nota vai depois (aba Enviar): o e-mail do hóspede no formulário (ou de quem pediu por e-mail) e o e-mail do pedido na caixa.
+// Para quem a nota vai depois (aba Enviar): o e-mail INFORMADO no pedido (formulário ou escrito na mensagem), nunca o do remetente;
+// e o e-mail do pedido que está na caixa, para responder nele.
 export function envioDoPedido(p) {
   const m = p?.na_caixa?.emails?.[0];
-  return { para: p?.email || (p?.origem === "email" ? m?.de : "") || "", email_id: m?.id || "", conta: m?.caixa || "" };
+  return { para: p?.email || "", email_id: m?.id || "", conta: m?.caixa || "" };
 }
 
 export function contarSecoes(p) {

@@ -92,7 +92,22 @@ def _periodo(texto, ano_padrao):
     return "", ""
 
 
-def extrair(assunto, texto, ano=""):
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+_EMAIL_PEDIDO = re.compile(r"e-?mail[^\n:@]{0,60}:\s*<?(" + _EMAIL.pattern + ")", re.I)
+
+
+def email_informado(texto, remetente=""):
+    """O e-mail para onde pediram a nota, ESCRITO no pedido. Nunca o de quem mandou a mensagem por conta própria, nem o nosso.
+    Com o rótulo "e-mail:" vale o que está escrito; sem rótulo, só se houver um único endereço de fora. "" se não der para saber."""
+    nosso = lambda e: "redeandrade" in e.lower() or e.lower().startswith("notafiscal@")
+    rotulados = [e.rstrip(".") for e in _EMAIL_PEDIDO.findall(texto) if not nosso(e)]
+    if rotulados:
+        return rotulados[0].lower()
+    soltos = {e.rstrip(".").lower() for e in _EMAIL.findall(texto) if not nosso(e)} - {str(remetente).lower()}
+    return soltos.pop() if len(soltos) == 1 else ""
+
+
+def extrair(assunto, texto, ano="", remetente=""):
     """-> {pessoas: [{nome, doc, valor}], titular, estada, checkin, checkout, valor_total, razao_social, tem: bool, completo: bool, falta: [..]}.
     Nada é calculado nem adivinhado: o que não está escrito fica vazio."""
     texto = str(texto or "")[:LIMITE_TEXTO]
@@ -129,7 +144,7 @@ def extrair(assunto, texto, ano=""):
         falta.append("datas")
     return {"pessoas": pessoas, "titular": _limpa(titular.group(1)) if titular else "", "estada": estada.group(1) if estada else "",
             "checkin": checkin, "checkout": checkout, "valor_total": total.group(1) if total else "",
-            "razao_social": _limpa(razao.group(1)) if razao else "", "tem": bool(pessoas),
+            "razao_social": _limpa(razao.group(1)) if razao else "", "tem": bool(pessoas), "email": email_informado(texto, remetente),
             "completo": bool(pessoas) and not {"nome", "documento", "documento válido"} & set(falta), "falta": falta}
 
 
@@ -170,7 +185,7 @@ def ler(emails, cfg, texto_do_email, agora=None):
                 falhas += 1
                 continue
             quando = _quando(e)
-            dados = extrair(e.get("assunto", ""), resposta.get("texto", ""), str(quando.year) if quando else "")
+            dados = extrair(e.get("assunto", ""), resposta.get("texto", ""), str(quando.year) if quando else "", e.get("de", ""))
             _cache[e.get("id")] = (agora, dados)
         lista.append({"chave": f"email:{e.get('id', '')}", "recebido": e.get("quando", ""), "assunto": e.get("assunto", ""),
                       "de": e.get("de", ""), "remetente": e.get("nome", ""), "lido": bool(e.get("lido")), "pc": e.get("pc", ""), **dados,
