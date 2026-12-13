@@ -9,6 +9,11 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.13.1] — 2026-12-13 (Pendentes: conferência com o print)
+
+- **Adicionado:** na lista de Pendentes, cada pedido mostra se bate com o print ("Bate com o print", "Confira com o print" com o motivo, ou "Falta o print"), filtro "Pedem atenção" e esses pedidos primeiro em cada dia. Só avisa; nada impede de emitir.
+- **Segurança:** igual à versão anterior: só o João (admin), no PC dele e no Servidor RA.
+
 ## [2026.12.13] — 2026-12-13 (Notas fiscais: pendentes do Cecomtur)
 
 - **Adicionado:** na aba Notas fiscais, lista de **Pendentes** do formulário do Cecomtur (vem da Caixa de entrada), com Conferir por linha, "Emitir conferidas" (uma nota de cada vez), Ctrl+Z universal, Delete para excluir o e-mail do pedido e pedidos com várias notas (NF 1 → NF 2: dividida e estacionamento separado).
