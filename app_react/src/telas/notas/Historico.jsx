@@ -22,16 +22,20 @@ export default function Historico() {
   const { recado } = useAvisos();
   const [busca, setBusca] = useState("");
   const [detalhe, setDetalhe] = useState(null);
-  const [baixando, setBaixando] = useState(null);   // { nota, estada }: pergunta o nº da estada antes de salvar com o nome certo
+  const [baixando, setBaixando] = useState(null);   // { nota, titular, estada }: titular da reserva e nº da estada antes de salvar com o nome certo
+  const [ultima, setUltima] = useState(null);       // a reserva da última nota baixada: nota dividida = mesmo titular e estada nas outras
   async function pedirEstada(n) {
-    let estada = "";
-    try { estada = String((await api("/api/nfse/nome_da_nota", { chave: n.chave }))?.nome || "").split(" - ").slice(2).join(" - "); } catch { /* digita */ }
-    setDetalhe(null); setBaixando({ nota: n, estada: so(estada) });
+    let guardado = "";
+    try { guardado = String((await api("/api/nfse/nome_da_nota", { chave: n.chave }))?.nome || ""); } catch { /* digita */ }
+    const partes = guardado.split(" - ");
+    setDetalhe(null);
+    setBaixando({ nota: n, titular: partes.length >= 3 ? partes[1] : partes.length === 2 ? partes[1] : String(n.tomador || "").toUpperCase(), estada: partes.length >= 3 ? so(partes.slice(2).join(" ")) : "" });
   }
   async function salvarNota() {
-    const { nota, estada } = baixando;
+    const { nota, titular, estada } = baixando;
     setBaixando(null);
-    await guardarNome(nota.chave, nota.tomador || "", estada);   // o nome fica guardado: da próxima vez já vem preenchido
+    setUltima({ n: nota.n_nfse, titular, estada });
+    await guardarNome(nota.chave, titular, estada);   // o nome fica guardado: da próxima vez já vem preenchido
     baixarPdf(nota.chave, recado, `NF ${nota.n_nfse} - ${nota.tomador || ""}`.trim());
   }
   useEffect(() => { carregarHistorico(); }, []);
@@ -94,12 +98,17 @@ export default function Historico() {
             <Botao tipo="fantasma" onClick={() => setBaixando(null)}>Cancelar</Botao>
             <Botao tipo="principal" icone="baixar" onClick={salvarNota}>Salvar na minha pasta</Botao>
           </>}>
+          {ultima && <p><Botao pequeno tipo="fantasma" onClick={() => setBaixando({ ...baixando, titular: ultima.titular, estada: ultima.estada })}>Mesma reserva da NF {ultima.n}</Botao></p>}
+          <label className="nf-campo">
+            <span>Titular da reserva (quem pediu as notas)</span>
+            <input value={baixando.titular} onChange={(e) => setBaixando({ ...baixando, titular: e.target.value.toUpperCase() })} />
+          </label>
           <label className="nf-campo">
             <span>Nº da estada</span>
             <input autoFocus inputMode="numeric" value={baixando.estada} placeholder="Ex.: 410159" onChange={(e) => setBaixando({ ...baixando, estada: so(e.target.value).slice(0, 12) })}
               onKeyDown={(e) => { if (e.key === "Enter") salvarNota(); }} />
           </label>
-          <p className="resposta">Vai salvar como: <b>{["NF " + baixando.nota.n_nfse, String(baixando.nota.tomador || "").toUpperCase(), baixando.estada].filter(Boolean).join(" - ")}.pdf</b></p>
+          <p className="resposta">Vai salvar como: <b>{["NF " + baixando.nota.n_nfse, baixando.titular.trim(), baixando.estada].filter(Boolean).join(" - ")}.pdf</b></p>
         </Janela>
       )}
 
