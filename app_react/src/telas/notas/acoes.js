@@ -47,16 +47,26 @@ export async function guardarNome(chave, titular, estada) {
   try { await api("/api/nfse/guardar_nome", { chave, titular, estada }); } catch { /* o PDF continua com o nome do governo */ }
 }
 
-export async function abrirPdf(chave, recado, nomePadrao = "") {
-  let r = null;
-  try { r = await api("/api/nfse/abrir_pdf", { chave }); } catch { /* cai no baixar */ }
-  if (r?.ok) { recado("Abrindo o PDF…"); return; }
+// "Baixar": o Painel pede o PDF da nota e salva com o nome "NF 3110 - TITULAR DA RESERVA - ESTADA" (nome guardado quando a nota sai).
+export async function baixarPdf(chave, recado, nomePadrao = "") {
   let nome = nomePadrao;
   try { nome = (await api("/api/nfse/nome_da_nota", { chave }))?.nome || nomePadrao; } catch { /* usa o nome padrão */ }
-  const a = document.createElement("a");
-  a.href = `/nfse/nota/${chave}.pdf`;
-  a.download = `${(nome || `NFSe_${chave}`).replace(/[\\/:*?"<>|]/g, " ")}.pdf`;
-  a.click();
+  const arquivo = `${(nome || `NFSe_${chave}`).replace(/[\\/:*?"<>|]/g, " ")}.pdf`;
+  try {
+    const r = await fetch(`/nfse/nota/${chave}.pdf`, { credentials: "same-origin" });
+    if (!r.ok) throw new Error(String(r.status));
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = arquivo;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    recado(`Baixando: ${arquivo}`);
+  } catch {
+    recado("Não consegui baixar o PDF agora. A tela de emissão está ligada?", true);
+  }
 }
 
 export async function copiar(texto, aviso, recado) {

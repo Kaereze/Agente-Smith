@@ -9,7 +9,7 @@ import Conferente, { Lista } from "./Conferente.jsx";
 import { useExcluirPedido } from "./Pendentes.jsx";
 import Print from "./Print.jsx";
 import { pedir, emitir, TelaDesligada } from "./conversa.js";
-import { abrirPdf, carregarHistorico, copiar, guardarNome } from "./acoes.js";
+import { baixarPdf, carregarHistorico, copiar, guardarNome } from "./acoes.js";
 import { guardar, ler, limpar, mudar, useLoja } from "./loja.js";
 import { chaveSecao, titularDaNota, dividirTotal, emitidaSecao, juntar, rascunhosCom, secoesAtuais, separar, trabalhoDe } from "./secoes.js";
 import { so, brl, contas, corpoDaNota, temAlgo, dataIncompleta, conferencia, marcaDaNota } from "./regras.js";
@@ -46,7 +46,7 @@ function Resultado({ r, recado }) {
       {r.emitida && <code>{r.chave}</code>}
       {r.emitida && (
         <div className="nf-botoes">
-          <Botao tipo="principal" pequeno icone="nota" onClick={() => abrirPdf(r.chave, recado)}>Abrir o PDF</Botao>
+          <Botao tipo="principal" pequeno icone="baixar" onClick={() => baixarPdf(r.chave, recado)}>Baixar o PDF</Botao>
           <Botao pequeno icone="copiar" onClick={() => copiar(r.chave, "Chave copiada", recado)}>Copiar chave</Botao>
         </div>
       )}
