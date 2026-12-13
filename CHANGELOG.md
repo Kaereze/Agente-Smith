@@ -9,6 +9,11 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [2026.12.13] — 2026-12-13 (Notas fiscais: pendentes do Cecomtur)
+
+- **Adicionado:** na aba Notas fiscais, lista de **Pendentes** do formulário do Cecomtur (vem da Caixa de entrada), com Conferir por linha, "Emitir conferidas" (uma nota de cada vez), Ctrl+Z universal, Delete para excluir o e-mail do pedido e pedidos com várias notas (NF 1 → NF 2: dividida e estacionamento separado).
+- **Segurança:** tudo isso só funciona para o João (admin) no PC dele e no Servidor RA; nos outros PCs a rota responde 403 e a tela continua como antes. Esta versão também leva o "Outlook mais leve" descrito abaixo.
+
 ## [Não publicado] — 2026-12-12 (Outlook travando)
 
 - **Mudou:** enquanto alguém usa o Outlook, as leituras de fundo do robô esperam (no máximo 60 s) e ele faz uma pausa curta entre uma caixa e outra. Nada é pulado, só é lido um pouco depois.
