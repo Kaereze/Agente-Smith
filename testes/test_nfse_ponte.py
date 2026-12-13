@@ -391,7 +391,7 @@ def test_abre_o_pdf_da_nota_so_pela_chave_e_so_neste_pc(tmp_path):
 
 def test_rota_de_abrir_o_pdf_exige_a_sessao_e_o_joao_no_pc_dele(monkeypatch, tela):
     pedidos = []
-    monkeypatch.setattr(app_servidor.nfse_ponte, "abrir_pdf", lambda _cfg, chave: pedidos.append(chave) or (True, ""))
+    monkeypatch.setattr(app_servidor.nfse_ponte, "abrir_pdf", lambda _cfg, chave, **_k: pedidos.append(chave) or (True, ""))
     cab = {"X-Token": "token-de-teste", "Content-Type": "application/json"}
     corpo = json.dumps({"chave": CHAVE}).encode()
     srv, porta = _painel(monkeypatch, tela)
@@ -437,3 +437,29 @@ def test_rota_dos_pendentes_so_para_o_joao_no_pc_dele_e_so_do_cecomtur(monkeypat
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_nome_do_pdf_e_numero_titular_estada(tmp_path):
+    chave = "42054072221391113000135" + "0000000003110" + "26" + "1" + "19895532130"
+    assert len(chave) == 50 and nfse_ponte.numero_da_nfse(chave) == 3110
+    assert nfse_ponte.nome_da_nota(chave, "Maria  de/Exemplo", "432 156") == "NF 3110 - MARIA DE EXEMPLO - 432156"
+    assert nfse_ponte.nome_da_nota(chave, "", "") == "NF 3110"
+    assert nfse_ponte.nome_da_nota("curta", "A", "1") == ""
+    pasta = tmp_path / "estado"
+    ok, nome, _ = nfse_ponte.guardar_nome({}, str(pasta), chave, "Maria de Exemplo", "432156")
+    assert ok and nfse_ponte.nome_guardado(str(pasta), chave) == nome == "NF 3110 - MARIA DE EXEMPLO - 432156"
+    assert not nfse_ponte.guardar_nome({}, str(pasta), "x", "A", "1")[0]
+
+
+def test_pdf_ganha_copia_com_o_nome_certo_no_pc_que_emite(tmp_path):
+    chave = "42054072221391113000135" + "0000000003110" + "26" + "1" + "19895532130"
+    notas = tmp_path / "projeto" / nfse_ponte.PASTA_NOTAS
+    notas.mkdir(parents=True)
+    (notas / f"NFSe_{chave}.pdf").write_bytes(b"%PDF-1.4 teste")
+    cfg = {"nfse": {"servidor_pc": PC, "pasta": str(tmp_path / "projeto")}}
+    ok, nome, _ = nfse_ponte.guardar_nome(cfg, str(tmp_path / "estado"), chave, "Maria de Exemplo", "432156")
+    copia = notas / nfse_ponte.PASTA_DAS_COPIAS / f"{nome}.pdf"
+    assert ok and copia.read_bytes() == b"%PDF-1.4 teste"
+    abertos = []
+    assert nfse_ponte.abrir_pdf(cfg, chave, abrir=abertos.append, pasta_estado=str(tmp_path / "estado")) == (True, "")
+    assert abertos == [str(copia)]

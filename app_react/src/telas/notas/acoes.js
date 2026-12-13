@@ -42,13 +42,20 @@ export async function carregarSolicitacoes() {
 }
 
 // A janela do Painel não abre outra janela: o Painel manda o Windows abrir o PDF; se o arquivo está em outro PC, baixa.
-export async function abrirPdf(chave, recado) {
+// O PDF sai com o nome "NF 3110 - TITULAR DA RESERVA - ESTADA" (pedido do João): o nome é guardado quando a nota sai.
+export async function guardarNome(chave, titular, estada) {
+  try { await api("/api/nfse/guardar_nome", { chave, titular, estada }); } catch { /* o PDF continua com o nome do governo */ }
+}
+
+export async function abrirPdf(chave, recado, nomePadrao = "") {
   let r = null;
   try { r = await api("/api/nfse/abrir_pdf", { chave }); } catch { /* cai no baixar */ }
   if (r?.ok) { recado("Abrindo o PDF…"); return; }
+  let nome = nomePadrao;
+  try { nome = (await api("/api/nfse/nome_da_nota", { chave }))?.nome || nomePadrao; } catch { /* usa o nome padrão */ }
   const a = document.createElement("a");
   a.href = `/nfse/nota/${chave}.pdf`;
-  a.download = `NFSe_${chave}.pdf`;
+  a.download = `${(nome || `NFSe_${chave}`).replace(/[\\/:*?"<>|]/g, " ")}.pdf`;
   a.click();
 }
 

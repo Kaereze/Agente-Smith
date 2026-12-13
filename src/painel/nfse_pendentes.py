@@ -20,6 +20,7 @@ HOTEL_PADRAO = "cecomtur"
 # nome da coluna do formulário (sem acento, minúsculo) -> campo da lista; vale a primeira que tiver valor
 _COLUNAS = {
     "nome": ("nome tomador", "nome do titular da reserva"),
+    "titular": ("nome do titular da reserva",),
     "doc": ("documento tomador", "cpf do titular da reserva"),
     "cep": ("cep",),
     "telefone": ("telefone para contato",),
@@ -121,7 +122,7 @@ def montar(fila, cfg, hoje=None):
         doc = _so_digitos(c["doc"])
         saida.append({
             "chave": pedido["chave"], "carimbo": pedido.get("carimbo", ""), "data": pedido.get("data", ""),
-            "nome": c["nome"], "doc": doc,
+            "nome": c["nome"], "titular": c["titular"], "doc": doc,
             "cep": _so_digitos(c["cep"]), "telefone": _so_digitos(c["telefone"]), "email": pedido.get("email", ""),
             "checkin": c["checkin"], "checkout": c["checkout"], "informacoes": c["informacoes"],
             "descricao": c["descricao"], "acompanhantes": c["acompanhantes"], "valor_informado": c["valor_informado"],

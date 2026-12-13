@@ -1120,8 +1120,16 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
             if path == "/api/nfse/abrir_pdf":    # a janela do Painel não abre outra janela: o Windows abre o PDF da nota
                 if not pode_nfse():
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
-                ok, motivo = nfse_ponte.abrir_pdf(cfg, str(corpo.get("chave") or ""))
+                ok, motivo = nfse_ponte.abrir_pdf(cfg, str(corpo.get("chave") or ""), pasta_estado=PASTA_ESTADO)
                 return self._json({"ok": ok, "motivo": motivo})
+            if path in ("/api/nfse/guardar_nome", "/api/nfse/nome_da_nota"):   # nome do PDF: "NF n - TITULAR - ESTADA"
+                if not pode_nfse():
+                    return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
+                chave = str(corpo.get("chave") or "")
+                if path.endswith("nome_da_nota"):
+                    return self._json({"ok": True, "nome": nfse_ponte.nome_guardado(PASTA_ESTADO, chave)})
+                ok, nome, motivo = nfse_ponte.guardar_nome(cfg, PASTA_ESTADO, chave, str(corpo.get("titular") or ""), str(corpo.get("estada") or ""))
+                return self._json({"ok": ok, "nome": nome, "motivo": motivo})
             if getattr(estado, "so_ver", False) and path not in rotas_api.POST_NO_MODO_CASA:
                 return self._json({"ok": False, "motivo": "Modo casa: só visualização. Faça isso no PC do trabalho."})
             rota = rotas_api.POST.get(path)

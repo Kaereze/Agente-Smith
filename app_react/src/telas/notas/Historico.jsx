@@ -39,7 +39,7 @@ export default function Historico() {
     { chave: "situacao", titulo: "Situação", render: (n) => <Situacao n={n} /> },
     { chave: "acoes", titulo: "", direita: true, render: (n) => (
       <span className="nf-botoes fim">
-        {n.pdf && <Botao pequeno icone="nota" onClick={() => abrirPdf(n.nota.chave, recado)}>PDF</Botao>}
+        {n.pdf && <Botao pequeno icone="nota" onClick={() => abrirPdf(n.nota.chave, recado, `NF ${n.n_nfse} - ${n.tomador || ""}`.trim())}>PDF</Botao>}
         <Botao pequeno tipo="fantasma" onClick={() => setDetalhe(n.nota)}>Detalhes</Botao>
       </span>
     ) },
@@ -79,7 +79,7 @@ export default function Historico() {
         <Janela titulo={detalhe.n_nfse ? `NFS-e nº ${detalhe.n_nfse}` : `DPS nº ${detalhe.n_dps}`} sub={`Emitida em ${quando(detalhe.emitida_em)}`} largura={620} aoFechar={() => setDetalhe(null)}
           rodape={<>
             <Botao icone="copiar" onClick={() => copiar(detalhe.chave || detalhe.id_dps, detalhe.chave ? "Chave copiada" : "Id da DPS copiado", recado)}>{detalhe.chave ? "Copiar chave" : "Copiar Id da DPS"}</Botao>
-            {detalhe.pdf && <Botao tipo="principal" icone="nota" onClick={() => abrirPdf(detalhe.chave, recado)}>Abrir o PDF</Botao>}
+            {detalhe.pdf && <Botao tipo="principal" icone="nota" onClick={() => abrirPdf(detalhe.chave, recado, `NF ${detalhe.n_nfse} - ${detalhe.tomador || ""}`.trim())}>Abrir o PDF</Botao>}
           </>}>
           <Situacao n={detalhe} />
           {detalhe.situacao === "consultar" && <p className="nf-aviso real">O governo não respondeu quando esta nota foi enviada. Consulte antes de emitir outra para o mesmo hóspede.</p>}

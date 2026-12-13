@@ -207,7 +207,80 @@ def desligar():
             pass
 
 
-def abrir_pdf(cfg, chave, abrir=None):
+_INVALIDOS_NO_NOME = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+ARQUIVO_DOS_NOMES = "nfse_nomes.json"
+PASTA_DAS_COPIAS = "notas"                      # dentro de saida_nfse_real: os PDFs com o nome "NF n - TITULAR - ESTADA"
+
+
+def numero_da_nfse(chave):
+    """O número da NFS-e está dentro da chave de acesso (13 dígitos depois de município, ambiente, tipo e CNPJ). 0 = chave inválida."""
+    chave = str(chave or "")
+    return int(chave[23:36]) if _CHAVE_DE_NOTA.fullmatch(chave) and chave[23:36].isdigit() else 0
+
+
+def nome_da_nota(chave, titular, estada):
+    """"NF 3110 - NOME DO TITULAR - 410159" (pedido do João, 13/12/2026): número da nota, titular da reserva e nº da estada.
+    Tira só o que o Windows não aceita em nome de arquivo. "" se a chave não for de nota."""
+    n = numero_da_nfse(chave)
+    if not n:
+        return ""
+    nome = re.sub(r"\s+", " ", _INVALIDOS_NO_NOME.sub(" ", str(titular or ""))).strip().upper()
+    partes = [f"NF {n}", nome, re.sub(r"\D", "", str(estada or ""))[:12]]
+    return " - ".join(p for p in partes if p)[:150].strip(" .")
+
+
+def _nomes_guardados(pasta_estado):
+    try:
+        with open(os.path.join(pasta_estado, ARQUIVO_DOS_NOMES), encoding="utf-8") as f:
+            dados = json.load(f)
+        return dados if isinstance(dados, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def nome_guardado(pasta_estado, chave):
+    return str((_nomes_guardados(pasta_estado).get(str(chave)) or {}).get("nome") or "")
+
+
+def _copia_com_nome(cfg, chave, nome):
+    """Se o projeto de NFS-e é deste PC e o PDF existe, deixa uma cópia com o nome certo. -> caminho da cópia ou None."""
+    c = configuracao(cfg)
+    if not (nome and c and hospeda_aqui(cfg) and c.get("pasta")):
+        return None
+    origem = os.path.join(c["pasta"], PASTA_NOTAS, f"NFSe_{chave}.pdf")
+    if not os.path.isfile(origem):
+        return None
+    pasta = os.path.join(c["pasta"], PASTA_NOTAS, PASTA_DAS_COPIAS)
+    destino = os.path.join(pasta, f"{nome}.pdf")
+    try:
+        os.makedirs(pasta, exist_ok=True)
+        if not os.path.isfile(destino):
+            shutil.copyfile(origem, destino)
+    except OSError:
+        return None
+    return destino
+
+
+def guardar_nome(cfg, pasta_estado, chave, titular, estada):
+    """Chamado quando a nota sai: guarda o nome ("NF n - TITULAR - ESTADA") e, no PC que emite, já deixa o PDF com esse nome. -> (ok, nome, motivo)."""
+    nome = nome_da_nota(chave, titular, estada)
+    if not nome:
+        return False, "", "Chave de nota inválida."
+    dados = _nomes_guardados(pasta_estado)
+    dados[str(chave)] = {"nome": nome}
+    try:
+        os.makedirs(pasta_estado, exist_ok=True)
+        caminho = os.path.join(pasta_estado, ARQUIVO_DOS_NOMES)
+        with open(caminho + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(dados, f, ensure_ascii=False, indent=1)
+        os.replace(caminho + ".tmp", caminho)
+    except OSError:
+        return False, nome, "Não consegui guardar o nome."
+    _copia_com_nome(cfg, chave, nome)
+    return True, nome, ""
+
+
+def abrir_pdf(cfg, chave, abrir=None, pasta_estado=""):
     """Abre o PDF de uma nota no programa de PDF deste PC (a janela do Painel não abre outra janela). Só quando o projeto de
     NFS-e é deste PC; o nome do arquivo sai da chave conferida, nunca de um caminho vindo da tela. -> (ok, motivo)."""
     if not _CHAVE_DE_NOTA.fullmatch(str(chave or "")):
@@ -218,6 +291,7 @@ def abrir_pdf(cfg, chave, abrir=None):
     arquivo = os.path.join(c["pasta"], PASTA_NOTAS, f"NFSe_{chave}.pdf")
     if not os.path.isfile(arquivo):
         return False, "PDF não encontrado."
+    arquivo = _copia_com_nome(cfg, chave, nome_guardado(pasta_estado, chave) if pasta_estado else "") or arquivo   # abre o que tem o nome certo
     try:
         (abrir or os.startfile)(arquivo)
     except OSError:

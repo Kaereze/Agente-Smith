@@ -47,6 +47,9 @@ export function pedidoDaSolicitacao(s) {
 export const novoPedidoManual = () => ({ chave: `manual:${Date.now()}`, origem: "manual", nome: "", doc: "", cep: "", checkin: "", checkout: "", partes: 1, itens: null,
   data: new Date().toLocaleDateString("sv-SE"), carimbo: `${new Date().toLocaleDateString("sv-SE")} ${new Date().toTimeString().slice(0, 5)}` });
 
+// Nome que vai no arquivo da nota: o titular da reserva (o do print; senão o que o formulário/e-mail diz; senão quem recebe a nota).
+export const titularDaNota = (form, leitura, pedido) => String(leitura?.nome || pedido?.titular || form?.tomador_nome || "").trim();
+
 export function contarSecoes(p) {
   const n = Math.max(1, Number(p.partes) || 1);
   if (n > 1) return n + (p.itens?.estacionamento ? 1 : 0);
