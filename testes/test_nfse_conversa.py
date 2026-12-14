@@ -1,7 +1,6 @@
 """A nota vai como resposta dentro da conversa do hóspede (aba Enviar, 14/12/2026). Dados inventados."""
 import time
 
-from emails import envio_nf as en
 from painel import nfse_conversa
 from test_correio_acoes import SEM_FORM, _espelho_do_dono, _servico
 from test_envio_nf import CAIXA, Relogio, _ler, _prep

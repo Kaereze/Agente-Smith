@@ -37,7 +37,16 @@ _RESPOSTA = re.compile(r"^\s*(re|res|enc|fw|fwd|encaminhad[ao])\s*[:\]]", re.I)
 
 
 def agente_deste_pc():
-    """Quem trabalha neste PC (o mesmo nome que o Painel mostra): estado/app.json, senão a identidade do PC."""
+    """Quem trabalha neste PC (o mesmo nome que o Painel mostra): o nome fixo do PC (config.json > nomes_dos_pcs), senão
+    estado/app.json, senão a identidade do PC."""
+    try:   # 14/12/2026: sem isto o PC da Clara publicava como Bernardo (e o do Bernardo como Clara)
+        from config import carregar_config
+        nomes = carregar_config(exigir_chave=False).get("nomes_dos_pcs") or {}
+        fixo = str({k.upper(): v for k, v in nomes.items()}.get(socket.gethostname().upper(), "") or "")
+        if fixo:
+            return fixo
+    except Exception:
+        pass
     try:
         nome = json.load(open(armazem.caminho("app.json"), encoding="utf-8")).get("agente")
         if nome:

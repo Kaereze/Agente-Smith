@@ -203,6 +203,7 @@ def test_faltando_agente_a_tela_rele_a_planilha_sem_esperar_os_30_min(monkeypatc
     backend = _BackendMA(abas)
     estado = app_servidor.Estado.__new__(app_servidor.Estado)
     estado.backend, estado.cfg, estado.lock, estado.solicitacoes = backend, {}, threading.Lock(), []
+    estado.ligacoes = {}   # as ligações marcadas no Painel (09/12/2026)
     estado._contagem_fim_de_semana = lambda: {}
     estado._nf_dropbox = type("N", (), {"dados": lambda self: {}})()
     monkeypatch.setattr(app_servidor.datetime, "date", type("D", (datetime.date,), {"today": staticmethod(lambda: datetime.date(2026, 12, 7))}))

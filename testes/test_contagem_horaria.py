@@ -81,8 +81,37 @@ def test_pc_desligado_as_18h_conta_o_dia_na_manha_seguinte_e_sem_agente_nao_cont
     h = ch.Horaria(relogio=lambda: de_manha)
     assert h.dias_a_contar(de_manha) == [datetime.date(2026, 12, 4), datetime.date(2026, 12, 3)]   # hoje ainda não: só depois das 18h
     assert h.talvez(Outlook(), dict, "", None, None) is False                                         # PC sem agente identificado não conta nada
-    assert h.talvez(Outlook(Conta("a@x.com", entrada=[Item(9)])), lambda: {"a@x.com": "A"}, "Clara") is True
-    assert sorted(h.estado) == ["2026-12-03", "2026-12-04"]
+    outlook = Outlook(Conta("a@x.com", entrada=[Item(9)]))
+    assert h.talvez(outlook, lambda: {"a@x.com": "A"}, "Clara") is True and sorted(h.estado) == ["2026-12-04"]           # um dia por volta
+    assert h.talvez(outlook, lambda: {"a@x.com": "A"}, "Clara") is True and sorted(h.estado) == ["2026-12-03", "2026-12-04"]
+    assert h.talvez(outlook, lambda: {"a@x.com": "A"}, "Clara") is False
+
+
+def test_o_dia_contado_as_18h_e_refeito_depois_que_termina_sem_perder_o_que_foi_movido(tmp_path, monkeypatch):
+    monkeypatch.setattr(ch, "CAMINHO", str(tmp_path / "contagem_horaria.json"))
+    agora = {"v": datetime.datetime(2026, 12, 4, 18, 0)}
+    h = ch.Horaria(relogio=lambda: agora["v"])
+    vazio = {"contado_em": "2026-12-04T08:00:00", "recebidos": [0] * 24, "enviados": [0] * 24}
+    h.estado = {"2026-12-03": dict(vazio), "2026-12-02": dict(vazio)}
+    conta = Conta("a@x.com", entrada=[Item(9), Item(9)], enviados=[Item(10)])
+    caixas = lambda: {"a@x.com": "A"}
+    assert h.talvez(Outlook(conta), caixas, "Clara") is True and h.estado["2026-12-04"]["recebidos"][9] == 2
+    assert h.talvez(Outlook(conta), caixas, "Clara") is False                                                            # no mesmo dia não refaz
+    depois = Conta("a@x.com", entrada=[Item(21)], enviados=[Item(10), Item(22)])                                         # os das 9h saíram da caixa
+    agora["v"] = datetime.datetime(2026, 12, 5, 0, 5)
+    assert h.talvez(Outlook(depois), caixas, "Clara") is True
+    dia = h.estado["2026-12-04"]
+    assert dia["recebidos"][9] == 2 and dia["recebidos"][21] == 1 and dia["enviados"][10] == 1 and dia["enviados"][22] == 1
+    assert h.talvez(Outlook(depois), caixas, "Clara") is False                                                           # refeito uma vez só
+
+
+def test_o_nome_publicado_e_o_nome_fixo_do_pc(monkeypatch):
+    import socket
+
+    import config
+    from painel import contagem_painel
+    monkeypatch.setattr(config, "carregar_config", lambda **k: {"nomes_dos_pcs": {socket.gethostname().lower(): "Clara"}})
+    assert contagem_painel.agente_deste_pc() == "Clara"
 
 
 def test_ler_as_abas_e_somar_so_quem_trabalhou_no_dia():

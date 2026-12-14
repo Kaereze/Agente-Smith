@@ -3,6 +3,8 @@
 Não precisa vigiar a caixa o dia inteiro: a partir das 18h (`outlook.hora_da_contagem_por_hora`), quando o pessoal das notas já saiu,
 o robô de cada PC de agente lê no Outlook a hora em que cada e-mail do dia chegou (e saiu) e guarda 24 números por dia.
 O mesmo vale para o dia anterior que ficou sem contar (PC desligado às 18h): de manhã o Outlook ainda tem tudo.
+O dia não acaba às 18h (14/12/2026: a contagem das 18h saía pela metade do Mail Analytics): o que foi contado no próprio dia é
+contado de novo depois que o dia terminou, e fica o MAIOR de cada hora (e-mail movido ou apagado nesse meio tempo não some).
 
 - Recebidos: e-mails da Caixa de Entrada do dia (fora as solicitações do robô), pela hora de chegada (ReceivedTime).
 - Enviados: Itens Enviados do dia (fora os e-mails do robô), pela hora de envio (SentOn).
@@ -26,7 +28,7 @@ CAB = ["Data", "Agente", "Hora", "Recebidos", "Enviados", "Contado em"]
 HORA_DA_CONTAGEM = ajustes.valor("outlook.hora_da_contagem_por_hora")
 MANTER_DIAS = ajustes.valor("limpeza.contagem_painel_dias")
 CAMINHO = armazem.caminho("contagem_horaria.json")
-VAZIO = [0] * 24
+REFAZER_DIAS = 10     # quantos dias para trás a contagem feita antes de o dia terminar ainda é refeita
 
 
 def nome_aba(pc=None):
@@ -56,7 +58,7 @@ def contar_horas(namespace, caixas, dia):
                 if getattr(item, "Class", 0) == 43 and not _do_robo(item):
                     enviados[int(item.SentOn.hour)] += 1
         except Exception as e:
-            logger.debug(f"hora a hora de {caixa} em {dia}: {e}")
+            logger.warning(f"⚠️ Hora a hora: não consegui ler a caixa {caixa} em {dia:%d/%m} ({e})")
     return {"recebidos": recebidos, "enviados": enviados}
 
 
@@ -71,14 +73,16 @@ class Horaria:
             self.estado = {}
 
     def dias_a_contar(self, agora):
-        """Hoje, a partir da hora do fechamento (uma vez só); e ontem e anteontem, se ninguém contou (PC desligado às 18h)."""
+        """Hoje, a partir da hora do fechamento (uma vez só); ontem e anteontem, se ninguém contou (PC desligado às 18h); e
+        os dias contados antes de terminar (contado no próprio dia), uma vez, depois da meia-noite."""
         hoje = agora.date()
         saida = []
         if agora.hour >= HORA_DA_CONTAGEM and hoje.isoformat() not in self.estado:
             saida.append(hoje)
-        for k in (1, 2):
+        for k in range(1, REFAZER_DIAS + 1):
             dia = hoje - datetime.timedelta(days=k)
-            if dia.isoformat() not in self.estado:
+            reg = self.estado.get(dia.isoformat())
+            if (reg is None and k <= 2) or (reg is not None and str(reg.get("contado_em", ""))[:10] <= dia.isoformat()):
                 saida.append(dia)
         return saida
 
@@ -89,11 +93,13 @@ class Horaria:
         dias = self.dias_a_contar(agora)
         if not dias or not agente:
             return False
-        caixas = caixas_do_pc()
-        for dia in dias:
-            horas = contar_horas(namespace, caixas, dia)
-            self.estado[dia.isoformat()] = {"contado_em": agora.isoformat(timespec="seconds"), **horas}
-            logger.info(f"🕒 Hora a hora de {dia:%d/%m}: {sum(horas['recebidos'])} recebido(s) e {sum(horas['enviados'])} enviado(s) nas caixas de {agente}")
+        dia = dias[0]   # um dia por volta (a cada ~2 min): não prende o Outlook de quem está usando
+        horas = contar_horas(namespace, caixas_do_pc(), dia)
+        antes = self.estado.get(dia.isoformat())
+        if antes:
+            horas = {k: [max(x, y) for x, y in zip(antes[k], horas[k])] for k in ("recebidos", "enviados")}
+        self.estado[dia.isoformat()] = {"contado_em": agora.isoformat(timespec="seconds"), **horas}
+        logger.info(f"🕒 Hora a hora de {dia:%d/%m}: {sum(horas['recebidos'])} recebido(s) e {sum(horas['enviados'])} enviado(s) nas caixas de {agente}")
         corte = (agora.date() - datetime.timedelta(days=MANTER_DIAS)).isoformat()
         self.estado = {d: v for d, v in self.estado.items() if d >= corte}
         salvar_json(CAMINHO, self.estado)

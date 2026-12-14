@@ -9,6 +9,11 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicado] — 2026-12-14 (hora a hora dos e-mails: números pela metade e nomes trocados)
+
+- **Corrigido:** a contagem por hora ficava bem abaixo do Mail Analytics porque era feita às 18h e nunca refeita. O dia contado antes de terminar agora é contado de novo depois da meia-noite (ou de manhã) e fica o maior de cada hora. Os últimos 10 dias são refeitos sozinhos, um por volta.
+- **Corrigido:** o PC da Clara publicava a contagem como Bernardo e o do Bernardo como Clara: a contagem passou a usar o nome fixo do PC (`nomes_dos_pcs`), igual ao Painel.
+
 ## [Não publicada] — 2026-12-14 (Correções achadas na organização do código)
 
 ### Corrigido
