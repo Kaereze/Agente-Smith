@@ -9,8 +9,8 @@ import { ENDERECO, daReserva, formVazio, formatarDoc, isoDe, noites, referenciaD
 
 export const chaveSecao = (chave, i) => `${chave}#${i}`;
 const dinheiro = (n) => Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const SO = (item) => ({ diarias: item === "diarias", consumo: item === "consumo", estacionamento: item === "estacionamento", despesas: item === "despesas" });
-const VALORES = ["valor_diaria", "valor_consumo", "valor_estacionamento", "valor_despesas", "valor_total_diarias"];
+const SO = (item) => ({ diarias: item === "diarias", consumo: item === "consumo", estacionamento: item === "estacionamento", despesas: item === "despesas", pet: false, grupo: false });
+const VALORES = ["valor_diaria", "valor_consumo", "valor_estacionamento", "valor_despesas", "valor_pet", "valor_grupo", "valor_total_diarias"];
 
 // Os itens que ele marcou no formulário já vêm marcados. O valor que ele escreveu só entra quando não há dúvida de onde vai.
 export function incDoPedido(p) {

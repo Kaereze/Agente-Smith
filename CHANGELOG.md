@@ -11,6 +11,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicada] — 2026-12-13 (Notas fiscais: Baixar salva na pasta do agente)
 
+### Dois itens novos na nota
+
+- **Despesas taxa pet** e **Despesas do grupo**, junto de diárias, consumo, estacionamento e despesas de hospedagem.
+
 ### Emissão só no PC do João e no Servidor RA
 
 - O PC de casa continua com as abas de administrador, mas não emite mais nem pede emissão ao Servidor RA.

@@ -58,6 +58,8 @@ export const ITENS = [
   { item: "consumo", campo: "valor_consumo", nome: "Consumo", rotulo: "VALOR DO CONSUMO" },
   { item: "estacionamento", campo: "valor_estacionamento", nome: "Estacionamento", rotulo: "VALOR DO ESTACIONAMENTO" },
   { item: "despesas", campo: "valor_despesas", nome: "Despesas de hospedagem", rotulo: "VALOR DAS DESPESAS DE HOSPEDAGEM" },
+  { item: "pet", campo: "valor_pet", nome: "Despesas taxa pet", rotulo: "VALOR DAS DESPESAS TAXA PET" },
+  { item: "grupo", campo: "valor_grupo", nome: "Despesas do grupo", rotulo: "VALOR DAS DESPESAS DO GRUPO" },
 ];
 const EXTRAS = ITENS.slice(1);
 
@@ -68,8 +70,8 @@ export const formVazio = () => ({
   tomador_cep: "", tomador_cmun: "", tomador_logradouro: "", tomador_numero: "", tomador_complemento: "", tomador_bairro: "", municipio: "",
   checkin: "", checkout: "",                 // como digitado: dd/mm/aaaa
   diarias: "", apartamentos: "",
-  valor_diaria: "", valor_consumo: "", valor_estacionamento: "", valor_despesas: "", valor_total_diarias: "",
-  inc: { diarias: true, consumo: true, estacionamento: false, despesas: false },
+  valor_diaria: "", valor_consumo: "", valor_estacionamento: "", valor_despesas: "", valor_pet: "", valor_grupo: "", valor_total_diarias: "",
+  inc: { diarias: true, consumo: true, estacionamento: false, despesas: false, pet: false, grupo: false },
   manual: false, rascunho: "",
   parte: "",                                 // "NF2": nota 2 do mesmo pedido (separa a referência de duas notas da mesma pessoa)
 });
@@ -186,6 +188,22 @@ const dinheiroParaEnvio = (t) => {
   return String(t).trim() === "" ? "" : Number.isNaN(v) ? t : v.toFixed(2);
 };
 
+// Taxa pet e despesas do grupo: o programa de emissão só conhece quatro itens. O valor delas vai somado no campo das despesas e a
+// descrição vai escrita por extenso, cada uma na sua linha (a mesma que a tela mostra), então a nota sai igual à prévia.
+const NAS_DESPESAS = ["valor_pet", "valor_grupo"];
+function juntarNasDespesas(f, corpo) {
+  const novos = NAS_DESPESAS.map((c) => corpo[c]);
+  NAS_DESPESAS.forEach((c) => { delete corpo[c]; });
+  if (!novos.some(Boolean)) return;
+  const partes = [corpo.valor_despesas, ...novos].filter(Boolean);
+  const errado = partes.find((v) => Number.isNaN(Number(v)));   // valor que não dá para entender segue como está: a conferência recusa
+  corpo.valor_despesas = errado ?? (partes.reduce((a, v) => a + Math.round(Number(v) * 100), 0) / 100).toFixed(2);
+  if (!f.manual) {
+    const c = contas(f);
+    corpo.descricao_manual = descricaoDoRascunho(linhasDaNota({ ...c, extras: c.extras.filter(([v]) => v > 0) }).join("\n"));
+  }
+}
+
 // Exatamente os campos que nfse/tela.py lê (CAMPOS_FORMULARIO) + a referência, que dá nome ao arquivo.
 export function corpoDaNota(f) {
   const corpo = {
@@ -197,6 +215,7 @@ export function corpoDaNota(f) {
     descricao_manual: f.manual ? descricaoDoRascunho(f.rascunho) : "",
   };
   ITENS.forEach(({ item, campo }) => { corpo[campo] = f.inc[item] ? dinheiroParaEnvio(f[campo]) : ""; });
+  juntarNasDespesas(f, corpo);
   if (!so(corpo.tomador_cep)) ENDERECO.forEach((c) => { corpo[c] = ""; });
   corpo.referencia = f.referencia;
   return corpo;
