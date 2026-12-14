@@ -429,14 +429,30 @@ class CorreioMixin:
                     "assunto": str(achado.get("assunto") or "")[:300], "de": str(achado.get("de") or ""),
                     "nome": str(achado.get("nome") or ""), "pasta": str(achado.get("pasta") or "")}
 
-    def conversas_da_nota(self, termo, para="", email_id=""):
-        """Aba Enviar das Notas fiscais: os e-mails onde a nota pode ir como resposta, e qual o Painel sugere."""
+    def conversas_da_nota(self, nota, email_id="", termo=""):
+        """Aba Enviar das Notas fiscais: os e-mails onde a nota pode ir como resposta, e qual o Painel sugere.
+        nota: {para, documento, estada, titular}. termo: o que ele digitou em "Escolher conversa"."""
         try:
-            guardado = self._email(email_id) if email_id else None
+            guardado = self._email(email_id) if email_id and not termo else None
         except KeyError:
             guardado = None
-        achados = self.buscar_outlook(termo).get("resultados", [])
-        return nfse_conversa.escolher(achados, guardado, para)
+        dados_da_nota = {k: str(nota.get(k) or "")[:200] for k in ("para", "documento", "estada", "titular")}
+        pesquisas = [("busca", termo)] if termo else nfse_conversa.termos(**dados_da_nota)
+        respostas = [[] for _ in pesquisas]
+
+        def pesquisar(i, texto):
+            try:
+                respostas[i] = self.buscar_outlook(texto).get("resultados", [])
+            except Exception:
+                logger.warning("⚠️ Uma pesquisa da conversa da nota falhou", exc_info=True)
+
+        fios = [threading.Thread(target=pesquisar, args=(i, t)) for i, (_pista, t) in enumerate(pesquisas)]
+        for f in fios:
+            f.start()
+        for f in fios:
+            f.join()
+        achados = [(pista, e) for (pista, _t), resposta in zip(pesquisas, respostas) for e in resposta]
+        return nfse_conversa.escolher(achados, guardado, dados_da_nota["para"], dados_da_nota["titular"])
 
     def _caixas_de_hotel(self):
         """{caixa: hotel} de todos os hotéis do cadastro (a busca/leitura pela rede só abre essas caixas)."""

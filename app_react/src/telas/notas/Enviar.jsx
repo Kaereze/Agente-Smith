@@ -11,7 +11,7 @@ import { useEnvios } from "../correio/Envios.jsx";
 import { carregarHistorico } from "./acoes.js";
 import { useLoja } from "./loja.js";
 import { brl, dataBR, valorDaNota } from "./regras.js";
-import Conversa from "./Conversa.jsx";
+import Conversa, { Tratativa } from "./Conversa.jsx";
 import "../correio/Correio.css";
 
 const nomeDaNota = (n, dados) => dados?.nome || `NF ${n.n_nfse} - ${String(n.tomador || "").toUpperCase()}`.trim();
@@ -50,15 +50,15 @@ export default function Enviar() {
   const marcar = (chaves, sim) => setMarcadas((m) => (sim ? [...new Set([...m, ...chaves])] : m.filter((c) => !chaves.includes(c))));
   const escolhidasAgora = marcadas.filter((c) => notas.some((n) => n.chave === c));
 
-  async function procurarConversa(termo, para, email_id) {
-    const r = await api("/api/nfse/conversas", { termo, para, email_id }).catch(() => null);
+  async function procurarConversa(pedido) {
+    const r = await api("/api/nfse/conversas", pedido).catch(() => null);
     if (!r?.ok) return { lista: [], sugerido: "", aviso: r?.motivo || "Não consegui procurar a conversa agora." };
-    return { ...r, aviso: r.sugerido ? "" : r.lista.length ? "Achei e-mails parecidos, mas não sei qual é o do hóspede: escolha." : "Não achei a conversa deste hóspede." };
+    return { ...r, aviso: r.sugerido ? "" : r.lista.length ? "Achei e-mails parecidos, mas não tenho certeza de qual é o dele: escolha." : "Não achei a conversa deste hóspede." };
   }
   const [procurando, setProcurando] = useState(false);
   async function procurarDeNovo(termo) {
     setProcurando(true);
-    const achado = await procurarConversa(termo, escrita.extra.para, "");
+    const achado = await procurarConversa({ ...escrita.nota, termo });
     setEscrita((x) => x && { ...x, busca: termo, lista: achado.lista, aviso: achado.aviso });   // a escolhida só muda no clique
     setProcurando(false);
   }
@@ -80,15 +80,17 @@ export default function Enviar() {
       if (misturou) recado("Atenção: você marcou notas de e-mails diferentes. Confira e digite o Para.", true);
       const d = misturou ? {} : escolhidas.map((n) => dados?.[n.chave]).find((x) => x?.para || x?.email_id) || {};
       const extra = { anexos, para: misturou ? "" : paras[0] || "", conta: d.conta || "" };
-      // a conversa do hóspede: procurada pelo e-mail informado no pedido; sem e-mail, pelo nome (aí ele é quem escolhe)
-      const busca = extra.para || reservaDe(dados?.[escolhidas[0].chave]).split(" - ")[0] || escolhidas[0].tomador || "";
-      const achado = await procurarConversa(busca, extra.para, misturou ? "" : d.email_id);
+      // a conversa do hóspede: pelo e-mail informado, CPF/CNPJ, nº da reserva e nome (o titular e a estada estão no nome do PDF)
+      const n = escolhidas[0], partes = reservaDe(dados?.[n.chave]).split(" - ");
+      const nota = { para: extra.para, documento: misturou ? "" : n.documento || "", estada: partes.length > 1 ? partes.at(-1) : "",
+        titular: partes[0] || n.tomador || "" };
+      const achado = await procurarConversa({ ...nota, email_id: misturou ? "" : d.email_id });
       const email = achado.lista.find((e) => e.id === achado.sugerido) || null;
       if (!extra.conta) {
         const o = await api("/api/email/novo").catch(() => null);
         extra.conta = o?.contas?.find((c) => /cecomtur/i.test(`${c.hotel} ${c.conta}`))?.conta || "";
       }
-      setEscrita({ chaves, extra, email, busca, lista: achado.lista, aviso: achado.aviso });
+      setEscrita({ chaves, extra, email, nota, busca: nota.para || nota.titular, lista: achado.lista, aviso: achado.aviso });
     } catch {
       recado("Não consegui pegar o PDF. A tela de emissão está ligada?", true);
     } finally {
@@ -136,11 +138,12 @@ export default function Enviar() {
     </section>
       {escrita && createPortal(   /* a mesma janela do "Novo e-mail"; no body para o topo não ficar cortado pelo quadro da página */
         <div className="escrever-fundo">
-          <div className="escrever-janela vidro">
-            <Conversa escolhida={escrita.email} lista={escrita.lista} busca={escrita.busca} aviso={escrita.aviso} procurando={procurando}
+          <div className="escrever-janela vidro nf-envio-janela">
+            <Conversa para={escrita.extra.para} escolhida={escrita.email} lista={escrita.lista} busca={escrita.busca} aviso={escrita.aviso} procurando={procurando}
               aoEscolher={(email) => setEscrita({ ...escrita, email })} aoProcurar={procurarDeNovo} />
             <Escrever key={`${escrita.chaves.join()}|${escrita.email?.id || "novo"}`} modo={escrita.email ? "resp" : "novo"} email={escrita.email || undefined}
-              extra={escrita.extra} aoFechar={() => setEscrita(null)} aoEnviado={aoEnviado} />
+              extra={escrita.extra} aoFechar={() => setEscrita(null)} aoEnviado={aoEnviado}
+              citacao={escrita.email ? <Tratativa key={escrita.email.id} email={escrita.email} /> : null} />
           </div>
         </div>, document.body,
       )}

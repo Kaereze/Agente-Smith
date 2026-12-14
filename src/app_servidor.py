@@ -1134,8 +1134,7 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
             if path == "/api/nfse/conversas":    # aba Enviar: em qual conversa do hóspede a nota vai como resposta
                 if not pode_nfse():
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
-                return self._json({"ok": True, **estado.conversas_da_nota(str(corpo.get("termo") or ""), str(corpo.get("para") or ""),
-                                                                         str(corpo.get("email_id") or ""))})
+                return self._json({"ok": True, **estado.conversas_da_nota(corpo, str(corpo.get("email_id") or ""), str(corpo.get("termo") or ""))})
             if path == "/api/nfse/envios":    # aba Enviar: para quem vai cada nota e o que já foi enviado
                 if not pode_nfse():
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)

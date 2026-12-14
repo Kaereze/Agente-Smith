@@ -15,6 +15,9 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 - Na aba Enviar, o Painel procura a conversa do hóspede nas caixas da Cecomtur, mostra qual achou e responde nela,
   com o histórico embaixo. Dá para escolher outra ou mandar como e-mail novo.
+- A conversa aparece embaixo da janela de envio, que ficou mais larga.
+- Para achá-la: e-mail informado no pedido, CPF/CNPJ, nº da reserva e nome. A mensagem da própria pessoa vem antes
+  do formulário; só o nome parecido não escolhe sozinho. O Para continua sendo o e-mail informado.
 - Na resposta o assunto fica o da conversa ("RE: …"); o nome da nota continua no nome do PDF.
 - Se o e-mail a responder não estiver mais no Outlook, o envio falha e a nota volta para a lista: não sai como e-mail novo.
 

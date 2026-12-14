@@ -14,29 +14,52 @@ def _e(i, quando, assunto="Reserva 1234", de=ANA, para=CEC, caixa=CEC, pasta="en
     return {"id": i, "quando": quando, "assunto": assunto, "de": de, "para": para, "caixa": caixa, "pasta": pasta, "hotel": "", "nome": ""}
 
 
+def _achados(*pares):
+    return list(pares)
+
+
 def test_sugere_o_email_mais_novo_da_conversa_do_pedido():
     pedido = _e("p", "2026-12-01T10:00:00")
-    achados = [_e("r", "2026-12-02T10:00:00", "RE: Reserva 1234", de=CEC, para=ANA, pasta="enviado"),
-               _e("outra", "2026-12-05T10:00:00", "Orçamento de evento")]
+    achados = _achados(("email", _e("r", "2026-12-02T10:00:00", "RE: Reserva 1234", de=CEC, para=ANA, pasta="enviado")),
+                       ("email", _e("outra", "2026-12-05T10:00:00", "Orçamento de evento")))
     r = nfse_conversa.escolher(achados, pedido, ANA)
     assert r["sugerido"] == "r"
-    assert [e["id"] for e in r["lista"]] == ["outra", "r", "p"]
 
 
-def test_formulario_do_emissor_prefere_a_conversa_do_hospede():
+def test_mensagem_da_pessoa_vem_antes_do_formulario_mesmo_com_a_nota_para_a_empresa():
     formulario = _e("f", "2026-12-03T10:00:00", "Novo formulário", de="emissor@exemplo.com")
-    r = nfse_conversa.escolher([_e("h", "2026-12-01T10:00:00")], formulario, ANA)
+    dela = _e("h", "2026-12-01T10:00:00", "Re:", de="mariasouzalima@exemplo.com")
+    dela["nome"] = "Maria Souza Lima"
+    r = nfse_conversa.escolher([("documento", dela), ("documento", formulario)], formulario, "financeiro@empresa.example", "Maria de Souza")
     assert r["sugerido"] == "h"
+    assert r["lista"][0]["motivo"] == "CPF/CNPJ na mensagem"
     assert nfse_conversa.escolher([], formulario, ANA)["sugerido"] == "f"
 
 
-def test_quem_so_cita_o_hospede_outro_hotel_e_excluido_nao_sao_sugeridos():
-    achados = [_e("cita", "2026-12-04T10:00:00", de="recepcao@exemplo.com"),
-               _e("outro", "2026-12-05T10:00:00", caixa="notafiscal@ondina.com"),
-               _e("lixo", "2026-12-06T10:00:00", pasta="excluido")]
-    r = nfse_conversa.escolher(achados, None, ANA)
+def test_so_nome_parecido_nao_escolhe_sozinho():
+    parecido = _e("n", "2026-12-01T10:00:00", de="maria.souza@exemplo.com")
+    r = nfse_conversa.escolher([("nome", parecido)], None, "", "Maria Souza")
+    assert r["sugerido"] == "" and r["lista"][0]["motivo"] == "nome parecido"
+    assert nfse_conversa.nome_bate(_e("x", "", de="maria@exemplo.com"), "Maria Souza") is False
+
+
+def test_duas_pessoas_com_o_mesmo_nome_nao_escolhe():
+    um = _e("1", "2026-12-01T10:00:00", de="maria.souza@exemplo.com")
+    dois = _e("2", "2026-12-02T10:00:00", de="mariasouza2@exemplo.com")
+    r = nfse_conversa.escolher([("documento", um), ("documento", dois)], None, "", "Maria Souza")
     assert r["sugerido"] == ""
-    assert [e["id"] for e in r["lista"]] == ["cita"]
+
+
+def test_outro_hotel_e_excluido_ficam_de_fora():
+    achados = _achados(("email", _e("outro", "2026-12-05T10:00:00", caixa="notafiscal@ondina.com")),
+                       ("email", _e("lixo", "2026-12-06T10:00:00", pasta="excluido")))
+    assert nfse_conversa.escolher(achados, None, ANA) == {"lista": [], "sugerido": ""}
+
+
+def test_termos_da_pesquisa():
+    t = nfse_conversa.termos(ANA, "111.444.777-35", "123456", "Maria de Souza")
+    assert t == [("email", ANA), ("documento", "111.444.777-35"), ("documento", "11144477735"), ("reserva", "123456"),
+                 ("nome", "maria"), ("nome", "maria souza")]
 
 
 def _responder(planilha, cfg, confere, entry="ENTRY-ACHADO", id_email="fora-do-espelho"):
