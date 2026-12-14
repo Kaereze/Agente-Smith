@@ -304,6 +304,7 @@
 
 .nf-envios { list-style: none; margin: 0; padding: 0; } .nf-envios li { display: flex; gap: 14px; align-items: center; border-top: 1px solid var(--borda, rgba(128,128,128,.25)); padding: 10px 6px; } .nf-envios label { display: flex; flex: 1; min-width: 0; gap: 14px; align-items: center; cursor: pointer; } .nf-envios .quem { display: grid; gap: 2px; min-width: 0; } .nf-envios small { color: var(--texto2); }
 
+.nf-envios-desfazer { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 6px 8px; font-size: 13px; }
 .escrever-janela.nf-envio-janela { width: min(1180px, calc(100vw - 24px)); }
 .nf-conversa-atencao { margin: 0; font-size: 13px; }
 .nf-conversa { display: grid; gap: 10px; margin-bottom: 12px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--borda, rgba(128,128,128,.25)); }

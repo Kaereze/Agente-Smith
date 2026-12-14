@@ -98,6 +98,18 @@ export default function Enviar() {
     }
   }
 
+  // ele mandou direto pelo Outlook: só anota como enviada (sai daqui e fica no Histórico); dá para desfazer
+  const [naMao, setNaMao] = useState([]);
+  function jaEnviei(chaves) {
+    setNaMao(chaves);
+    setMarcadas((m) => m.filter((c) => !chaves.includes(c)));
+    lerDados({ enviadas: chaves });
+  }
+  function desfazer() {
+    lerDados({ falharam: naMao });
+    setNaMao([]);
+  }
+
   function aoEnviado(r, ctx) {
     recado(r.aviso ? `Pedido de envio entregue · ${r.aviso}` : "Pedido de envio entregue");
     const { chaves, extra } = escrita;
@@ -116,10 +128,15 @@ export default function Enviar() {
       <div className="nf-historico-topo">
         <p className="resposta">{notas.length === 0 ? "Nada para enviar." : `${notas.length} ${notas.length === 1 ? "nota" : "notas"} a enviar, ${grupos.length} ${grupos.length === 1 ? "e-mail" : "e-mails"}.`}
           {jaForam > 0 && ` ${jaForam} já ${jaForam === 1 ? "enviada está" : "enviadas estão"} no Histórico.`}</p>
+        {escolhidasAgora.length > 0 && <Botao tipo="fantasma" icone="check" onClick={() => jaEnviei(escolhidasAgora)}>Já enviei pelo e-mail</Botao>}
         <Botao tipo="principal" icone="envelope" desligado={!escolhidasAgora.length || preparando} onClick={() => preparar(escolhidasAgora)}>
           {preparando ? "Preparando…" : escolhidasAgora.length ? `Enviar ${escolhidasAgora.length} ${escolhidasAgora.length === 1 ? "nota" : "notas"} por e-mail` : "Enviar por e-mail"}
         </Botao>
       </div>
+      {naMao.length > 0 && (
+        <p className="nf-envios-desfazer" role="status">{naMao.length === 1 ? "1 nota marcada como enviada." : `${naMao.length} notas marcadas como enviadas.`}
+          <Botao pequeno onClick={desfazer}>Desfazer</Botao></p>
+      )}
       <ul className="nf-envios">
         {grupos.map(([k, itens]) => {
           const chaves = itens.map((n) => n.chave);
@@ -130,6 +147,7 @@ export default function Enviar() {
                 <span className="quem"><b>{paraDe(chaves[0]) || "Sem e-mail no pedido: você digita o Para"}</b>
                   {itens.map((n) => <small key={n.chave}>NF {n.n_nfse} · {n.tomador || "Não identificado"} · {brl(valorDaNota(n))} · {dataBR((n.emitida_em || "").slice(0, 10))}</small>)}</span>
               </label>
+              <Botao pequeno tipo="fantasma" icone="check" titulo="Já mandei esta nota direto pelo e-mail: só marcar como enviada" onClick={() => jaEnviei(chaves)}>Já enviei</Botao>
               <Botao pequeno icone="envelope" desligado={preparando} onClick={() => preparar(chaves)}>{itens.length > 1 ? `Enviar as ${itens.length}` : "Enviar"}</Botao>
             </li>
           );

@@ -11,6 +11,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicada] — 2026-12-13 (Notas fiscais: Baixar salva na pasta do agente)
 
+### Botão "Já enviei" na aba Enviar
+
+- Para a nota mandada direto pelo Outlook: ela sai da lista e aparece como enviada no Histórico. Tem "Desfazer".
+
 ### A nota vai como resposta dentro da conversa do hóspede
 
 - Na aba Enviar, o Painel procura a conversa do hóspede nas caixas da Cecomtur, mostra qual achou e responde nela,
