@@ -69,16 +69,16 @@ def test_so_funciona_com_a_tela_configurada_e_diz_onde_ela_roda():
     assert nfse_ponte.hospeda_aqui(_cfg()) and not nfse_ponte.hospeda_aqui(_cfg(servidor="OUTRO-PC"))
 
 
-@pytest.mark.parametrize("nome,principal,pc_admin,bloqueado,esperado", [
+@pytest.mark.parametrize("nome,principal,servidor,bloqueado,esperado", [
     ("João", True, False, False, True),           # o PC do João
     ("Servidor RA", False, True, False, False),   # só quem está em painel.admins (neste teste, só o João)
-    ("João", False, True, False, True),           # o Servidor RA ou o PC de casa, listado em pcs_admin
+    ("João", False, True, False, True),           # o Servidor RA, que hospeda a tela
     ("João", False, False, False, False),         # o nome do João num PC que não é dele
     ("Clara", True, True, False, False),          # outro agente, mesmo no PC principal
     ("João", True, True, True, False),            # modo casa ou demonstração (que liberam as abas de admin) NÃO liberam a emissão
 ])
-def test_quem_ve_a_tela_de_emissao(nome, principal, pc_admin, bloqueado, esperado):
-    assert nfse_ponte.pode_usar(_cfg(), nome, principal, pc_admin, bloqueado) is esperado
+def test_quem_ve_a_tela_de_emissao(nome, principal, servidor, bloqueado, esperado):
+    assert nfse_ponte.pode_usar(_cfg(), nome, principal, servidor, bloqueado) is esperado
 
 
 def test_sem_configuracao_ninguem_ve():
@@ -89,12 +89,13 @@ def test_usuario_servidor_ra_tambem_vale_quando_esta_na_lista_de_administradores
     assert nfse_ponte.pode_usar(_cfg(admins=("João", "Servidor RA")), "Servidor RA", False, True, False)
 
 
-def test_no_servidor_ra_o_pedido_da_rede_so_vale_do_joao_e_de_pc_de_administrador():
+def test_no_servidor_ra_o_pedido_da_rede_so_vale_do_joao_no_pc_principal_ou_no_proprio_servidor():
     pcs = [{"pc": "DESKTOP-DO-JOAO", "papel": "principal"}, {"pc": "DESKTOP-DA-CLARA", "papel": ""}]
     cfg = _cfg(pcs_admin=["PC-DE-CASA"])
     assert nfse_ponte.pedido_permitido(cfg, "João", "DESKTOP-DO-JOAO", pcs)
-    assert nfse_ponte.pedido_permitido(cfg, "João", "pc-de-casa", pcs)
-    assert not nfse_ponte.pedido_permitido(cfg, "João", "DESKTOP-DA-CLARA", pcs)      # PC que não é de administrador
+    assert nfse_ponte.pedido_permitido(cfg, "João", cfg["nfse"]["servidor_pc"].lower(), pcs)
+    assert not nfse_ponte.pedido_permitido(cfg, "João", "pc-de-casa", pcs)         # tem as abas de admin, mas não emite
+    assert not nfse_ponte.pedido_permitido(cfg, "João", "DESKTOP-DA-CLARA", pcs)      # PC sem permissão de emitir
     assert not nfse_ponte.pedido_permitido(cfg, "Clara", "DESKTOP-DO-JOAO", pcs)      # outro usuário, mesmo no PC dele
     assert not nfse_ponte.pedido_permitido(cfg, None, None, pcs)
 
@@ -197,8 +198,8 @@ def test_painel_do_joao_explica_quando_o_servidor_ra_nao_responde(monkeypatch):
 
 # ---------------------------------------------------------------- as rotas /nfse/ do Painel (cookie, Host, Origin, quem pode)
 
-def _painel(monkeypatch, tela_porta, nome="João", principal=True, so_ver=False):
-    cfg = _cfg(porta=tela_porta)
+def _painel(monkeypatch, tela_porta, nome="João", principal=True, so_ver=False, servidor=None):
+    cfg = _cfg(porta=tela_porta, servidor=servidor)
     estado = EstadoFalso(cfg)
     estado.so_ver = so_ver
     estado.marca_tela = lambda: "v1"
@@ -259,7 +260,7 @@ def test_sem_cookie_origem_de_outro_site_ou_outro_host_a_tela_nao_abre(monkeypat
 
 @pytest.mark.parametrize("nome,principal,so_ver", [("Clara", True, False), ("João", False, False), ("João", True, True)])
 def test_quem_nao_e_o_joao_no_pc_dele_nem_o_modo_casa_vê_a_tela_ou_ganha_cookie(monkeypatch, tela, nome, principal, so_ver):
-    srv, porta = _painel(monkeypatch, tela, nome=nome, principal=principal, so_ver=so_ver)
+    srv, porta = _painel(monkeypatch, tela, nome=nome, principal=principal, so_ver=so_ver, servidor=None if principal else "OUTRO-PC")   # nem principal, nem o Servidor RA
     try:
         assert "painel_nfse" not in _cookie(porta)[1] and _pedir(porta, "GET", "/nfse/")[0] == 404          # sem cookie nem tela
         assert _pedir(porta, "POST", "/nfse/api/emitir", None)[0] == 404

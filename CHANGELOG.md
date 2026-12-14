@@ -11,6 +11,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicada] — 2026-12-13 (Notas fiscais: Baixar salva na pasta do agente)
 
+### Emissão só no PC do João e no Servidor RA
+
+- O PC de casa continua com as abas de administrador, mas não emite mais nem pede emissão ao Servidor RA.
+
 ### Emitir nota a partir do e-mail
 
 - E-mail do Cecomtur aberto ganha o botão **Emitir nota**, que abre a mesma tela de emissão já preenchida; e-mail que já teve nota mostra **Nota emitida**.

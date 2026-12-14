@@ -868,7 +868,7 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
 
     def pode_nfse():
         """A tela de emissão de NFS-e é só do administrador no PC dele; modo casa e demonstração não valem (diferente das abas de admin)."""
-        return nfse_ponte.pode_usar(estado.cfg, nome_do_agente(), e_principal(estado.cfg), pc_de_admin(estado.cfg), liberado())
+        return nfse_ponte.pode_usar(estado.cfg, nome_do_agente(), e_principal(estado.cfg), nfse_ponte.hospeda_aqui(estado.cfg), liberado())
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):

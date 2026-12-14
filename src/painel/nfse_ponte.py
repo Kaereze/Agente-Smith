@@ -69,17 +69,19 @@ def admins(cfg):
     return list((cfg.get("painel", {}) or {}).get("admins") or ["João"])
 
 
-def pode_usar(cfg, nome, e_principal, e_pc_admin, bloqueado):
-    """Quem vê a tela de emissão: o administrador, no PC dele. `bloqueado` = modo casa ou demonstração (não valem aqui)."""
-    return bool(configuracao(cfg)) and not bloqueado and nome in admins(cfg) and bool(e_principal or e_pc_admin)
+def pode_usar(cfg, nome, e_principal, e_servidor, bloqueado):
+    """Quem vê a tela de emissão: o administrador, só no PC principal (o do João) ou no Servidor RA (o que hospeda a tela).
+    Os PCs de `painel.pcs_admin` (ex.: o de casa) têm as abas de admin, mas não emitem (João, 14/12/2026).
+    `bloqueado` = modo casa ou demonstração (não valem aqui)."""
+    return bool(configuracao(cfg)) and not bloqueado and nome in admins(cfg) and bool(e_principal or e_servidor)
 
 
 def pedido_permitido(cfg, quem, pc, pcs):
     """No Servidor RA: o pedido que chegou pela rede veio do administrador e de um PC de administrador?
     `pcs` = linhas da aba PCs_Painel (papel "principal" = PC do João)."""
-    admin_pcs = {str(x).upper() for x in (cfg.get("painel", {}) or {}).get("pcs_admin") or []}
-    admin_pcs |= {str(p.get("pc", "")).upper() for p in pcs or [] if p.get("papel") == "principal"}
-    return quem in admins(cfg) and str(pc or "").upper() in admin_pcs
+    emitem = {str(p.get("pc", "")).upper() for p in pcs or [] if p.get("papel") == "principal"}
+    emitem.add((configuracao(cfg) or {}).get("servidor_pc") or "")
+    return quem in admins(cfg) and bool(pc) and str(pc).upper() in emitem
 
 
 def caminho_ok(metodo, caminho):
