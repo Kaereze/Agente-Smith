@@ -500,3 +500,17 @@ def test_envio_que_falhou_tira_a_marca_de_enviada(tmp_path):
     nfse_ponte.marcar_enviada(str(tmp_path), [chave], "2026-12-13T15:00:00")
     nfse_ponte.marcar_enviada(str(tmp_path), [chave], "")
     assert "enviada" not in nfse_ponte.envios(str(tmp_path))[chave]
+
+
+def test_atualiza_o_projeto_antes_de_ligar_e_avisa_quando_nao_da(tmp_path, monkeypatch):
+    assert nfse_ponte.atualizar_projeto(str(tmp_path)) == ""                 # pasta sem git: não faz nada
+    (tmp_path / ".git").mkdir()
+    chamadas = []
+
+    def rodar(comando, **opcoes):
+        chamadas.append((comando, opcoes["env"]["GIT_TERMINAL_PROMPT"]))
+        return type("R", (), {"returncode": len(chamadas) - 1})()
+    monkeypatch.setattr(nfse_ponte.subprocess, "run", rodar)
+    assert nfse_ponte.atualizar_projeto(str(tmp_path)) == ""
+    assert "não consegui atualizar" in nfse_ponte.atualizar_projeto(str(tmp_path))
+    assert chamadas[0] == (["git", "-C", str(tmp_path), "pull", "--ff-only", "-q"], "0")

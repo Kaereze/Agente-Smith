@@ -70,6 +70,7 @@ export default function Notas({ irPara, admin }) {
   const [senha, setSenha] = useState("");
   const [ligando, setLigando] = useState(false);
   const [recusa, setRecusa] = useState("");
+  const { recado } = useAvisos();
 
   useEffect(() => {
     if (!admin) { setSituacao("sem_acesso"); return undefined; }
@@ -108,7 +109,7 @@ export default function Notas({ irPara, admin }) {
     setRecusa("");
     try {
       const r = await api("/api/nfse/entrar", { senha });
-      if (r?.ok) setTentativa((n) => n + 1);
+      if (r?.ok) { if (r.motivo) recado(r.motivo); setTentativa((n) => n + 1); }
       else setRecusa(r?.motivo || "Não consegui ligar a tela.");
     } catch {
       setRecusa("O Painel deste PC não respondeu.");

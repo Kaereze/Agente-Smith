@@ -156,6 +156,22 @@ def _porta_ocupada(porta):
         return False
 
 
+def atualizar_projeto(pasta):
+    """Traz do GitHub a versão nova do projeto de NFS-e antes de ligar a tela, para o que muda lá chegar neste PC sem comando
+    nenhum. Só avanço simples (nunca sobrescreve o que foi mudado aqui) e nunca pede senha. -> aviso ("" = em dia)."""
+    if not os.path.isdir(os.path.join(pasta, ".git")):
+        return ""
+    ambiente = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
+    try:
+        r = subprocess.run(["git", "-C", pasta, "pull", "--ff-only", "-q"], env=ambiente, timeout=30, capture_output=True,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if r.returncode == 0:
+            return ""
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return "A tela ligou, mas não consegui atualizar o projeto de NFS-e deste PC: ela está na versão anterior."
+
+
 def ligar(cfg, senha):
     """Roda o projeto de NFS-e sem janela e entrega a senha pela entrada padrão (nunca pela linha de comando, variável ou
     arquivo). -> (ok, motivo). A senha nunca entra em log nem em mensagem."""
@@ -173,6 +189,7 @@ def ligar(cfg, senha):
         # sem as variáveis do ambiente do Painel: o projeto de NFS-e roda no Python normal do PC, com as bibliotecas dele
         fora = ("__PYVENV_LAUNCHER__", "PYTHONHOME", "PYTHONPATH", "NFSE_CERT_SENHA")
         ambiente = {k: v for k, v in os.environ.items() if k.upper() not in fora}
+        aviso = atualizar_projeto(c["pasta"])
         comando = [c.get("python") or shutil.which("python") or "python", "-m", "nfse.tela", "--pelo-painel",
                    "--porta", str(c["porta"]), "--pfx", c["pfx"]]
         chave = secrets.token_urlsafe(24)
@@ -193,7 +210,7 @@ def ligar(cfg, senha):
         if not r.get("ok"):
             return False, str(r.get("erro") or "não ligou")[:300]
         _processo, _chave = p, chave
-        return True, ""
+        return True, aviso
 
 
 def desligar():
