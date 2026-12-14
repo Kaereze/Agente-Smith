@@ -21,6 +21,24 @@ export function definirHoteis(hoteis) {
   outrosHoteis = (hoteis || []).filter((h) => h.id !== "cecomtur" && h.email).map((h) => ({ id: h.id, caixa: h.email, nome: h.nome }));
 }
 
+// Para telas fora de Notas fiscais (o e-mail aberto): pergunta os hotéis à tela de emissão, se ela estiver ligada.
+let pedindoHoteis = null;
+export function carregarHoteis() {
+  if (outrosHoteis.length) return Promise.resolve(outrosHoteis);
+  pedindoHoteis ||= (async () => {
+    try {
+      const sessao = await api("/api/nfse/sessao", {});
+      if (sessao?.ok) {
+        const r = await fetch("/nfse/api/base", { cache: "no-store", credentials: "same-origin" });
+        if (r.ok) definirHoteis((await r.json()).hoteis);
+      }
+    } catch { /* tela desligada: fica só o Cecomtur */ }
+    pedindoHoteis = null;
+    return outrosHoteis;
+  })();
+  return pedindoHoteis;
+}
+
 export async function carregarPendentes() {
   try {
     const r = await api("/api/nfse/pendentes", { hoteis: outrosHoteis });

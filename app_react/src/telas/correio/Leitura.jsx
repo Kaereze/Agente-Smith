@@ -49,7 +49,7 @@ export default function Leitura({ e, fila, pcs, noEspelho, cinza, soVer, acoes, 
       {!enviado && <ResumoPedido e={e} ped={ped} dados={dados} form={form} onde={onde} podeAgir={podeAgir} acoes={acoes} aberta={aberta} abrirFicha={abrirFicha} />}
       {!enviado && ped && <AvisoRepetido ped={ped} fila={fila} aoAbrirPedido={aoAbrirPedido} />}
 
-      {!enviado && !cinza && /cecomtur/i.test(e.hotel || "") && <BotaoEmitirNota e={{ ...e, noEspelho }} t={t} />}
+      {!enviado && !cinza && <BotaoEmitirNota e={{ ...e, noEspelho }} t={t} />}
 
       <header className="c-msg">
         <h3>{e.assunto || "(sem assunto)"}</h3>
