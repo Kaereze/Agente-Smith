@@ -55,7 +55,7 @@ function Ligada({ base, podeLigar, sair, aoDesligar }) {
           opcoes={[["pendentes", pendentes ? `Pendentes (${esperando.length})` : "Pendentes"], ["emitir", "Emitir"], ["historico", historico ? `Histórico (${historico.length})` : "Histórico"], ["enviar", "Enviar"]]} />
         {podeLigar && <Botao pequeno icone="cadeado" desligado={!!emissao?.enviando} onClick={sair}>Sair do certificado</Botao>}
       </CabecalhoTela>
-      {aba === "historico" ? <Historico /> : aba === "enviar" ? <Enviar /> : aba === "pendentes" ? <Pendentes base={base} aoDesligar={aoDesligar} /> : <Emitir base={doHotel} aoDesligar={aoDesligar} />}
+      {aba === "historico" ? <Historico hoteis={base.hoteis} /> : aba === "enviar" ? <Enviar /> : aba === "pendentes" ? <Pendentes base={base} aoDesligar={aoDesligar} /> : <Emitir base={doHotel} aoDesligar={aoDesligar} />}
       </div>
     </main>
   );

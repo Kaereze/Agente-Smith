@@ -17,7 +17,14 @@ const SITUACAO = { emitida: ["verde", "Emitida"], cancelada: ["vermelho", "Cance
 const quando = (iso) => (iso ? `${dataBR(iso.slice(0, 10))} ${iso.slice(11, 16)}` : "—");
 const Situacao = ({ n }) => <Etiqueta tipo={SITUACAO[n.situacao]?.[0] || "cinza"}>{SITUACAO[n.situacao]?.[1] || n.situacao}</Etiqueta>;
 
-export default function Historico() {
+// O CNPJ de quem emitiu está dentro do Id da DPS e da chave de acesso: vale também para as notas antigas.
+export function hotelDaNota(n, hoteis) {
+  const cnpj = n.id_dps ? n.id_dps.slice(11, 25) : String(n.chave || "").slice(9, 23);
+  if (cnpj.length !== 14) return "—";
+  return hoteis.find((h) => so(h.prestador_cnpj) === cnpj)?.nome || formatarDoc(cnpj);
+}
+
+export default function Historico({ hoteis }) {
   const { historico, erroHistorico } = useLoja();
   const { recado } = useAvisos();
   const [busca, setBusca] = useState("");
@@ -48,12 +55,13 @@ export default function Historico() {
   const doMes = notas.filter((n) => n.situacao === "emitida" && (n.emitida_em || "").startsWith(mes));
   const procurado = semAcento(busca), numeros = so(busca);
   const achadas = !procurado ? notas : notas.filter((n) =>
-    semAcento(`${n.tomador} ${n.valor} ${n.n_nfse || ""} ${n.n_dps} ${n.descricao || ""}`).includes(procurado)
+    semAcento(`${hoteis ? hotelDaNota(n, hoteis) : ""} ${n.tomador} ${n.valor} ${n.n_nfse || ""} ${n.n_dps} ${n.descricao || ""}`).includes(procurado)
     || (numeros.length >= 3 && `${so(n.documento)} ${n.chave}`.includes(numeros)));
 
   const colunas = [
     { chave: "quando", titulo: "Emitida em", render: (n) => <span className="nf-nunca-quebra">{quando(n.emitida_em)}</span> },
     { chave: "numero", titulo: "Número", render: (n) => <span className="nf-nunca-quebra">{n.n_nfse ? `NFS-e ${n.n_nfse}` : `DPS ${n.n_dps}`}</span> },
+    ...(hoteis ? [{ chave: "hotel", titulo: "Hotel", render: (n) => <span className="nf-nunca-quebra">{hotelDaNota(n.nota, hoteis)}</span> }] : []),
     { chave: "tomador", titulo: "Hóspede", render: (n) => <>{n.tomador || "Não identificado"}{n.documento && <small className="nf-sub">{formatarDoc(n.documento)}</small>}</> },
     { chave: "valor", titulo: "Valor", direita: true, render: (n) => <span className="nf-nunca-quebra">{brl(valorDaNota(n))}</span> },
     { chave: "situacao", titulo: "Situação", render: (n) => (
@@ -86,7 +94,7 @@ export default function Historico() {
         <label className="nf-busca">
           <Icone nome="busca" tamanho={15} />
           <span className="so-leitor">Procurar nota</span>
-          <input type="search" value={busca} placeholder="Nome, CPF, valor ou número" onChange={(e) => setBusca(e.target.value)} />
+          <input type="search" value={busca} placeholder={hoteis ? "Nome, hotel, CPF, valor ou número" : "Nome, CPF, valor ou número"} onChange={(e) => setBusca(e.target.value)} />
         </label>
       </div>
       {erroHistorico && <p className="nf-situacao ruim" role="alert">{erroHistorico}</p>}
@@ -128,6 +136,7 @@ export default function Historico() {
           {enviada(detalhe) && <> <Etiqueta tipo="azul">Enviada em {quando(enviada(detalhe))}</Etiqueta></>}
           {detalhe.situacao === "consultar" && <p className="nf-aviso real">O governo não respondeu quando esta nota foi enviada. Consulte antes de emitir outra para o mesmo hóspede.</p>}
           <dl className="nf-resumo">
+            {hoteis && <div><dt>Hotel</dt><dd>{hotelDaNota(detalhe, hoteis)}</dd></div>}
             <div><dt>Valor</dt><dd className="valor">{brl(valorDaNota(detalhe))}</dd></div>
             <div><dt>Hóspede</dt><dd>{detalhe.tomador || "Não identificado"}{detalhe.documento ? ` (${formatarDoc(detalhe.documento)})` : ""}</dd></div>
             <div><dt>Descrição</dt><dd>{detalhe.descricao || "—"}</dd></div>
