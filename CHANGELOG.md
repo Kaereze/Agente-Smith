@@ -10,6 +10,12 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
 ## [Não publicada] — 2026-12-13 (Notas fiscais: Baixar salva na pasta do agente)
+
+### Emitir nota a partir do e-mail
+
+- E-mail do Cecomtur aberto ganha o botão **Emitir nota**, que abre a mesma tela de emissão já preenchida; e-mail que já teve nota mostra **Nota emitida**.
+- Nota da Decolar/Hotelbeds (anexo do e-mail, ou anexada à mão em PDF/print): o valor escrito em "taxas e custos no valor" é copiado para *Despesas de hospedagem*, com o trecho à vista. Sem a frase, o campo fica em branco.
+- Corrigido um "0" solto no quadro do que o hóspede pediu, em pedidos vindos de e-mail.
 - **Corrigido:** na aba **Enviar**, o **Para** é o e-mail informado no pedido (formulário ou escrito na mensagem), nunca o de quem mandou; o **assunto** é o nome do arquivo da nota; a assinatura é a de quem envia.
 - **Corrigido:** nas **Solicitações por e-mail**, a linha conferida fica verde, ganha o botão **Emitir** e entra no **Emitir conferidas**.
 - **Mudou:** nota enviada sai da aba **Enviar** e o **Histórico** mostra **Emitida** e **Enviada**; a aba Enviar tem uma linha por e-mail, com todas as notas daquela pessoa. Se o envio falhar, a nota volta.

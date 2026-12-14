@@ -49,7 +49,7 @@ export async function pegarAnexo(e, nome) {
   else {
     const bin = atob(r.b64), bytes = new Uint8Array(bin.length);
     for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
-    anexos.set(k, { url: URL.createObjectURL(new Blob([bytes], { type: r.tipo })), tipo: r.tipo || "", tamanho: r.tamanho });
+    anexos.set(k, { b64: r.b64, url: URL.createObjectURL(new Blob([bytes], { type: r.tipo })), tipo: r.tipo || "", tamanho: r.tamanho });
   }
   avisar();
   return anexos.get(k);

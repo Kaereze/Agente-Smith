@@ -7,6 +7,7 @@ import Janela from "../../componentes/Janela.jsx";
 import { pedir, TelaDesligada } from "./conversa.js";
 import { lerPrint } from "./ocr.js";
 import { daReserva } from "./regras.js";
+import { reaplicarFornecedor } from "./fornecedor.js";
 import { aplicarLeitura, incDoPedido } from "./secoes.js";
 import { guardar, ler, mudar, useLoja } from "./loja.js";
 
@@ -29,6 +30,7 @@ async function conferirTexto(texto, minhaVez) {
   mudar((e) => e.secoes.length
     ? { ...aplicarLeitura(e, r), leitura: r, leituras: e.ativo ? { ...e.leituras, [e.ativo]: r } : e.leituras, etapa: "conferente" }   // pedido com várias notas: o print vale para todas, cada uma com o seu valor
     : { form: comOHospedeDoFormulario(e, daReserva(e.form, r)), leitura: r, leituras: e.ativo ? { ...e.leituras, [e.ativo]: r } : e.leituras, emissao: null, resposta: null, conferido: "", empresa: null, etapa: "conferente" });
+  reaplicarFornecedor();   // o valor da nota do intermediador vale mais que o do print
 }
 
 async function receber(arquivo, aoDesligar) {

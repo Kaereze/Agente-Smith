@@ -6,6 +6,9 @@
 .nf-inicio { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; justify-items: center; width: 100%; max-width: 820px; margin: 3vh auto 0; }
 .nf-inicio .nf-print { width: 100%; }
 .nf-inicio .nf-solta { padding: 68px 24px; gap: 8px; }
+.nf-forn { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: center; margin: 0 0 12px; font-size: 13.5px; }
+.nf-forn p { margin: 0; flex-basis: 100%; text-align: center; }
+.nf-forn-email { justify-content: flex-start; padding: 0 2px; }
 .nf-inicio-acoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .nf-inicio .nf-dica { margin: 0; text-align: center; }
 

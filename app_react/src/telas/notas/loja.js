@@ -32,6 +32,7 @@ const inicial = () => ({
   lendoSolicitacoes: false,
   escondidas: [],      // pedidos excluídos da Caixa de entrada: somem da lista na hora (com 10 s de Desfazer)
   feitas: [],          // chaves já emitidas desde que o Painel abriu (somem da lista)
+  notaFornecedor: null,  // { chave, arquivo, valor, trecho, motivo, lendo }: a nota da Decolar/Hotelbeds anexada
   emitirAoPronto: false,  // "Emitir" da linha: abre a confirmação assim que a nota estiver pronta
 });
 

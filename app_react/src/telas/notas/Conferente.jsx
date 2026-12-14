@@ -160,7 +160,7 @@ function DoFormulario({ pedido, c, f }) {
         {pedido.acompanhantes && <li><b>Acompanhantes:</b> {pedido.acompanhantes}</li>}
         {pedido.telefone && <li><b>Telefone:</b> {pedido.telefone}</li>}
       </ul>
-      {valor && f.inc.diarias && n >= 1 && (
+      {valor > 0 && f.inc.diarias && n >= 1 && (
         <div className="nf-botoes">
           <Botao pequeno onClick={() => pondo(valor)}>Usar como valor de uma diária</Botao>
           {porNoite && <Botao pequeno onClick={() => pondo(porNoite)}>É o total: {brl(porNoite)} por noite</Botao>}

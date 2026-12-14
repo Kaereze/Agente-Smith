@@ -8,6 +8,7 @@ import { useAvisos } from "../../componentes/Avisos.jsx";
 import Conferente, { Lista } from "./Conferente.jsx";
 import { useExcluirPedido } from "./Pendentes.jsx";
 import Print from "./Print.jsx";
+import NotaFornecedor from "./NotaFornecedor.jsx";
 import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { baixarPdf, carregarHistorico, copiar, guardarNome } from "./acoes.js";
 import { guardar, ler, limpar, mudar, useLoja } from "./loja.js";
@@ -67,6 +68,7 @@ function Inicio({ aoDesligar }) {
   return (
     <div className="nf-inicio">
       <Print aoDesligar={aoDesligar} />
+      <NotaFornecedor />
       <div className="nf-inicio-acoes">
         {temAlgo(f) && <Botao tipo="principal" icone="check" onClick={irConferir}>Continuar conferindo{f.tomador_nome ? `: ${f.tomador_nome}` : ""}</Botao>}
         {!print?.lendo && <Botao icone="formulario" onClick={irConferir}>Preencher à mão</Botao>}
@@ -275,6 +277,7 @@ export default function Emitir({ base, aoDesligar }) {
   return (
     <>
       {etapa === "conferente" && ativo && <FaixaDeNotas aoAviso={faixaAviso} />}
+      {etapa === "conferente" && !jaFoi && <NotaFornecedor />}
       {etapa === "conferente"
         ? <Conferente base={base} c={c} atual={atual} lista={lista} travado={enviando || jaFoi} emitida={!!emissao?.r?.emitida && jaFoi}
             conferindo={podeConferir && !atual} aviso={resultado && <Resultado key={emissao.chave} r={resultado} recado={recado} />}

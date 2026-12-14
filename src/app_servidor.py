@@ -52,7 +52,7 @@ from painel import saude
 from central import fiscal_intelligence
 from painel import painel_metricas as metricas
 from painel import agentes_smith, registros
-from painel import nfse_pendentes, nfse_ponte, nfse_solicitacoes
+from painel import nfse_fornecedor, nfse_pendentes, nfse_ponte, nfse_solicitacoes
 from painel import rotas_api
 from painel.cache_disco import ler_cache_seguro   # noqa: F401  (usado por testes)
 from painel.resposta_http import VOLATEIS_JUNTO, VOLATEIS_TELA, assinatura_do_texto, assinatura_tela, comprimir_se_vale   # noqa: F401
@@ -1117,6 +1117,15 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                 if not todos:
                     return self._json({"ok": False, "motivo": "O Painel ainda está lendo as caixas de e-mail. Tente de novo em instantes."})
                 return self._json({"ok": True, **nfse_solicitacoes.ler(todos, cfg, lambda i, pc: estado.texto_email(i, pc))})
+            if path == "/api/nfse/do_email":    # botão "Emitir nota" do e-mail aberto: lê o que está escrito no texto dele
+                if not pode_nfse():
+                    return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
+                return self._json({"ok": True, "dados": nfse_solicitacoes.extrair(str(corpo.get("assunto") or ""), str(corpo.get("texto") or ""),
+                                                                                 str(corpo.get("ano") or "")[:4], str(corpo.get("remetente") or ""))})
+            if path == "/api/nfse/nota_fornecedor":    # nota da Decolar/Hotelbeds: o valor escrito na descrição dela
+                if not pode_nfse():
+                    return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
+                return self._json(nfse_fornecedor.ler_pdf(corpo["b64"]) if corpo.get("b64") else nfse_fornecedor.ler_texto(corpo.get("texto")))
             if path == "/api/nfse/abrir_pdf":    # a janela do Painel não abre outra janela: o Windows abre o PDF da nota
                 if not pode_nfse():
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)

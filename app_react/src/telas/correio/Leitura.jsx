@@ -7,6 +7,7 @@ import BotaoEnviarNF from "../../componentes/BotaoEnviarNF.jsx";
 import Etiqueta from "../../componentes/Etiqueta.jsx";
 import Formulario from "./Formulario.jsx";
 import Visor from "./Visor.jsx";
+import BotaoEmitirNota from "../notas/BotaoEmitirNota.jsx";
 import { carregarTexto, useTextos } from "./textos.js";
 import {
   campoDoPedido, CAMPO_DOC, CAMPO_NOME, etapasDoPedido, faltaDados, formDoTexto, itensConferidos, nomeSituacao, pedidoDoEmail,
@@ -47,6 +48,8 @@ export default function Leitura({ e, fila, pcs, noEspelho, cinza, soVer, acoes, 
     <div className="leit-corpo" key={e.id}>
       {!enviado && <ResumoPedido e={e} ped={ped} dados={dados} form={form} onde={onde} podeAgir={podeAgir} acoes={acoes} aberta={aberta} abrirFicha={abrirFicha} />}
       {!enviado && ped && <AvisoRepetido ped={ped} fila={fila} aoAbrirPedido={aoAbrirPedido} />}
+
+      {!enviado && !cinza && /cecomtur/i.test(e.hotel || "") && <BotaoEmitirNota e={{ ...e, noEspelho }} t={t} />}
 
       <header className="c-msg">
         <h3>{e.assunto || "(sem assunto)"}</h3>
