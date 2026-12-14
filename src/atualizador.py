@@ -31,7 +31,7 @@ SCRIPT_REINICIO = PASTA / "Automacoes" / "reiniciar_servicos.ps1"
 _SAIR_DO_JOB = 0x01000000   # CREATE_BREAKAWAY_FROM_JOB: a tarefa agendada não leva o script junto ao cair
 _SEM_JANELA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 TAREFA_REINICIO = "SolicitacoesNF_Reiniciar"
-PASTA_COFRE = "Segundo Cérebro/"
+PASTA_COFRE = "Segundo Cérebro (Agente Smith)/"
 
 
 def pedir_reinicio():

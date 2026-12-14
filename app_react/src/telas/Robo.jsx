@@ -141,8 +141,8 @@ function Avisos({ saude: todos, admin, irPara }) {
       {saude.slice(0, 6).map((a, i) => {
         const [titulo, sub] = fraseDoAviso(a.texto), aj = comoResolver(a.texto);
         return (
-          <div key={i} className={`robo-aviso${a.nivel === "warn" ? "" : " grave"}`}>
-            <Bolinha icone="alerta" tipo={a.nivel === "warn" ? "ambar" : "vermelha"} tamanho={34} anim="treme" />
+          <div key={i} className={`robo-aviso${a.nivel === "aviso" ? "" : " grave"}`}>
+            <Bolinha icone="alerta" tipo={a.nivel === "aviso" ? "ambar" : "vermelha"} tamanho={34} anim="treme" />
             <div className="ra-txt"><b>{titulo}</b>{sub && <small>{sub}</small>}
               {aj.passos && aberto[i] && (
                 <div className="ra-passos"><ol>{aj.passos.map((p) => <li key={p}>{p}</li>)}</ol>

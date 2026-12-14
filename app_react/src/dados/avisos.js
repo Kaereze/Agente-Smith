@@ -42,7 +42,7 @@ export function motivosDeAtencao(estado, erro, admin) {
   if (estado.status?.ligado === false) lista.push({ texto: "Robô pausado", detalhe: "Os pedidos ficam esperando.", ir: "robo", nivel: "ruim" });
   const atrasados = atrasoDoRobo(estado.saude);
   if (atrasados) lista.push({ texto: atrasados === 1 ? "1 pedido sem envio ao hotel" : `${atrasados} pedidos sem envio ao hotel`, detalhe: "Esperando há mais de 2 h. Veja quais são e envie.", ir: "robo", nivel: "ruim" });
-  const saude = (estado.saude || []).filter((a) => a.nivel !== "warn" && comoResolver(a.texto).ver !== "robo");
+  const saude = (estado.saude || []).filter((a) => a.nivel !== "aviso" && comoResolver(a.texto).ver !== "robo");
   saude.forEach((a) => {
     const [t, d] = fraseDoAviso(a.texto);
     const versao = /rodando outra vers/i.test(a.texto) && a.texto.match(/PC de (.+?) rodando/);
@@ -62,9 +62,9 @@ export function motivosDeAtencao(estado, erro, admin) {
 export function avisosDoPainel(estado, r, erro) {
   const lista = [];
   if (erro) lista.push({ icone: "alerta", grave: true, texto: erro, detalhe: "o Painel tenta de novo sozinho" });
-  [...(estado?.saude || [])].sort((a, b) => (a.nivel === "warn") - (b.nivel === "warn")).forEach((a) => {
+  [...(estado?.saude || [])].sort((a, b) => (a.nivel === "aviso") - (b.nivel === "aviso")).forEach((a) => {
     const [t, d] = fraseDoAviso(a.texto);
-    lista.push({ icone: a.tipo === "caixa" ? "caixa" : "alerta", grave: a.nivel !== "warn", texto: t, detalhe: d, ajuda: comoResolver(a.texto), monitor: true });
+    lista.push({ icone: a.tipo === "caixa" ? "caixa" : "alerta", grave: a.nivel !== "aviso", texto: t, detalhe: d, ajuda: comoResolver(a.texto), monitor: true });
   });
   if (r) {
     const visto = (pc) => { const v = String((estado?.pcs || []).find((x) => x.pc === pc)?.visto || "").replace("T", " "); return v ? `visto pela última vez em ${v.slice(8, 10)}/${v.slice(5, 7)} às ${v.slice(11, 16)}` : "sem notícia dele ainda"; };

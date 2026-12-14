@@ -29,6 +29,8 @@ import socket
 import subprocess
 import threading
 
+from sistema.arquivos import salvar_json
+
 PORTA_PADRAO = 8780
 LIMITE_CORPO = 2 * 1024 * 1024          # o que a tela de emissão manda é pequeno (texto de reserva e formulário)
 TEMPO_LOCAL = 150                         # emitir leva até ~90 s no governo; a ponte espera mais que isso
@@ -257,6 +259,18 @@ def _nomes_guardados(pasta_estado):
         return {}
 
 
+def _gravar_nomes(pasta_estado, dados):
+    """Grava os nomes. Arquivo estragado vai para ".estragado" antes: nunca é sobrescrito sem deixar cópia."""
+    caminho = os.path.join(pasta_estado, ARQUIVO_DOS_NOMES)
+    if os.path.isfile(caminho):
+        try:
+            with open(caminho, encoding="utf-8") as f:
+                json.load(f)
+        except ValueError:
+            os.replace(caminho, caminho + ".estragado")
+    salvar_json(caminho, dados)
+
+
 def nome_guardado(pasta_estado, chave):
     return str((_nomes_guardados(pasta_estado).get(str(chave)) or {}).get("nome") or "")
 
@@ -289,11 +303,7 @@ def guardar_nome(cfg, pasta_estado, chave, titular, estada, envio=None):
     para_enviar = {k: str(v)[:400] for k, v in (envio or {}).items() if k in ("para", "email_id", "conta") and v}
     dados[str(chave)] = {**(dados.get(str(chave)) or {}), "nome": nome, **para_enviar}   # aba Enviar: para quem vai a nota
     try:
-        os.makedirs(pasta_estado, exist_ok=True)
-        caminho = os.path.join(pasta_estado, ARQUIVO_DOS_NOMES)
-        with open(caminho + ".tmp", "w", encoding="utf-8") as f:
-            json.dump(dados, f, ensure_ascii=False, indent=1)
-        os.replace(caminho + ".tmp", caminho)
+        _gravar_nomes(pasta_estado, dados)
     except OSError:
         return False, nome, "Não consegui guardar o nome."
     _copia_com_nome(cfg, chave, nome)
@@ -333,11 +343,7 @@ def marcar_enviada(pasta_estado, chaves, quando):
                 del nota["enviada"]
             dados[str(chave)] = nota
     try:
-        os.makedirs(pasta_estado, exist_ok=True)
-        caminho = os.path.join(pasta_estado, ARQUIVO_DOS_NOMES)
-        with open(caminho + ".tmp", "w", encoding="utf-8") as f:
-            json.dump(dados, f, ensure_ascii=False, indent=1)
-        os.replace(caminho + ".tmp", caminho)
+        _gravar_nomes(pasta_estado, dados)
     except OSError:
         return False
     return True

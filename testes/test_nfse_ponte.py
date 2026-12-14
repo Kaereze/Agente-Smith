@@ -514,3 +514,12 @@ def test_atualiza_o_projeto_antes_de_ligar_e_avisa_quando_nao_da(tmp_path, monke
     assert nfse_ponte.atualizar_projeto(str(tmp_path)) == ""
     assert "não consegui atualizar" in nfse_ponte.atualizar_projeto(str(tmp_path))
     assert chamadas[0] == (["git", "-C", str(tmp_path), "pull", "--ff-only", "-q"], "0")
+
+
+def test_arquivo_de_nomes_estragado_vai_para_o_lado_antes_de_gravar(tmp_path):
+    arq = tmp_path / nfse_ponte.ARQUIVO_DOS_NOMES
+    arq.write_text("{ metade de um arquivo", encoding="utf-8")
+    chave = "1" * 50
+    assert nfse_ponte.marcar_enviada(str(tmp_path), [chave], "2026-12-14T10:00")
+    assert (tmp_path / (nfse_ponte.ARQUIVO_DOS_NOMES + ".estragado")).read_text(encoding="utf-8") == "{ metade de um arquivo"
+    assert nfse_ponte.envios(str(tmp_path))[chave]["enviada"] == "2026-12-14T10:00"

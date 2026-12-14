@@ -9,6 +9,13 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicada] — 2026-12-14 (Correções achadas na organização do código)
+
+### Corrigido
+- Avisos leves não aparecem mais como graves.
+- Anotação no Segundo Cérebro não reinicia mais o Painel dos PCs.
+- Arquivo de nomes de notas estragado é guardado à parte antes de gravar, em vez de ser sobrescrito.
+
 ## [Não publicada] — 2026-12-13 (Notas fiscais: Baixar salva na pasta do agente)
 
 ### Botão "Já enviei" na aba Enviar

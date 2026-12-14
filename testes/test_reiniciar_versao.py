@@ -20,8 +20,8 @@ def test_nao_reinicia_sem_versao_ou_com_erro_ou_atrasado():
 
 # ---------- só documentação não reinicia (21/10/2026) ----------
 def test_so_documentos():
-    assert atualizador.so_documentos(["Segundo Cérebro/1 Diário/2026-10-21.md", "CHANGELOG.md", "README.md"])
-    assert atualizador.so_documentos(["Segundo Cérebro/6 Documentos/Apresentacao/Projeto.pdf"])
+    assert atualizador.so_documentos(["Segundo Cérebro (Agente Smith)/1 Diário/2026-10-21.md", "CHANGELOG.md", "README.md"])
+    assert atualizador.so_documentos(["Segundo Cérebro (Agente Smith)/6 Documentos/Apresentacao/Projeto.pdf"])
     assert not atualizador.so_documentos(["CHANGELOG.md", "src/envio_nf.py"])
     assert not atualizador.so_documentos(["app_ui/painel.js"])
     assert not atualizador.so_documentos(["config.json"])
@@ -48,7 +48,7 @@ def _git_falso(monkeypatch, arquivos):
 
 
 def test_atualizacao_so_de_documentacao_nao_reinicia(monkeypatch):
-    chamadas, reinicios = _git_falso(monkeypatch, ["Segundo Cérebro/0 Comece aqui/00 Início.md", "CHANGELOG.md"])
+    chamadas, reinicios = _git_falso(monkeypatch, ["Segundo Cérebro (Agente Smith)/0 Comece aqui/00 Início.md", "CHANGELOG.md"])
     ok, texto, reiniciou = atualizador.atualizar()
     assert ok and not reiniciou and not reinicios and "sem reiniciar" in texto
     assert ("merge", "--ff-only", "f00dbabe") in chamadas        # exatamente o commit conferido

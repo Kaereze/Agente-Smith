@@ -301,3 +301,10 @@ def test_filtros_de_atraso_e_de_agente_na_caixa_de_entrada(pagina):
     assert total() == int(quantos.rstrip(")")) < antes
     assert f"agente {nome}" in pagina.locator(".info").inner_text()
 
+
+def test_a_tela_reconhece_os_niveis_de_aviso_que_o_servidor_manda():
+    from pathlib import Path
+    raiz = Path(__file__).resolve().parents[1]
+    saude = (raiz / "src" / "painel" / "saude.py").read_text(encoding="utf-8")
+    tela = (raiz / "app_react" / "src" / "dados" / "avisos.js").read_text(encoding="utf-8")
+    assert '"nivel": "aviso"' in saude and 'nivel === "aviso"' in tela and '"warn"' not in tela
