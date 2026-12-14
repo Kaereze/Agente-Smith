@@ -113,7 +113,7 @@ GET = {
     "/api/correio/texto": lambda c, q: _vendo(c, "email", q.get("id", ""), c.estado.texto_email(q.get("id", ""), q.get("pc", ""), q.get("entry", ""))),
     "/api/correio/anexo": lambda c, q: _vendo(c, "anexo", q.get("id", ""), c.estado.anexo_email(q.get("id", ""), q.get("pc", ""), q.get("entry", ""), q.get("nome", ""))),
     "/api/correio/buscar": lambda c, q: c.estado.buscar_outlook(q.get("q", ""), q.get("vivo", "") == "1"),
-    "/api/email/opcoes": lambda c, q: c.estado.opcoes_email(q.get("id", "")),
+    "/api/email/opcoes": lambda c, q: c.estado.opcoes_email(q.get("id", ""), q),
     "/api/email/novo": lambda c, q: c.estado.opcoes_email_novo(q.get("conta", "")),
 }
 

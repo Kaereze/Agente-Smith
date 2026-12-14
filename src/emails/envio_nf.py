@@ -664,7 +664,7 @@ def enviar_pelo_outlook(conta_de, para, cc, assunto, mensagem, anexos, agente=""
         except Exception:
             if encaminhar_de:
                 raise RuntimeError("o e-mail a encaminhar não está mais no Outlook deste PC")
-            original = None
+            raise RuntimeError("o e-mail a responder não está mais no Outlook deste PC: nada foi enviado")
     if original is None:
         mail = outlook.CreateItem(0)
     else:
@@ -1150,10 +1150,13 @@ class ServicoEnvio:
                 arquivos = arquivos_do_pedido(p, self.cfg, linhas, id_envio)
                 extra = {}
                 if p.get("responder"):
-                    entry = p.get("entry") or espelho_emails.entry_do_email(p["responder"])
+                    entry = espelho_emails.entry_do_email(p["responder"])
+                    if not entry and p.get("entry") and self.entry_confere(p["responder"], p["entry"], p.get("conta_de", "")):
+                        entry = p["entry"]   # achado pela pesquisa: conferido no índice desta caixa
                     extra["encaminhar_de" if acao == ENCAMINHAR else "responder_a"] = entry
-                    if acao == ENCAMINHAR and not entry:
-                        raise RuntimeError("o e-mail a encaminhar não está mais no espelho deste PC")
+                    if not entry:   # resposta pedida nunca vira e-mail novo por conta própria (14/12/2026)
+                        raise RuntimeError("o e-mail a encaminhar não está mais no espelho deste PC" if acao == ENCAMINHAR else
+                                           "o e-mail a responder não está mais no espelho deste PC: nada foi enviado")
                 self.enviar(p["conta_de"], p["para"], p.get("cc", ""), p["assunto"], p["mensagem"], arquivos,
                             agente=self.agente, selo=p.get("selo", ""), id_envio=id_envio,
                             **extra, **({"ligacao": True} if p.get("ligacao") else {}))

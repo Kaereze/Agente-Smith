@@ -15,6 +15,8 @@ import { juntarEnderecos, lerEnderecos } from "../../dados/enderecos.js";
 const TITULOS = { resp: "Responder", nf: "Responder com a NF", enc: "Encaminhar", novo: "Novo e-mail", pedido: "Enviar NF" };
 const tamanho = (b) => (b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB");
 const lerBase64 = (f) => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = erro; r.readAsDataURL(f); });
+// e-mail achado pela pesquisa (pode já ter saído da lista): vai junto o que o Painel precisa para responder dentro dele
+const achadoDe = (e) => (e?.entry ? { entry: e.entry, caixa: e.caixa, assunto: e.assunto, de: e.de, nome: e.nome, pasta: e.pasta } : null);
 const semSaudacao = (t) => String(t || "").trim().replace(/^(Bom dia|Boa tarde|Boa noite)!/, "");
 const guardado = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sem armazenamento */ } };
@@ -38,7 +40,7 @@ export default function Escrever({ modo, email, chave, extra = {}, paraDoFormula
   useEffect(() => {
     let vivo = true;
     const caminho = novo ? "/api/email/novo" + (extra.conta ? "?conta=" + encodeURIComponent(extra.conta) : "")
-      : modo === "pedido" ? `/api/envio_nf/opcoes?chave=${encodeURIComponent(chave)}` : `/api/email/opcoes?id=${encodeURIComponent(email.id)}`;
+      : modo === "pedido" ? `/api/envio_nf/opcoes?chave=${encodeURIComponent(chave)}` : `/api/email/opcoes?id=${encodeURIComponent(email.id)}${achadoDe(email) ? "&" + new URLSearchParams(achadoDe(email)) : ""}`;
     api(caminho).then((r) => {
       if (!vivo) return;
       if (r.erro || r.ok === false) { setErroO(r.erro || r.motivo || "Não deu para abrir agora."); return; }
@@ -65,7 +67,8 @@ export default function Escrever({ modo, email, chave, extra = {}, paraDoFormula
       if (sug.length === 1 && !sug[0].outra && !sug[0].possivel) trocarAnexos([{ tipo: "dropbox", rel: sug[0].rel, nome: sug[0].nome }], r);   // nota confirmada pelo conteúdo
       if (extra.anexos?.length) {   // aba Enviar das Notas fiscais: a nota já vem anexada, com a mensagem de envio de NF
         setAnexos(extra.anexos);
-        setAssunto(extra.anexos[0].nome.replace(/\.pdf$/i, ""));   // o assunto é o nome do arquivo salvo da nota
+        // e-mail novo: o assunto é o nome do arquivo salvo da nota. Resposta: fica o "RE:" da conversa (trocar o assunto separa a conversa)
+        if (modo !== "resp") setAssunto(extra.anexos[0].nome.replace(/\.pdf$/i, ""));
         manual.current = true;
         if (r.corpo_nf) setMsg(r.corpo_nf);
         if (r.selo) setSelo(r.selo);   // a assinatura de quem está enviando
@@ -147,7 +150,7 @@ export default function Escrever({ modo, email, chave, extra = {}, paraDoFormula
     const base = { para: juntarEnderecos(doPara.validos), cc: juntarEnderecos(doCc.validos), assunto: assunto.trim(), corpo: msg, anexos: anx, selo: selo || undefined, ligacao: ligacao || undefined };
     const r = novo ? await api("/api/email/novo", { ...base, conta_de: contaDe })
       : enc ? await api("/api/correio/encaminhar", { id: email.id, para: juntarEnderecos(doPara.validos), corpo: msg, selo: selo || undefined })
-      : await api(modo === "pedido" ? "/api/envio_nf" : "/api/email/responder", { ...base, chave: chave || undefined, id: email?.id, conta_de: conta || undefined });
+      : await api(modo === "pedido" ? "/api/envio_nf" : "/api/email/responder", { ...base, chave: chave || undefined, id: email?.id, conta_de: conta || undefined, achado: modo === "resp" ? achadoDe(email) || undefined : undefined });
     if (!r.ok) { setEnviando(false); setRes(""); setFalha({ motivo: r.motivo || r.erro || "", contas: r.contas_locais || [] }); return; }
     if (r.aviso_ligacao) recado(r.aviso_ligacao, true);
     aoEnviado(r, { modo, comNF: !enc && !novo && anexos.some((a) => /\.(pdf|xml)$/i.test(a.nome)), rascunho: { para, cc, assunto, msg, ligacao } });
@@ -208,7 +211,7 @@ export default function Escrever({ modo, email, chave, extra = {}, paraDoFormula
               ))}</span>}
             </div>
           )}
-          {!enc && !novo && email?.pasta === "entrada" && anexos.some((a) => /\.(pdf|xml)$/i.test(a.nome)) && (
+          {!enc && !novo && !extra.anexos && email?.pasta === "entrada" && anexos.some((a) => /\.(pdf|xml)$/i.test(a.nome)) && (
             <p className="esc-sai" role="note"><Icone nome="pasta" tamanho={14} />Ao enviar, este e-mail sai da Caixa de Entrada e vai para a pasta “NF enviada” (dá para desfazer por 10 s) · <kbd>Ctrl+Enter</kbd> envia</p>
           )}
           {(o.avisos_nf || []).map((t) => <p key={t} className="esc-aviso" role="note">{t}</p>)}

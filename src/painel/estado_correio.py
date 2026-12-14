@@ -12,6 +12,7 @@ import avisos_windows
 from emails import busca_outlook
 from emails import correio
 from painel import app_dados as dados
+from painel import nfse_conversa
 from emails import envio_nf
 from emails import espelho_emails
 from notas import hospedes
@@ -413,6 +414,30 @@ class CorreioMixin:
             raise KeyError("e-mail não está mais na lista (pode ter sido respondido ou excluído)")
         return e
 
+    def _email_ou_achado(self, id_email, achado):
+        """O e-mail da lista; fora dela (já respondido, movido ou antigo), o que a pesquisa achou numa caixa de hotel.
+        O PC dono ainda confere o EntryID no índice dele antes de responder."""
+        try:
+            return self._email(id_email)
+        except KeyError:
+            achado = achado or {}
+            entry, caixa = str(achado.get("entry") or "").strip(), str(achado.get("caixa") or "").strip().lower()
+            hoteis = self._caixas_de_hotel() if entry else {}
+            if not (entry and caixa in hoteis):
+                raise
+            return {"id": id_email, "entry": entry, "caixa": caixa, "hotel": hoteis[caixa], "classes": [],
+                    "assunto": str(achado.get("assunto") or "")[:300], "de": str(achado.get("de") or ""),
+                    "nome": str(achado.get("nome") or ""), "pasta": str(achado.get("pasta") or "")}
+
+    def conversas_da_nota(self, termo, para="", email_id=""):
+        """Aba Enviar das Notas fiscais: os e-mails onde a nota pode ir como resposta, e qual o Painel sugere."""
+        try:
+            guardado = self._email(email_id) if email_id else None
+        except KeyError:
+            guardado = None
+        achados = self.buscar_outlook(termo).get("resultados", [])
+        return nfse_conversa.escolher(achados, guardado, para)
+
     def _caixas_de_hotel(self):
         """{caixa: hotel} de todos os hotéis do cadastro (a busca/leitura pela rede só abre essas caixas)."""
         saida = {}
@@ -682,12 +707,12 @@ class CorreioMixin:
         return self.envio_nf.pedir(sol, para, assunto, e["caixa"], [], quem, str(corpo.get("corpo", "")),
                                    selo=selo if envio_nf.selo_valido(selo) else "", responder=e["id"], acao=envio_nf.ENCAMINHAR)
 
-    def opcoes_email(self, id_email):
-        e = self._email(id_email)
+    def opcoes_email(self, id_email, achado=None):
+        e = self._email_ou_achado(id_email, achado)
         destino, motivo = self.envio_nf.destino_para(e["caixa"], aceitar_desligado=True)
         sol = self._solicitacao_do_email(e["de"])
         sugestoes = envio_nf.sugestoes_dropbox(sol, self.cfg) if sol else []
-        if not sugestoes:   # e-mail sem formulário (ex.: recepção repassando o pedido): a NF achada pelo nº/nome
+        if not sugestoes and not e.get("entry"):   # e-mail sem formulário (ex.: recepção repassando o pedido): a NF achada pelo nº/nome
             sugestoes = envio_nf.notas_do_email(e, self.cfg)
         vistas = {x.get("rel") for x in sugestoes}   # + as achadas pelo CPF/CNPJ (gatilho da nota nova)
         sugestoes = sugestoes + [n for n in self.notas_emails.get(e["id"], []) if n.get("rel") not in vistas]
@@ -755,10 +780,10 @@ class CorreioMixin:
         return self._marcar_ligacao_do_envio(r, corpo, quem, sol["hotel"], conta, para, assunto)
 
     def responder_email(self, corpo, quem):
-        e = self._email(str(corpo.get("id", "")))
+        e = self._email_ou_achado(str(corpo.get("id", "")), corpo.get("achado"))
         para, assunto = str(corpo.get("para", "")).strip(), str(corpo.get("assunto", "")).strip()
         # formulário do Emissor Automático (20/10/2026): o pedido é o do hóspede do Para, não o do remetente (o Emissor)
-        do_form = self._solicitacao_do_email(para.lower()) if "formulario" in (e.get("classes") or []) and "@" in para else None
+        do_form = self._solicitacao_do_email(para.lower()) if ("formulario" in (e.get("classes") or []) or e.get("entry")) and "@" in para else None
         sol = do_form or self._solicitacao_do_email(e["de"]) or {"aba": "", "carimbo": "", "email": e["de"], "hotel": e["hotel"],
                                                                  "nome": e["nome"] or e["de"]}
         if "@" not in para or not assunto:
@@ -776,5 +801,5 @@ class CorreioMixin:
         cc = ";".join(x.strip() for x in re.split(r"[;,]", str(corpo.get("cc", ""))) if "@" in x)
         selo = str(corpo.get("selo") or "")
         r = self.envio_nf.pedir(sol, para, assunto, e["caixa"], anexos, quem, str(corpo.get("corpo", "")), cc,
-                                selo if envio_nf.selo_valido(selo) else "", responder=e["id"], **_kw_ligacao(corpo))
+                                selo if envio_nf.selo_valido(selo) else "", responder=e["id"], **_kw_ligacao(corpo), **({"entry": e["entry"]} if e.get("entry") else {}))
         return self._marcar_ligacao_do_envio(r, corpo, quem, e["hotel"] or sol["hotel"], e["caixa"], para, assunto)

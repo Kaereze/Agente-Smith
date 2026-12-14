@@ -11,6 +11,13 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicada] — 2026-12-13 (Notas fiscais: Baixar salva na pasta do agente)
 
+### A nota vai como resposta dentro da conversa do hóspede
+
+- Na aba Enviar, o Painel procura a conversa do hóspede nas caixas da Cecomtur, mostra qual achou e responde nela,
+  com o histórico embaixo. Dá para escolher outra ou mandar como e-mail novo.
+- Na resposta o assunto fica o da conversa ("RE: …"); o nome da nota continua no nome do PDF.
+- Se o e-mail a responder não estiver mais no Outlook, o envio falha e a nota volta para a lista: não sai como e-mail novo.
+
 ### Dois itens novos na nota
 
 - **Despesas taxa pet** e **Despesas do grupo**, junto de diárias, consumo, estacionamento e despesas de hospedagem.

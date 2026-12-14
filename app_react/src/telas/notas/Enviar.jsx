@@ -1,6 +1,7 @@
 // Enviar: as notas já emitidas, para mandar o PDF a quem pediu. Usa a mesma tela de escrever do Painel (sai pela caixa do hotel,
 // pelo Outlook do PC dono) com a nota já anexada. Nada sai sozinho: quem clica em Enviar é o João.
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { api } from "../../api.js";
 import Botao from "../../componentes/Botao.jsx";
 import Etiqueta from "../../componentes/Etiqueta.jsx";
@@ -10,6 +11,7 @@ import { useEnvios } from "../correio/Envios.jsx";
 import { carregarHistorico } from "./acoes.js";
 import { useLoja } from "./loja.js";
 import { brl, dataBR, valorDaNota } from "./regras.js";
+import Conversa from "./Conversa.jsx";
 import "../correio/Correio.css";
 
 const nomeDaNota = (n, dados) => dados?.nome || `NF ${n.n_nfse} - ${String(n.tomador || "").toUpperCase()}`.trim();
@@ -22,7 +24,7 @@ export default function Enviar() {
   const envios = useEnvios();
   const [dados, setDados] = useState(null);   // null = ainda lendo (para as já enviadas não piscarem na lista)
   const [marcadas, setMarcadas] = useState([]);
-  const [escrita, setEscrita] = useState(null);   // { modo, email, extra, chaves }
+  const [escrita, setEscrita] = useState(null);   // { chaves, extra, email (a conversa; null = novo), lista, busca, aviso }
   const [preparando, setPreparando] = useState(false);
 
   const lerDados = async (mudanca = {}) => {
@@ -48,6 +50,19 @@ export default function Enviar() {
   const marcar = (chaves, sim) => setMarcadas((m) => (sim ? [...new Set([...m, ...chaves])] : m.filter((c) => !chaves.includes(c))));
   const escolhidasAgora = marcadas.filter((c) => notas.some((n) => n.chave === c));
 
+  async function procurarConversa(termo, para, email_id) {
+    const r = await api("/api/nfse/conversas", { termo, para, email_id }).catch(() => null);
+    if (!r?.ok) return { lista: [], sugerido: "", aviso: r?.motivo || "Não consegui procurar a conversa agora." };
+    return { ...r, aviso: r.sugerido ? "" : r.lista.length ? "Achei e-mails parecidos, mas não sei qual é o do hóspede: escolha." : "Não achei a conversa deste hóspede." };
+  }
+  const [procurando, setProcurando] = useState(false);
+  async function procurarDeNovo(termo) {
+    setProcurando(true);
+    const achado = await procurarConversa(termo, escrita.extra.para, "");
+    setEscrita((x) => x && { ...x, busca: termo, lista: achado.lista, aviso: achado.aviso });   // a escolhida só muda no clique
+    setProcurando(false);
+  }
+
   async function preparar(chaves) {
     setPreparando(true);
     try {
@@ -65,15 +80,15 @@ export default function Enviar() {
       if (misturou) recado("Atenção: você marcou notas de e-mails diferentes. Confira e digite o Para.", true);
       const d = misturou ? {} : escolhidas.map((n) => dados?.[n.chave]).find((x) => x?.para || x?.email_id) || {};
       const extra = { anexos, para: misturou ? "" : paras[0] || "", conta: d.conta || "" };
-      if (d.email_id) {   // o pedido ainda está na caixa: responde a ele
-        const o = await api(`/api/email/opcoes?id=${encodeURIComponent(d.email_id)}`).catch(() => null);
-        if (o && !o.erro && o.ok !== false) { setEscrita({ modo: "resp", email: { ...o.email, id: d.email_id }, extra, chaves }); return; }
-      }
+      // a conversa do hóspede: procurada pelo e-mail informado no pedido; sem e-mail, pelo nome (aí ele é quem escolhe)
+      const busca = extra.para || reservaDe(dados?.[escolhidas[0].chave]).split(" - ")[0] || escolhidas[0].tomador || "";
+      const achado = await procurarConversa(busca, extra.para, misturou ? "" : d.email_id);
+      const email = achado.lista.find((e) => e.id === achado.sugerido) || null;
       if (!extra.conta) {
         const o = await api("/api/email/novo").catch(() => null);
         extra.conta = o?.contas?.find((c) => /cecomtur/i.test(`${c.hotel} ${c.conta}`))?.conta || "";
       }
-      setEscrita({ modo: "novo", extra, chaves });
+      setEscrita({ chaves, extra, email, busca, lista: achado.lista, aviso: achado.aviso });
     } catch {
       recado("Não consegui pegar o PDF. A tela de emissão está ligada?", true);
     } finally {
@@ -83,7 +98,8 @@ export default function Enviar() {
 
   function aoEnviado(r, ctx) {
     recado(r.aviso ? `Pedido de envio entregue · ${r.aviso}` : "Pedido de envio entregue");
-    const { chaves, modo, extra } = escrita;
+    const { chaves, extra } = escrita;
+    const modo = ctx.modo;
     setEscrita(null); setMarcadas([]);
     lerDados({ enviadas: chaves });
     envios.seguir(r.id, { oque: "a nota fiscal", modo, extra: { ...extra, rascunho: ctx.rascunho },
@@ -118,12 +134,15 @@ export default function Enviar() {
         })}
       </ul>
     </section>
-      {escrita && (   /* a mesma janela do "Novo e-mail" da Caixa de entrada */
+      {escrita && createPortal(   /* a mesma janela do "Novo e-mail"; no body para o topo não ficar cortado pelo quadro da página */
         <div className="escrever-fundo">
           <div className="escrever-janela vidro">
-            <Escrever key={escrita.chaves.join()} modo={escrita.modo} email={escrita.email} extra={escrita.extra} aoFechar={() => setEscrita(null)} aoEnviado={aoEnviado} />
+            <Conversa escolhida={escrita.email} lista={escrita.lista} busca={escrita.busca} aviso={escrita.aviso} procurando={procurando}
+              aoEscolher={(email) => setEscrita({ ...escrita, email })} aoProcurar={procurarDeNovo} />
+            <Escrever key={`${escrita.chaves.join()}|${escrita.email?.id || "novo"}`} modo={escrita.email ? "resp" : "novo"} email={escrita.email || undefined}
+              extra={escrita.extra} aoFechar={() => setEscrita(null)} aoEnviado={aoEnviado} />
           </div>
-        </div>
+        </div>, document.body,
       )}
     </>
   );

@@ -111,6 +111,8 @@ Mexa aqui quando uma TELA precisa de um número novo, uma rota nova ou um jeito 
 | `estado_sistema` | Estado do sistema: versão e atualização, comandos entre PCs, saúde e os vigias em segundo plano. |
 | `leitura_incremental` | A volta do Painel só com o que mudou (01/12/2026, fase 1 do plano de dados). |
 | `mail_analytics_pc` | Recuperar dias do Mail Analytics a pedido do Painel (João, 03/12/2026: o PC da Camila ficou sem gravar de 26/11 a 01/12). |
+| `nfse_conversa` | Aba Enviar das Notas fiscais: em qual conversa do hóspede a nota vai como RESPOSTA (pedido do João, 14/12/2026). |
+| `nfse_fornecedor` | Nota que o intermediador manda (Decolar/Hotelbeds): o valor da nota do hotel está ESCRITO na descrição dela. |
 | `nfse_pendentes` | Pedidos de nota do formulário do Cecomtur que ainda não têm NF: a lista "Pendentes" da aba Notas fiscais (ADR-22). |
 | `nfse_ponte` | Ponte para a tela de emissão de NFS-e (projeto NFS-e Automática) dentro da página "Notas fiscais" (12/12/2026, pedido do João). |
 | `nfse_solicitacoes` | Solicitações de nota por e-mail do Cecomtur (que não são o formulário): o Painel lê o texto e separa o que está ESCRITO (ADR-25). |
