@@ -19,6 +19,7 @@ export function modeloDaNota(xml) {
     codigo: campo(xml, "cTribNac"), nbs: campo(xml, "cNBS"), descricao: campo(xml, "xDescServ"),
     valor: Number(campo(xml, "vServ")),
     tributos: [campo(xml, "pTotTribFed"), campo(xml, "pTotTribEst"), campo(xml, "pTotTribMun")],
+    simples: campo(xml, "pTotTribSN"),
   };
 }
 
@@ -35,6 +36,7 @@ export function modeloDoForm(f, base) {
     codigo: base.cod_trib_nac, nbs: base.nbs, descricao: descricaoDoRascunho(textoDoRascunho(f)),
     valor: c.valido && c.total > 0 ? c.total : NaN,
     tributos: (base.p_tot_trib || []).map((v) => (v === null || v === undefined ? "" : String(v))),
+    simples: base.p_tot_trib_sn || "",
   };
 }
 

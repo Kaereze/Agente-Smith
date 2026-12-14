@@ -11,13 +11,13 @@ import Print from "./Print.jsx";
 import NotaFornecedor from "./NotaFornecedor.jsx";
 import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { baixarPdf, carregarHistorico, copiar, guardarNome } from "./acoes.js";
-import { guardar, ler, limpar, mudar, useLoja } from "./loja.js";
+import { guardar, ler, limpar, mudar, useLoja, hotelDaTela } from "./loja.js";
 import { chaveSecao, titularDaNota, envioDoPedido, dividirTotal, emitidaSecao, juntar, rascunhosCom, secoesAtuais, separar, trabalhoDe } from "./secoes.js";
 import { so, estadaDaReferencia, brl, contas, corpoDaNota, temAlgo, dataIncompleta, conferencia, marcaDaNota } from "./regras.js";
 
 const incertaDe = (r) => !!r && !r.emitida && /NÃO sei se a nota/.test(`${r.erro || ""} ${r.relatorio || ""}`);
 
-function Confirmacao({ pedido, real, aoCancelar, aoEmitir }) {
+function Confirmacao({ pedido, real, hotel, aoCancelar, aoEmitir }) {
   const [liberado, setLiberado] = useState(false);   // um clique duplo em "Emitir nota" não atravessa a janela
   useEffect(() => { const t = setTimeout(() => setLiberado(true), 700); return () => clearTimeout(t); }, []);
   const { corpo, r, atencao } = pedido;
@@ -26,6 +26,7 @@ function Confirmacao({ pedido, real, aoCancelar, aoEmitir }) {
       rodape={<><Botao foco onClick={aoCancelar}>Cancelar</Botao><Botao tipo="verde" icone="enviar" desligado={!liberado} onClick={aoEmitir}>Emitir agora</Botao></>}>
       <p className={`nf-aviso${real ? " real" : ""}`}>{real ? "Nota real, com valor fiscal. Depois de emitida, só sai por cancelamento." : "Nota de teste (produção restrita), sem valor fiscal."}</p>
       <dl className="nf-resumo">
+        {hotel && <div><dt>Hotel</dt><dd>{hotel}</dd></div>}
         <div><dt>Valor</dt><dd className="valor">{brl(r.valor)}</dd></div>
         <div><dt>Hóspede</dt><dd>{corpo.tomador_nome.trim() ? `${corpo.tomador_nome.trim()} (${corpo.tomador_doc.trim()})` : "NÃO IDENTIFICADO"}</dd></div>
         <div><dt>Reserva</dt><dd>{corpo.referencia.trim() || "—"}</dd></div>
@@ -150,7 +151,9 @@ export default function Emitir({ base, aoDesligar }) {
 
   const real = base.perfil === "producao";
   const c = contas(f);
-  const chave = JSON.stringify(corpoDaNota(f));
+  const hotel = hotelDaTela(useLoja());
+  // "hotel" só vai quando não é o Cecomtur: o corpo dos pedidos continua igual ao de sempre.
+  const chave = JSON.stringify(hotel === "cecomtur" ? corpoDaNota(f) : { ...corpoDaNota(f), hotel });
   const incompleta = dataIncompleta(f.checkin) || dataIncompleta(f.checkout);
   const podeConferir = temAlgo(f) && !incompleta && !print?.lendo;
   const atual = podeConferir && resposta?.chave === chave ? resposta.r : null;
@@ -165,7 +168,7 @@ export default function Emitir({ base, aoDesligar }) {
   const erros = lista.filter((x) => x.tom === "erro").length;
   const atencao = lista.filter((x) => x.tom === "grave" || x.tom === "aviso");
   const conferida = conferido === marcaDaNota(f);
-  const pronta = !!base.emissao && !!atual?.ok && !erros && conferida && !enviando && !jaFoi;
+  const pronta = !!base.emissao && !!atual?.ok && (atual.hotel || "cecomtur") === hotel && !erros && conferida && !enviando && !jaFoi;
 
   // Pedido da lista de pendentes: conferida = a linha fica verde (e guarda a nota como está); mudou algo, deixa de estar.
   useEffect(() => {
@@ -257,7 +260,7 @@ export default function Emitir({ base, aoDesligar }) {
       <div className="nf-acao-situacao">
         <b className="nf-acao-valor">{c.valido && c.total > 0 ? brl(c.total) : "R$ —"}</b>
         <p className={`nf-situacao ${situacao[0]}`} role="status">{enviando && <i className="nf-gira" aria-hidden="true" />}{situacao[1]}</p>
-        {!jaFoi && !base.emissao && <small>Emissão desligada: a tela foi aberta sem o certificado.</small>}
+        {!jaFoi && !base.emissao && <small>Emissão desligada: {base.motivo || "a tela foi aberta sem o certificado"}.</small>}
       </div>
       <div className="nf-acao-botoes">
         {atual?.falhou && <Botao icone="atualizar" onClick={() => { mudar({ resposta: null }); setDeNovo((n) => n + 1); }}>Tentar de novo</Botao>}
@@ -284,7 +287,7 @@ export default function Emitir({ base, aoDesligar }) {
             barra={barra} aoDesligar={aoDesligar} />
         : <Inicio aoDesligar={aoDesligar} />}
 
-      {confirmar && <Confirmacao pedido={confirmar} real={real} aoCancelar={() => setConfirmar(null)} aoEmitir={() => enviar(confirmar)} />}
+      {confirmar && <Confirmacao pedido={confirmar} real={real} hotel={base.nome} aoCancelar={() => setConfirmar(null)} aoEmitir={() => enviar(confirmar)} />}
       {perguntarProxima && (
         <Janela titulo="Apagar esta reserva?" sub="A nota ainda não foi emitida." largura={440} aoFechar={() => setPerguntarProxima(false)}
           rodape={<><Botao foco onClick={() => setPerguntarProxima(false)}>Continuar nesta</Botao><Botao tipo="perigo" icone="lixo" onClick={() => { setPerguntarProxima(false); voltar(); }}>Apagar e começar a próxima</Botao></>}>

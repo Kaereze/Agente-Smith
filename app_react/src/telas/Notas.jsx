@@ -13,7 +13,7 @@ import Enviar from "./notas/Enviar.jsx";
 import Pendentes from "./notas/Pendentes.jsx";
 import { usarCodigo } from "./notas/conversa.js";
 import { carregarHistorico, carregarPendentes } from "./notas/acoes.js";
-import { desfazerUltima, limpar, mudar, useLoja } from "./notas/loja.js";
+import { baseDoHotel, desfazerUltima, guardar, hotelDaTela, limpar, mudar, useLoja } from "./notas/loja.js";
 import { useAvisos } from "../componentes/Avisos.jsx";
 import { formatarDoc } from "./notas/regras.js";
 import "./notas/Notas.css";
@@ -24,8 +24,17 @@ const percentual = (v) => (v === null || v === undefined || v === "" ? "-" : Str
 function Ligada({ base, podeLigar, sair, aoDesligar }) {
   const { registrarDesfazer } = useAvisos();
   useEffect(() => registrarDesfazer(desfazerUltima), [registrarDesfazer]);   // Ctrl+Z
-  const { aba, historico, emissao, pendentes, prontas, feitas } = useLoja();
-  const real = base.perfil === "producao";
+  const loja = useLoja();
+  const { aba, historico, emissao, pendentes, prontas, feitas, ativo } = loja;
+  // Só a aba Emitir muda de hotel; pendentes, histórico e envio continuam sendo os do Cecomtur.
+  const doHotel = baseDoHotel(base, aba === "emitir" ? hotelDaTela(loja) : "cecomtur");
+  const real = doHotel.perfil === "producao";
+  const trocarHotel = (id) => {
+    if (id === loja.hotel || emissao?.enviando) return;
+    guardar("Troca de hotel");
+    limpar();                       // o hóspede de um hotel não passa para a nota do outro
+    mudar({ hotel: id });
+  };
   useEffect(() => { if (base.emissao) carregarHistorico(); }, [base.emissao, base.token]);
   useEffect(() => {   // o formulário novo aparece sozinho (a planilha chega ao Painel em segundos)
     carregarPendentes();
@@ -37,13 +46,16 @@ function Ligada({ base, podeLigar, sair, aoDesligar }) {
     <main className="principal vidro nf">
       <div className="nf-tela">
       <CabecalhoTela icone="nota" titulo="Notas fiscais"
-        explica={`NFS-e · CNPJ ${formatarDoc(base.prestador_cnpj)} · ${base.municipio} · série ${base.serie} · tributos aprox. ${(base.p_tot_trib || []).map(percentual).join(" / ")}%`}>
+        explica={`NFS-e · CNPJ ${formatarDoc(doHotel.prestador_cnpj)} · ${doHotel.municipio} · série ${doHotel.serie} · ${doHotel.p_tot_trib_sn ? `Simples Nacional, tributos aprox. ${percentual(doHotel.p_tot_trib_sn)}` : `tributos aprox. ${(doHotel.p_tot_trib || []).map(percentual).join(" / ")}`}%`}>
         <Etiqueta tipo={real ? "vermelho" : "azul"} icone="alerta">{real ? "Nota real: tem valor fiscal" : "Modo de teste: não vale como nota"}</Etiqueta>
+        {aba === "emitir" && !ativo && base.hoteis?.length > 1 && (
+          <AbasPilula rotulo="Hotel da nota" valor={loja.hotel} aoEscolher={trocarHotel} opcoes={base.hoteis.map((h) => [h.id, h.nome])} />
+        )}
         <AbasPilula rotulo="Emitir ou ver o histórico" valor={aba} aoEscolher={(v) => mudar({ aba: v })}
           opcoes={[["pendentes", pendentes ? `Pendentes (${esperando.length})` : "Pendentes"], ["emitir", "Emitir"], ["historico", historico ? `Histórico (${historico.length})` : "Histórico"], ["enviar", "Enviar"]]} />
         {podeLigar && <Botao pequeno icone="cadeado" desligado={!!emissao?.enviando} onClick={sair}>Sair do certificado</Botao>}
       </CabecalhoTela>
-      {aba === "historico" ? <Historico /> : aba === "enviar" ? <Enviar /> : aba === "pendentes" ? <Pendentes base={base} aoDesligar={aoDesligar} /> : <Emitir base={base} aoDesligar={aoDesligar} />}
+      {aba === "historico" ? <Historico /> : aba === "enviar" ? <Enviar /> : aba === "pendentes" ? <Pendentes base={base} aoDesligar={aoDesligar} /> : <Emitir base={doHotel} aoDesligar={aoDesligar} />}
       </div>
     </main>
   );

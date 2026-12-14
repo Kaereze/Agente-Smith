@@ -3,12 +3,22 @@
 import { useSyncExternalStore } from "react";
 import { formVazio } from "./regras.js";
 
+// Pedido da Caixa de entrada ou do formulário é sempre do Cecomtur; a escolha do hotel vale só para a nota preenchida à mão.
+export const hotelDaTela = (e) => (e.ativo ? "cecomtur" : e.hotel);
+// Os dados do hotel escolhido por cima dos do projeto. "hoteis" só vem de um projeto de NFS-e que atende mais de um.
+export function baseDoHotel(base, id) {
+  const h = (base.hoteis || []).find((x) => x.id === id);
+  if (!h) return base;
+  return id === "cecomtur" ? { ...base, nome: h.nome } : { ...base, ...h };
+}
+
 const inicial = () => ({
   aba: "pendentes",  // "pendentes" (os pedidos do formulário), "emitir" ou "historico"
   etapa: "reserva",    // "reserva" (o print) ou "conferente" (dados + prévia da nota)
   conferido: "",       // retrato da nota quando ele tocou em Conferir (mudou um dado, pede de novo)
   empresa: null,       // { doc, estado, dados }: o CNPJ consultado na Receita
   form: formVazio(),
+  hotel: "cecomtur",  // de qual hotel é a nota preenchida à mão (ver hotelDaTela)
   leitura: null,       // resposta de /api/ler_reserva
   print: null,         // { url, arquivo, lendo, etapa, progresso, confianca, texto, erro }
   resposta: null,      // { chave, r }: conferência do que está em "chave"
@@ -51,7 +61,7 @@ const historia = [];
 export function guardar(rotulo) {
   const e = estado;
   if (e.emissao?.enviando || e.emissao?.r?.emitida) return;
-  historia.push({ rotulo, aba: e.aba, etapa: e.etapa, form: e.form, conferido: e.conferido, empresa: e.empresa, leitura: e.leitura,
+  historia.push({ rotulo, hotel: e.hotel, aba: e.aba, etapa: e.etapa, form: e.form, conferido: e.conferido, empresa: e.empresa, leitura: e.leitura,
     resposta: e.resposta, ativo: e.ativo, pedido: e.pedido, secoes: e.secoes, secao: e.secao });
   if (historia.length > 15) historia.shift();
 }
@@ -69,7 +79,7 @@ export function esquecerHistoria() { historia.length = 0; }
 export function limpar(tudo = false) {
   if (estado.print?.url) URL.revokeObjectURL(estado.print.url);
   if (tudo) esquecerHistoria();
-  const { emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas, leituras, solicitacoes } = estado;
-  estado = tudo ? inicial() : { ...inicial(), aba: estado.aba, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas, leituras, solicitacoes };
+  const { hotel, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas, leituras, solicitacoes } = estado;
+  estado = tudo ? inicial() : { ...inicial(), hotel, aba: estado.aba, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas, leituras, solicitacoes };
   ouvintes.forEach((f) => f());
 }

@@ -73,7 +73,7 @@ export default function Previa({ modelo: m, itens, base, cidade, estada, selo, e
 
       <section className="nf-curta">
         <h4>Tributos aproximados</h4>
-        <p>Federais {percentual(m.tributos[0])} · estaduais {percentual(m.tributos[1])} · municipais {percentual(m.tributos[2])}</p>
+        <p>{m.simples ? `Simples Nacional ${percentual(m.simples)}` : `Federais ${percentual(m.tributos[0])} · estaduais ${percentual(m.tributos[1])} · municipais ${percentual(m.tributos[2])}`}</p>
       </section>
     </article>
   );
