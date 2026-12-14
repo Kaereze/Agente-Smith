@@ -15,9 +15,15 @@ export async function carregarHistorico() {
 }
 
 // Pedidos do formulário do Cecomtur sem NF (vêm da planilha, que o Painel já copia). Quem chegou desde a última vez brilha.
+// Os outros hotéis do projeto de NFS-e (com caixa de e-mail), para os pendentes deles virem junto. A tela de Notas avisa quais são.
+let outrosHoteis = [];
+export function definirHoteis(hoteis) {
+  outrosHoteis = (hoteis || []).filter((h) => h.id !== "cecomtur" && h.email).map((h) => ({ id: h.id, caixa: h.email, nome: h.nome }));
+}
+
 export async function carregarPendentes() {
   try {
-    const r = await api("/api/nfse/pendentes", {});
+    const r = await api("/api/nfse/pendentes", { hoteis: outrosHoteis });
     if (!r?.ok) { mudar({ erroPendentes: r?.motivo || "Não consegui ler os pendentes." }); return; }
     const antes = ler().pendentes;
     const vistas = new Set((antes || []).map((p) => p.chave));
@@ -33,7 +39,7 @@ export async function carregarSolicitacoes() {
   if (ler().lendoSolicitacoes) return;
   mudar({ lendoSolicitacoes: true, erroSolicitacoes: "" });
   try {
-    const r = await api("/api/nfse/solicitacoes", {});
+    const r = await api("/api/nfse/solicitacoes", { hoteis: outrosHoteis });
     if (!r?.ok) { mudar({ lendoSolicitacoes: false, erroSolicitacoes: r?.motivo || "Não consegui ler as solicitações." }); return; }
     mudar({ lendoSolicitacoes: false, solicitacoes: { lista: r.solicitacoes, falhas: r.falhas || 0, candidatos: r.candidatos || 0 } });
   } catch {

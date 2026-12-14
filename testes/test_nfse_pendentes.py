@@ -98,3 +98,17 @@ def test_emails_informados_acha_pelo_documento_e_pelo_nome():
     r = nfse_pendentes.emails_informados(fila, {}, [{"chave": "a", "doc": "11144477735", "nome": ""},
                                                     {"chave": "b", "doc": "", "nome": "FULANO DE TAL"}, {"chave": "c", "doc": "1", "nome": "Outro"}])
     assert r == {"a": "h@exemplo.com", "b": "h@exemplo.com"}
+
+
+def test_pendentes_dos_outros_hoteis_vem_pela_caixa_de_cada_um_e_marcados():
+    cecomtur = _email()
+    caixa = "notafiscal@outrohotel.example"
+    outro = {**_email(), "id": "outro", "caixa": caixa, "hotel": "OUTRO"}
+    fila = [_pedido(), _pedido(chave="x", hotel="Outro", aba="Outro")]
+    caixas = {caixa: "Outro"}
+    outros = nfse_pendentes.outros_hoteis([{"id": "outro", "caixa": caixa, "nome": "Hotel Outro"}, {"id": "sumido", "caixa": "nao@existe"}], caixas)
+    assert [o[0] for o in outros] == ["outro"]
+    emails = [cecomtur, outro]
+    r = nfse_pendentes.juntar_hoteis(nfse_pendentes.montar_da_caixa(emails, fila, CFG), emails, fila, CFG, outros)
+    assert sorted((p["chave"], p.get("hotel_id", "")) for p in r["pendentes"]) == sorted([(_pedido()["chave"], ""), ("x", "outro")])
+    assert r["emails"] == 2

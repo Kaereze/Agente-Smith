@@ -1,4 +1,4 @@
-// Pendentes: os pedidos de nota do formulário do Cecomtur que ainda não têm NF (ADR-22). Cada linha tem um botão pequeno
+// Pendentes: os pedidos de nota do formulário (Cecomtur e os outros hotéis do projeto de NFS-e) sem NF (ADR-22). Cada linha tem um botão pequeno
 // "Conferir": abre a tela de emissão com os dados do hóspede já no lugar. Depois de conferida, a linha fica verde e ganha o
 // botão "Emitir". Quem confere e quem emite é sempre o João; o valor vem do print (ou digitado), nunca do formulário.
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -121,7 +121,7 @@ export default function Pendentes({ base, aoDesligar }) {
           <p><b>{pedidosProntos}</b> de {lista.length} {lista.length === 1 ? "conferida" : "conferidas"}{prontasN > pedidosProntos ? ` · ${prontasN} notas prontas` : ""}</p>
           <div className="nf-barra" aria-hidden="true"><i style={{ width: `${lista.length ? Math.round((pedidosProntos / lista.length) * 100) : 0}%` }} /></div>
         </div>
-        <Botao pequeno tipo="contorno" icone="mais" titulo="Emitir uma nota que não está no e-mail (por exemplo, pedido por telefone)" onClick={() => abrirPedido(novoPedidoManual())}>Nova nota fiscal</Botao>
+        <Botao pequeno tipo="contorno" icone="mais" titulo="Emitir uma nota que não está no e-mail (por exemplo, pedido por telefone)" onClick={() => abrirPedido({ ...novoPedidoManual(), hotel_id: ler().hotel })}>Nova nota fiscal</Botao>
         <Botao pequeno icone="atualizar" titulo="Atualizar a lista" onClick={carregarPendentes}><span className="so-leitor">Atualizar</span></Botao>
         <Botao tipo="verde" icone="enviar" desligado={prontasN === 0 || !base?.emissao}
           titulo={!base?.emissao ? "A emissão está desligada: a tela foi aberta sem o certificado" : prontasN === 0 ? "Confira ao menos uma nota" : "Emitir todas as conferidas, uma de cada vez"}
@@ -147,7 +147,7 @@ export default function Pendentes({ base, aoDesligar }) {
       {lista.length === 0 ? (
         <div className="nf-vazio">
           <Bolinha icone="nota" tamanho={56} />
-          <p className="resposta">Nenhum formulário esperando na Caixa de entrada do Cecomtur. Quando chegar um, ele aparece aqui sozinho.</p>
+          <p className="resposta">Nenhum formulário esperando na Caixa de entrada. Quando chegar um, ele aparece aqui sozinho.</p>
         </div>
       ) : grupos.length === 0 ? <p className="resposta nf-pend-nada">Nenhum pedido com esse filtro.</p> : (
         <div className="nf-pend-grupos">
@@ -172,6 +172,7 @@ export default function Pendentes({ base, aoDesligar }) {
                       <span className="nf-pend-hora">{hora(p) || "—"}</span>
                       <span className={`nf-pend-estado${pronta ? " ok" : ""}`}>
                         {novas.includes(p.chave) && <Etiqueta tipo="verde">Novo</Etiqueta>}
+                        {base?.hoteis?.length > 1 && p.origem !== "manual" && <Etiqueta tipo={p.hotel_id ? "azul" : "cinza"}>{p.hotel_nome || "Cecomtur"}</Etiqueta>}
                         {p.em_tratamento && <Etiqueta tipo="azul">Em tratamento</Etiqueta>}
                         {c.estado === "confira" && !pronta && <Etiqueta tipo="ambar">Confira</Etiqueta>}
                         {pronta ? (a.n > 1 ? `Conferida (${a.conferidas})` : "Conferida") : a.conferidas ? `${a.conferidas} de ${a.n}` : rascunhos[p.chave] ? "Em andamento" : "A conferir"}

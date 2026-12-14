@@ -3,8 +3,8 @@
 import { useSyncExternalStore } from "react";
 import { formVazio } from "./regras.js";
 
-// Pedido da Caixa de entrada ou do formulário é sempre do Cecomtur; a escolha do hotel vale só para a nota preenchida à mão.
-export const hotelDaTela = (e) => (e.ativo ? "cecomtur" : e.hotel);
+// O pedido da Caixa de entrada já diz de qual hotel é (sem marca = Cecomtur); a escolha na tela vale para a nota preenchida à mão.
+export const hotelDaTela = (e) => (e.ativo ? e.pedido?.hotel_id || "cecomtur" : e.hotel);
 // Os dados do hotel escolhido por cima dos do projeto. "hoteis" só vem de um projeto de NFS-e que atende mais de um.
 export function baseDoHotel(base, id) {
   const h = (base.hoteis || []).find((x) => x.id === id);

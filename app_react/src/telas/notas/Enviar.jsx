@@ -98,7 +98,7 @@ export default function Enviar({ hoteis }) {
       const n = escolhidas[0], partes = reservaDe(dados?.[n.chave]).split(" - ");
       const nota = { para: extra.para, documento: misturou ? "" : n.documento || "", estada: partes.length > 1 ? partes.at(-1) : "",
         titular: partes[0] || n.tomador || "", caixa };
-      const achado = await procurarConversa({ ...nota, email_id: misturou || !doCecomtur ? "" : d.email_id });
+      const achado = await procurarConversa({ ...nota, email_id: misturou ? "" : d.email_id });
       const email = achado.lista.find((e) => e.id === achado.sugerido) || null;
       setEscrita({ chaves, extra, email, nota, busca: nota.para || nota.titular, lista: achado.lista, aviso: achado.aviso });
     } catch {

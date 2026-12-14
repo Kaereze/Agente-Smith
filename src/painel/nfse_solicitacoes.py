@@ -10,7 +10,7 @@ import datetime
 import re
 import time
 
-from painel.nfse_pendentes import _quando, _sem_acento, configuracao
+from painel.nfse_pendentes import _do_email, _quando, configuracao
 
 LIMITE_EMAILS = 60
 LIMITE_TEXTO = 6000
@@ -151,12 +151,12 @@ def extrair(assunto, texto, ano="", remetente=""):
 _cache = {}   # id do e-mail -> (quando, dados): só na memória
 
 
-def candidatos(emails, cfg):
+def candidatos(emails, cfg, caixa=""):
     hotel, dias = configuracao(cfg)
     corte = datetime.datetime.now() - datetime.timedelta(days=dias)   # só os dos últimos dias (os mesmos 30 dos pendentes): menos e-mails para abrir
     achados = []
     for e in emails:
-        if e.get("pasta") != "entrada" or hotel not in _sem_acento(e.get("hotel", "")):
+        if e.get("pasta") != "entrada" or not _do_email(e, hotel, caixa):
             continue
         quando = _quando(e)
         if quando and quando < corte:
@@ -169,11 +169,11 @@ def candidatos(emails, cfg):
     return achados[:LIMITE_EMAILS]
 
 
-def ler(emails, cfg, texto_do_email, agora=None):
+def ler(emails, cfg, texto_do_email, agora=None, caixa=""):
     """texto_do_email(id, pc) -> {"texto": ...}. -> {"solicitacoes": [...], "falhas": n, "candidatos": n}."""
     agora = agora if agora is not None else time.time()
     lista, falhas = [], 0
-    achados = candidatos(emails, cfg)
+    achados = candidatos(emails, cfg, caixa)
     for e in achados:
         guardado = _cache.get(e.get("id"))
         if guardado and agora - guardado[0] < VALIDADE_SEGUNDOS:
@@ -194,3 +194,14 @@ def ler(emails, cfg, texto_do_email, agora=None):
                                                "hotel": e.get("hotel", ""), "assunto": e.get("assunto", "")}]}})
     lista.sort(key=lambda s: (not s["completo"], not s["tem"]))   # completos primeiro, depois os parciais, depois os sem dados
     return {"solicitacoes": lista, "falhas": falhas, "candidatos": len(achados)}
+
+
+def juntar_hoteis(resposta, emails, cfg, texto_do_email, outros):
+    """Soma as solicitações dos outros hotéis, cada uma marcada com o hotel dela. outros = nfse_pendentes.outros_hoteis(...)."""
+    for id_, caixa, nome, _busca in outros:
+        r = ler(emails, cfg, texto_do_email, caixa=caixa)
+        resposta["solicitacoes"] += [{**s, "hotel_id": id_, "hotel_nome": nome} for s in r["solicitacoes"]]
+        resposta["falhas"] += r["falhas"]
+        resposta["candidatos"] += r["candidatos"]
+    resposta["solicitacoes"].sort(key=lambda s: (not s["completo"], not s["tem"]))
+    return resposta

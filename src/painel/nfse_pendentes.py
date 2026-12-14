@@ -175,7 +175,40 @@ def _quando(email):
         return None
 
 
-def montar_da_caixa(emails, fila, cfg):
+def _do_email(e, hotel, caixa):
+    """O e-mail é do hotel? Outro hotel: pela caixa exata dele. Cecomtur (sem `caixa`): pelo nome, como sempre."""
+    if caixa:
+        return str(e.get("caixa", "")).strip().lower() == caixa
+    return hotel in _sem_acento(e.get("hotel", ""))
+
+
+def outros_hoteis(pedidos, caixas):
+    """Os hotéis que a tela pediu além do Cecomtur: [{"id", "caixa"}] + o cadastro {caixa: hotel} -> [(id, caixa, nome, nome de busca)].
+    Caixa que não é de hotel do cadastro fica de fora."""
+    saida = []
+    for h in pedidos if isinstance(pedidos, list) else []:
+        if not isinstance(h, dict):
+            continue
+        id_, caixa = str(h.get("id") or "")[:40], str(h.get("caixa") or "").strip().lower()[:200]
+        nome = str((caixas or {}).get(caixa) or "")
+        if id_ and id_ != HOTEL_PADRAO and nome:
+            saida.append((id_, caixa, str(h.get("nome") or nome)[:60], nome.split(" / ")[0]))
+    return saida
+
+
+def juntar_hoteis(resposta, emails, fila, cfg, outros):
+    """Soma à lista do Cecomtur os pendentes dos outros hotéis, cada um marcado com o hotel dele."""
+    for id_, caixa, nome, busca in outros:
+        cfg_dele = {**(cfg or {}), "nfse": {**((cfg or {}).get("nfse") or {}), "pendentes_hotel": busca}}
+        r = montar_da_caixa(emails, fila, cfg_dele, caixa=caixa)
+        resposta["pendentes"] += [{**p, "hotel_id": id_, "hotel_nome": nome} for p in r["pendentes"]]
+        for soma in ("sem_pedido", "ja_tem_nf", "emails"):
+            resposta[soma] += r[soma]
+    resposta["pendentes"].sort(key=lambda p: (p["data"], p["carimbo"]), reverse=True)
+    return resposta
+
+
+def montar_da_caixa(emails, fila, cfg, caixa=""):
     """emails = emails de /api/correio (todos os PCs); fila = app_dados.montar_fila(...).
     -> {"pendentes": [...], "sem_pedido": n, "ja_tem_nf": n, "emails": n}.
     Um pedido com vários e-mails na caixa aparece uma vez. `sem_pedido` = e-mail do formulário que não achei na planilha."""
@@ -189,7 +222,7 @@ def montar_da_caixa(emails, fila, cfg):
             por_email.setdefault(x, []).append(pedido)
     vistos, sem_pedido, ja_tem_nf, lidos = {}, 0, 0, 0
     for e in emails:
-        if e.get("pasta") != "entrada" or "formulario" not in (e.get("classes") or []) or hotel not in _sem_acento(e.get("hotel", "")):
+        if e.get("pasta") != "entrada" or "formulario" not in (e.get("classes") or []) or not _do_email(e, hotel, caixa):
             continue
         lidos += 1
         recebido, hospede = _quando(e), _email_do_hospede(e.get("previa"))

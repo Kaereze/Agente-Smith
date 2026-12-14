@@ -19,7 +19,7 @@ export default function Solicitacoes({ abrir, excluir, chavesProntas, emitirVari
       <div className="nf-solic-topo">
         <div>
           <h3>Solicitações por e-mail</h3>
-          <p className="nf-sub">E-mails do Cecomtur que pedem nota e não são o formulário. O Painel lê só o que está escrito; o resto fica como “falta”.</p>
+          <p className="nf-sub">E-mails que pedem nota e não são o formulário. O Painel lê só o que está escrito; o resto fica como “falta”.</p>
         </div>
         <Botao pequeno icone="atualizar" desligado={lendoSolicitacoes} onClick={carregarSolicitacoes}>
           {lendoSolicitacoes ? "Lendo os e-mails…" : solicitacoes ? "Ler de novo" : "Ler solicitações por e-mail"}
@@ -39,7 +39,7 @@ export default function Solicitacoes({ abrir, excluir, chavesProntas, emitirVari
               return (
                 <li key={s.chave} className={`nf-pend${pronta ? " pronta" : s.completo ? "" : " parcial"}`}>
                   <div className="nf-pend-quem">
-                    <b className="nf-pend-nome">{s.remetente || s.de || "Sem remetente"}</b>
+                    <b className="nf-pend-nome">{s.hotel_nome ? `${s.hotel_nome} · ` : ""}{s.remetente || s.de || "Sem remetente"}</b>
                     <span className="nf-pend-dados"><span><i>Assunto</i> {s.assunto || "—"}</span><span><i>Chegou</i> {quando(s.recebido) || "—"}</span>{s.estada && <span><i>Estada</i> {s.estada}</span>}
                       {s.checkin && <span><i>Período</i> {s.checkin} a {s.checkout}</span>}</span>
                     {s.pessoas.map((x) => (

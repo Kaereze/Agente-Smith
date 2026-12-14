@@ -1108,7 +1108,9 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                 todos = estado.lista_correio().get("emails", [])
                 if not todos:   # o Painel acabou de ligar e ainda não leu as caixas: lista vazia agora enganaria ("nada pendente")
                     return self._json({"ok": False, "motivo": "O Painel ainda está lendo as caixas de e-mail. Tente de novo em instantes."})
-                resposta = nfse_pendentes.montar_da_caixa(todos, estado.fila(60), cfg)
+                fila = estado.fila(60)
+                outros = nfse_pendentes.outros_hoteis(corpo.get("hoteis"), estado._caixas_de_hotel()) if corpo.get("hoteis") else []
+                resposta = nfse_pendentes.juntar_hoteis(nfse_pendentes.montar_da_caixa(todos, fila, cfg), todos, fila, cfg, outros)
                 return self._json({"ok": True, **resposta})
             if path == "/api/nfse/solicitacoes":    # solicitações por e-mail do Cecomtur (não formulário), lidas sob pedido (ADR-25)
                 if not pode_nfse():
@@ -1116,7 +1118,10 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                 todos = estado.lista_correio().get("emails", [])
                 if not todos:
                     return self._json({"ok": False, "motivo": "O Painel ainda está lendo as caixas de e-mail. Tente de novo em instantes."})
-                return self._json({"ok": True, **nfse_solicitacoes.ler(todos, cfg, lambda i, pc: estado.texto_email(i, pc))})
+                texto = lambda i, pc: estado.texto_email(i, pc)
+                outros = nfse_pendentes.outros_hoteis(corpo.get("hoteis"), estado._caixas_de_hotel()) if corpo.get("hoteis") else []
+                resposta = nfse_solicitacoes.juntar_hoteis(nfse_solicitacoes.ler(todos, cfg, texto), todos, cfg, texto, outros)
+                return self._json({"ok": True, **resposta})
             if path == "/api/nfse/do_email":    # botão "Emitir nota" do e-mail aberto: lê o que está escrito no texto dele
                 if not pode_nfse():
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)

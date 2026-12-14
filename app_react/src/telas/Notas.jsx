@@ -12,7 +12,7 @@ import Historico from "./notas/Historico.jsx";
 import Enviar from "./notas/Enviar.jsx";
 import Pendentes from "./notas/Pendentes.jsx";
 import { usarCodigo } from "./notas/conversa.js";
-import { carregarHistorico, carregarPendentes } from "./notas/acoes.js";
+import { carregarHistorico, carregarPendentes, definirHoteis } from "./notas/acoes.js";
 import { baseDoHotel, desfazerUltima, guardar, hotelDaTela, limpar, mudar, useLoja } from "./notas/loja.js";
 import { useAvisos } from "../componentes/Avisos.jsx";
 import { formatarDoc } from "./notas/regras.js";
@@ -36,6 +36,7 @@ function Ligada({ base, podeLigar, sair, aoDesligar }) {
     mudar({ hotel: id });
   };
   useEffect(() => { if (base.emissao) carregarHistorico(); }, [base.emissao, base.token]);
+  definirHoteis(base.hoteis);   // antes dos efeitos: os pendentes já saem com os outros hotéis
   useEffect(() => {   // o formulário novo aparece sozinho (a planilha chega ao Painel em segundos)
     carregarPendentes();
     const t = setInterval(() => { if (!document.hidden) carregarPendentes(); }, 20000);

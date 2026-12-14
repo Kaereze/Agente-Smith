@@ -8,8 +8,8 @@ import Janela from "../../componentes/Janela.jsx";
 import { Lista } from "./Conferente.jsx";
 import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { carregarHistorico, guardarNome } from "./acoes.js";
-import { ler, mudar } from "./loja.js";
-import { titularDaNota, envioDoPedido } from "./secoes.js";
+import { baseDoHotel, ler, mudar } from "./loja.js";
+import { titularDaNota, envioDoPedido, pedidoDaSolicitacao } from "./secoes.js";
 import { brl, conferencia, corpoDaNota, estadaDaReferencia, formatarDoc } from "./regras.js";
 
 const incerta = (r) => !!r && !r.emitida && /NÃO sei se a nota/.test(`${r.erro || ""} ${r.relatorio || ""}`);
@@ -21,19 +21,25 @@ async function preparar(chaves, base) {
   const saida = [];
   for (const chave of chaves) {
     const { form, leitura, rotulo } = prontas[chave];
-    const corpo = corpoDaNota(form);
     const nome = form.tomador_nome.trim() || "Não identificado";
     const ref = form.referencia.trim();
-    const base = chave.split("#")[0], pedidoDe = pendentes?.find((p) => p.chave === base) || ler().rascunhos[base]?.pedido || (ler().pedido?.chave === base ? ler().pedido : null);
-    const item = { titular: titularDaNota(form, leitura, pedidoDe), envio: envioDoPedido(pedidoDe), estada: String(form.estada || "") || estadaDaReferencia(ref), chave, rotulo: rotulo || "", nome, doc: form.tomador_doc.trim(), ref, corpo, estado: "pronta", motivo: "", atencao: [], valor: 0, descricao: "" };
+    const doPedido = chave.split("#")[0], pedidoDe = pendentes?.find((p) => p.chave === doPedido) || ler().solicitacoes?.lista?.map(pedidoDaSolicitacao).find((p) => p.chave === doPedido)
+      || ler().rascunhos[doPedido]?.pedido || (ler().pedido?.chave === doPedido ? ler().pedido : null);
+    const hotel = pedidoDe?.hotel_id || "cecomtur", dele = baseDoHotel(base, hotel);
+    const corpo = hotel === "cecomtur" ? corpoDaNota(form) : { ...corpoDaNota(form), hotel };
+    const item = { titular: titularDaNota(form, leitura, pedidoDe), envio: envioDoPedido(pedidoDe), estada: String(form.estada || "") || estadaDaReferencia(ref), chave, rotulo: rotulo || "", hotel: base.hoteis?.length > 1 ? dele.nome : "", nome, doc: form.tomador_doc.trim(), ref, corpo, estado: "pronta", motivo: "", atencao: [], valor: 0, descricao: "" };
     if (ref && emitidas.includes(ref)) {
       saida.push({ ...item, estado: "fora", motivo: "Já emiti uma nota para esta reserva desde que o Painel abriu." });
+      continue;
+    }
+    if (hotel !== "cecomtur" && (dele === base || !dele.emissao)) {
+      saida.push({ ...item, estado: "fora", motivo: `Sem certificado ligado para este hotel. ${dele.motivo || ""}`.trim() });
       continue;
     }
     let r;
     try { r = await pedir("api/conferir", corpo); }
     catch (e) { if (e instanceof TelaDesligada) throw e; saida.push({ ...item, estado: "fora", motivo: "Não consegui testar esta nota." }); continue; }
-    const lista = conferencia({ form, leitura, historico, resposta: r, hoje: new Date().toLocaleDateString("sv-SE"), empresa: null, base });
+    const lista = conferencia({ form, leitura, historico, resposta: r, hoje: new Date().toLocaleDateString("sv-SE"), empresa: null, base: dele });
     const erros = lista.filter((x) => x.tom === "erro");
     const atencao = lista.filter((x) => x.tom === "grave" || x.tom === "aviso");
     if (!r.ok || erros.length) saida.push({ ...item, estado: "fora", motivo: erros[0]?.texto || r.erro || "A nota não passou na conferência.", atencao });
@@ -113,7 +119,7 @@ export default function EmitirLote({ base, chaves, aoFechar, aoDesligar }) {
           <ul className="nf-lote">
             {notas.map((n) => (
               <li key={n.chave} className={`nf-lote-nota ${n.estado}`}>
-                <div className="nf-lote-quem"><b>{n.nome}</b><small className="nf-sub">{n.rotulo ? `${n.rotulo} · ` : ""}{n.doc ? formatarDoc(n.doc) : "sem documento"}{n.ref ? ` · ${n.ref}` : ""}</small></div>
+                <div className="nf-lote-quem"><b>{n.nome}</b><small className="nf-sub">{n.hotel ? `${n.hotel} · ` : ""}{n.rotulo ? `${n.rotulo} · ` : ""}{n.doc ? formatarDoc(n.doc) : "sem documento"}{n.ref ? ` · ${n.ref}` : ""}</small></div>
                 <b className="nf-lote-valor">{n.estado === "fora" ? "—" : brl(n.valor)}</b>
                 <span className="nf-lote-estado">
                   {n.estado === "pronta" && <Etiqueta tipo="verde">Pronta</Etiqueta>}
