@@ -452,7 +452,7 @@ class CorreioMixin:
         for f in fios:
             f.join()
         achados = [(pista, e) for (pista, _t), resposta in zip(pesquisas, respostas) for e in resposta]
-        return nfse_conversa.escolher(achados, guardado, dados_da_nota["para"], dados_da_nota["titular"])
+        return nfse_conversa.escolher(achados, guardado, dados_da_nota["para"], dados_da_nota["titular"], str(nota.get("caixa") or "")[:200])
 
     def _caixas_de_hotel(self):
         """{caixa: hotel} de todos os hotéis do cadastro (a busca/leitura pela rede só abre essas caixas)."""

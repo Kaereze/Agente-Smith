@@ -61,7 +61,7 @@ export default function Conversa({ para, escolhida, lista, busca, procurando, av
             <input value={texto} onChange={(ev) => setTexto(ev.target.value)} aria-label="Procurar a conversa" placeholder="E-mail, nome do hóspede ou nº da reserva" />
             <Botao pequeno tipo="principal" desligado={procurando || texto.trim().length < 3} onClick={() => aoProcurar(texto)}>{procurando ? "Procurando…" : "Procurar"}</Botao>
           </form>
-          {!procurando && !lista.length && <small>Nenhum e-mail encontrado nas caixas da Cecomtur.</small>}
+          {!procurando && !lista.length && <small>Nenhum e-mail encontrado na caixa deste hotel.</small>}
           <ul>
             {lista.map((e) => (
               <li key={e.id}><button type="button" aria-pressed={e.id === escolhida?.id} onClick={() => pegar(e)}>

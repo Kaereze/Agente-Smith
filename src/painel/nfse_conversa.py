@@ -65,10 +65,12 @@ def _enderecos_de(e):
     return re.split(r"[;,\s]+", str(e.get("para", "")).lower()) if e.get("pasta") == "enviado" else [str(e.get("de", "")).strip().lower()]
 
 
-def escolher(achados, guardado=None, para="", titular=""):
-    """achados: [(pista, e-mail)] da pesquisa; guardado: o e-mail do pedido, se ainda está na lista. Só caixas da Cecomtur.
+def escolher(achados, guardado=None, para="", titular="", caixa=""):
+    """achados: [(pista, e-mail)] da pesquisa; guardado: o e-mail do pedido, se ainda está na lista. Só a caixa do hotel da nota
+    (sem `caixa`, as da Cecomtur).
     -> {"lista": [...], "sugerido": id ou ""}"""
-    para = str(para or "").strip().lower()
+    para, caixa = str(para or "").strip().lower(), str(caixa or "").strip().lower()
+    do_hotel = (lambda e: str(e.get("caixa", "")).strip().lower() == caixa) if caixa else _da_cecomtur
     vistos, pistas = {}, {}
     if guardado:
         vistos[guardado["id"]] = guardado
@@ -77,7 +79,7 @@ def escolher(achados, guardado=None, para="", titular=""):
             vistos.setdefault(e["id"], e)
             pistas.setdefault(e["id"], set()).add(pista)
     primeiro = partes_do_nome(titular)[0]
-    lista = sorted((e for e in vistos.values() if e.get("pasta") != "excluido" and _da_cecomtur(e)),
+    lista = sorted((e for e in vistos.values() if e.get("pasta") != "excluido" and do_hotel(e)),
                    key=lambda e: str(e.get("quando", "")), reverse=True)
 
     def motivo(e):

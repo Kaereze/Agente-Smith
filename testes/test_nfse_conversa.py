@@ -87,3 +87,12 @@ def test_original_sumido_nao_vira_email_novo(cfg, planilha, tmp_path, monkeypatc
     _prep(planilha)
     feitos, estado = _responder(planilha, cfg, lambda i, e, c: False)
     assert estado == "falhou" and feitos == []
+
+
+def test_nota_de_outro_hotel_so_procura_na_caixa_dele():
+    cecomtur = {"id": "a", "pasta": "entrada", "caixa": "notafiscal@cecomtur.example", "de": "pessoa@exemplo.com", "quando": "2026-12-02"}
+    outro = {**cecomtur, "id": "b", "caixa": "notafiscal@outrohotel.example"}
+    achados = [("email", cecomtur), ("email", outro)]
+    r = nfse_conversa.escolher(achados, para="pessoa@exemplo.com", caixa="Notafiscal@OutroHotel.example")
+    assert [e["id"] for e in r["lista"]] == ["b"] and r["sugerido"] == "b"
+    assert [e["id"] for e in nfse_conversa.escolher(achados, para="pessoa@exemplo.com")["lista"]] == ["a"]

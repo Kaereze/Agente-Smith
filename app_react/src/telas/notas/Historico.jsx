@@ -11,17 +11,15 @@ import { semAcento } from "../../dados/formulario.js";
 import { api } from "../../api.js";
 import { baixarPdf, carregarHistorico, copiar, guardarNome } from "./acoes.js";
 import { useLoja } from "./loja.js";
-import { brl, dataBR, formatarDoc, so, valorDaNota } from "./regras.js";
+import { brl, cnpjDaNota, dataBR, formatarDoc, hotelDe, so, valorDaNota } from "./regras.js";
 
 const SITUACAO = { emitida: ["verde", "Emitida"], cancelada: ["vermelho", "Cancelada"], consultar: ["ambar", "Sem resposta: consultar"] };
 const quando = (iso) => (iso ? `${dataBR(iso.slice(0, 10))} ${iso.slice(11, 16)}` : "—");
 const Situacao = ({ n }) => <Etiqueta tipo={SITUACAO[n.situacao]?.[0] || "cinza"}>{SITUACAO[n.situacao]?.[1] || n.situacao}</Etiqueta>;
 
-// O CNPJ de quem emitiu está dentro do Id da DPS e da chave de acesso: vale também para as notas antigas.
 export function hotelDaNota(n, hoteis) {
-  const cnpj = n.id_dps ? n.id_dps.slice(11, 25) : String(n.chave || "").slice(9, 23);
-  if (cnpj.length !== 14) return "—";
-  return hoteis.find((h) => so(h.prestador_cnpj) === cnpj)?.nome || formatarDoc(cnpj);
+  const cnpj = cnpjDaNota(n);
+  return hotelDe(n, hoteis)?.nome || (cnpj.length === 14 ? formatarDoc(cnpj) : "—");
 }
 
 export default function Historico({ hoteis }) {

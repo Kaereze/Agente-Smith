@@ -314,6 +314,10 @@ export function parecidas(f, total, historico) {
 // "ultima_nota" nos dados do hotel: aí a leitura é a antiga, que pode somar o ISS, e a tela avisa antes de emitir.
 export const PROJETO_ANTIGO = "O projeto de NFS-e deste computador está desatualizado: a leitura do print é a antiga e pode somar o ISS. Atualize antes de emitir.";
 
+// O CNPJ de quem emitiu está dentro do Id da DPS e da chave de acesso: vale também para as notas antigas.
+export const cnpjDaNota = (n) => (n.id_dps ? n.id_dps.slice(11, 25) : String(n.chave || "").slice(9, 23));
+export const hotelDe = (n, hoteis) => hoteis.find((h) => so(h.prestador_cnpj) === cnpjDaNota(n));
+
 export function conferencia({ form: f, leitura, historico, resposta, hoje, empresa, base }) {
   const c = contas(f), itens = [];
   const por = (tom, texto) => itens.push({ tom, texto });

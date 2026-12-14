@@ -10,7 +10,7 @@ import Escrever from "../correio/Escrever.jsx";
 import { useEnvios } from "../correio/Envios.jsx";
 import { carregarHistorico } from "./acoes.js";
 import { useLoja } from "./loja.js";
-import { brl, dataBR, valorDaNota } from "./regras.js";
+import { brl, cnpjDaNota, dataBR, hotelDe, valorDaNota } from "./regras.js";
 import Conversa, { Tratativa } from "./Conversa.jsx";
 import "../correio/Correio.css";
 
@@ -18,7 +18,8 @@ const nomeDaNota = (n, dados) => dados?.nome || `NF ${n.n_nfse} - ${String(n.tom
 // a mesma reserva = mesmo titular e estada no nome guardado ("NF 3314 - TITULAR - 410159")
 const reservaDe = (dados) => { const p = String(dados?.nome || "").split(" - "); return p.length >= 3 ? p.slice(1).join(" - ") : ""; };
 
-export default function Enviar() {
+// Cada hotel envia pela própria caixa. Sem lista de hotéis (projeto de NFS-e de um hotel só), tudo é do Cecomtur.
+export default function Enviar({ hoteis }) {
   const { historico, erroHistorico } = useLoja();
   const { recado } = useAvisos();
   const envios = useEnvios();
@@ -26,6 +27,8 @@ export default function Enviar() {
   const [marcadas, setMarcadas] = useState([]);
   const [escrita, setEscrita] = useState(null);   // { chaves, extra, email (a conversa; null = novo), lista, busca, aviso }
   const [preparando, setPreparando] = useState(false);
+  const idDoHotel = (n) => (hoteis ? hotelDe(n, hoteis)?.id || cnpjDaNota(n) : "cecomtur");
+  const nomeDoHotel = (n) => (hoteis ? hotelDe(n, hoteis)?.nome || "Hotel não cadastrado" : "");
 
   const lerDados = async (mudanca = {}) => {
     try { const r = await api("/api/nfse/envios", mudanca); setDados((d) => (r?.ok ? r.envios || {} : d || {})); } catch { setDados((d) => d || {}); }
@@ -34,7 +37,8 @@ export default function Enviar() {
   useEffect(() => { carregarHistorico(); lerDados(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!historico?.length) return;
-    const lista = historico.filter((n) => n.chave).map((n) => ({ chave: n.chave, doc: n.documento || "", nome: n.tomador || "" }));
+    // o e-mail do formulário é do Cecomtur: nota de outro hotel não pega endereço de lá
+    const lista = historico.filter((n) => n.chave && idDoHotel(n) === "cecomtur").map((n) => ({ chave: n.chave, doc: n.documento || "", nome: n.tomador || "" }));
     api("/api/nfse/envios", { notas: lista }).then((r) => r?.ok && setDoFormulario(r.do_formulario || {})).catch(() => {});
   }, [historico]);
   const paraDe = (chave) => dados?.[chave]?.para || doFormulario[chave] || "";
@@ -44,7 +48,7 @@ export default function Enviar() {
   const jaForam = emitidas.length - notas.length;
   // uma linha por e-mail: tudo que vai para a mesma pessoa sai junto; sem e-mail, junta só o que é da mesma reserva
   const grupos = [...notas.reduce((m, n) => {
-    const k = paraDe(n.chave).toLowerCase() || reservaDe(dados[n.chave]) || n.chave;
+    const k = `${idDoHotel(n)}|${paraDe(n.chave).toLowerCase() || reservaDe(dados[n.chave]) || n.chave}`;
     return m.set(k, [...(m.get(k) || []), n]);
   }, new Map())];
   const marcar = (chaves, sim) => setMarcadas((m) => (sim ? [...new Set([...m, ...chaves])] : m.filter((c) => !chaves.includes(c))));
@@ -67,6 +71,16 @@ export default function Enviar() {
     setPreparando(true);
     try {
       const escolhidas = notas.filter((n) => chaves.includes(n.chave));
+      if (new Set(escolhidas.map(idDoHotel)).size > 1) { recado("Marque notas de um hotel só: cada hotel envia pelo próprio e-mail.", true); return; }
+      // a caixa do hotel da nota; sem ela a nota não sai (nunca vai pelo e-mail de outro hotel)
+      const id = idDoHotel(escolhidas[0]), doCecomtur = id === "cecomtur";
+      const caixa = doCecomtur ? "" : hotelDe(escolhidas[0], hoteis)?.email || "";
+      const contas = (await api("/api/email/novo").catch(() => null))?.contas || [];
+      const contaDoHotel = contas.find((c) => (doCecomtur ? /cecomtur/i.test(`${c.hotel} ${c.conta}`) : c.conta === caixa))?.conta || "";
+      if (!doCecomtur && !contaDoHotel) {
+        recado(`Não achei a caixa de e-mail de ${nomeDoHotel(escolhidas[0])} em nenhum PC. Nada foi enviado.`, true);
+        return;
+      }
       const anexos = [];
       for (const n of escolhidas) {
         const r = await fetch(`/nfse/nota/${n.chave}.pdf`, { credentials: "same-origin" });
@@ -79,17 +93,13 @@ export default function Enviar() {
       const misturou = paras.length > 1;   // pessoas diferentes: o Para fica em branco para ninguém receber a nota de outro sem querer
       if (misturou) recado("Atenção: você marcou notas de e-mails diferentes. Confira e digite o Para.", true);
       const d = misturou ? {} : escolhidas.map((n) => dados?.[n.chave]).find((x) => x?.para || x?.email_id) || {};
-      const extra = { anexos, para: misturou ? "" : paras[0] || "", conta: d.conta || "" };
+      const extra = { anexos, para: misturou ? "" : paras[0] || "", conta: (doCecomtur && d.conta) || contaDoHotel };
       // a conversa do hóspede: pelo e-mail informado, CPF/CNPJ, nº da reserva e nome (o titular e a estada estão no nome do PDF)
       const n = escolhidas[0], partes = reservaDe(dados?.[n.chave]).split(" - ");
       const nota = { para: extra.para, documento: misturou ? "" : n.documento || "", estada: partes.length > 1 ? partes.at(-1) : "",
-        titular: partes[0] || n.tomador || "" };
-      const achado = await procurarConversa({ ...nota, email_id: misturou ? "" : d.email_id });
+        titular: partes[0] || n.tomador || "", caixa };
+      const achado = await procurarConversa({ ...nota, email_id: misturou || !doCecomtur ? "" : d.email_id });
       const email = achado.lista.find((e) => e.id === achado.sugerido) || null;
-      if (!extra.conta) {
-        const o = await api("/api/email/novo").catch(() => null);
-        extra.conta = o?.contas?.find((c) => /cecomtur/i.test(`${c.hotel} ${c.conta}`))?.conta || "";
-      }
       setEscrita({ chaves, extra, email, nota, busca: nota.para || nota.titular, lista: achado.lista, aviso: achado.aviso });
     } catch {
       recado("Não consegui pegar o PDF. A tela de emissão está ligada?", true);
@@ -145,7 +155,7 @@ export default function Enviar() {
               <label>
                 <input type="checkbox" checked={chaves.every((c) => marcadas.includes(c))} onChange={(e) => marcar(chaves, e.target.checked)} />
                 <span className="quem"><b>{paraDe(chaves[0]) || "Sem e-mail no pedido: você digita o Para"}</b>
-                  {itens.map((n) => <small key={n.chave}>NF {n.n_nfse} · {n.tomador || "Não identificado"} · {brl(valorDaNota(n))} · {dataBR((n.emitida_em || "").slice(0, 10))}</small>)}</span>
+                  {itens.map((n) => <small key={n.chave}>NF {n.n_nfse} · {hoteis && `${nomeDoHotel(n)} · `}{n.tomador || "Não identificado"} · {brl(valorDaNota(n))} · {dataBR((n.emitida_em || "").slice(0, 10))}</small>)}</span>
               </label>
               <Botao pequeno tipo="fantasma" icone="check" titulo="Já mandei esta nota direto pelo e-mail: só marcar como enviada" onClick={() => jaEnviei(chaves)}>Já enviei</Botao>
               <Botao pequeno icone="envelope" desligado={preparando} onClick={() => preparar(chaves)}>{itens.length > 1 ? `Enviar as ${itens.length}` : "Enviar"}</Botao>
