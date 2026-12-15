@@ -48,3 +48,13 @@ A leitura abaixo é por busca rápida no código (não é auditoria completa). C
 - Nota dividida: grupo completo (padrão) ou parcial?
 - Certificados: A1 (arquivo) ou A3 (token)?
 - Consumo/frigobar/estacionamento/taxa pet/late check-out entram na NFS-e? (levar ao contador)
+
+## Andamento (15/12/2026, enquanto o João almoçava, sem etiqueta de versão)
+- Feito e testado: fase 1 (notas conferidas sobrevivem a F5 e reinício; `persistencia.js`), aviso de certificado vencendo, etiqueta "Pediu nota dividida",
+  Ctrl+C do CPF/CNPJ só com números, teste da resposta incerta no envio (número gasto, nunca reaproveitado), teste da divisão em centavos
+  (600/2, 100,01/2, 100/3 fecham), contador de DPS por hotel e busca rápida de número livre.
+- Já existia (conferido por teste ou leitura): descrição só com diárias (despesas só por ficha do hotel), itens pré-marcados pelo pedido,
+  mover o e-mail para "NF enviada" depois do envio ("Concluir"), baixar PDF depois de emitir, modo de teste visível.
+- NÃO feito (precisa do João ou é grande demais para um intervalo): cadastro único de hotéis + filtro com busca, extração do e-mail em campos
+  com confiança, cruzamento de pagamentos 110/20/20, divisão com tomadores diferentes, destaque do trecho do print, emissão em produção restrita
+  (precisa da senha do certificado, que o Claude não usa).
