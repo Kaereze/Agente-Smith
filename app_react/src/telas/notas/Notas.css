@@ -368,3 +368,11 @@
 .nf-menu-lista { position: absolute; right: 0; top: 38px; z-index: 5; min-width: 180px; padding: 6px; border-radius: 12px; background: var(--folha); box-shadow: 0 0 0 1px var(--vidro-borda), 0 8px 24px rgba(0,0,0,.18); }
 .nf-menu-lista button { width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--vermelho-texto); cursor: pointer; font: inherit; }
 .nf-menu-lista button:hover { background: var(--vermelho-suave); }
+
+/* Notas fiscais em tela cheia: sem moldura de cartão, sem faixa central; as seções ficam embaixo. */
+.principal.nf { padding: 0; background: none; box-shadow: none; border: 0; border-radius: 0; backdrop-filter: none; }
+.nf-tela { max-width: none; margin: 0; min-height: 100%; display: flex; flex-direction: column; gap: 0; }
+.nf-tela > .bloco { background: transparent; box-shadow: none; backdrop-filter: none; border-radius: 0; flex: 1; padding: 12px 20px 20px; }
+.nf .entra { animation: tela-entra .2s ease-out backwards; animation-delay: 0s; }   /* uma entrada só, curta e igual em todas as seções */
+.nf-baixo { position: sticky; bottom: 0; z-index: 4; display: flex; justify-content: center; padding: 10px 20px; background: var(--folha); border-top: 1px solid var(--vidro-borda); }
+.nf-envio-achou { margin: 0; padding: 10px 14px; font-size: .9rem; }

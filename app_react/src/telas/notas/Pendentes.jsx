@@ -16,7 +16,7 @@ import { semAcento } from "../../dados/formulario.js";
 import { contas, formatarDoc, isoDe, noites, so } from "./regras.js";
 import { pedir } from "./conversa.js";
 import { compararComPrint } from "./comparar.js";
-import { novoPedidoManual, andamento, chaveSecao, criarSecoes, pedidoDaSolicitacao, rascunhosCom, trabalhoDe } from "./secoes.js";
+import { novoPedidoManual, andamento, chaveSecao, criarSecoes, rascunhosCom, trabalhoDe } from "./secoes.js";
 import { guardar, ler, mudar, useLoja } from "./loja.js";
 import { hotelDoPedido, nomeDoHotel } from "./hoteis.js";
 import HoteisLateral from "./HoteisLateral.jsx";
@@ -127,9 +127,9 @@ export default function Pendentes({ base, aoDesligar }) {
   const estadaDe = (p) => so(p.estada || rascunhos[p.chave]?.secoes?.[0]?.form?.estada || prontas[chaveSecao(p.chave, 0)]?.form?.estada || "");
   const confere = (p) => compararComPrint(p, leituras[p.chave] || rascunhos[p.chave]?.leitura);   // só avisa
   const pedeAtencao = (p) => !pedidoPronto(p) && (confere(p).estado === "confira" || p.partes > 1 || !!p.separar_estacionamento || !!p.pede_divisao);
-  const porEmail = (lojaTudo.solicitacoes?.lista || []).filter((s) => s.tem).map(pedidoDaSolicitacao).filter((p) => !escondidas.includes(p.chave) && !andamento(p, lojaTudo).completo);
   const doHotelEscolhido = (p) => !hotelFiltro || hotelDoPedido(p) === hotelFiltro;
-  const paraEmitir = [...lista, ...porEmail].filter(doHotelEscolhido).flatMap(chavesProntas);   // formulário e solicitações por e-mail do hotel escolhido
+  // Esta tela emite só os pedidos do formulário (QR code). Os e-mails são lidos só para ajudar a ver o que chegou: não entram na conta nem no lote.
+  const paraEmitir = lista.filter(doHotelEscolhido).flatMap(chavesProntas);
   const prontasN = paraEmitir.length;   // notas conferidas, prontas para emitir
   const listaDoHotel = lista.filter(doHotelEscolhido);
   const pedidosProntos = listaDoHotel.filter(pedidoPronto).length;
@@ -137,7 +137,7 @@ export default function Pendentes({ base, aoDesligar }) {
   const comLateral = nHoteis > 1;
   // Quantos pedidos cada hotel tem (formulário + e-mail), quantos já estão conferidos e quantos pedem atenção: alimenta a lateral.
   const contagem = {};
-  [...lista, ...porEmail].forEach((p) => {
+  lista.forEach((p) => {
     const c = (contagem[hotelDoPedido(p)] ||= { n: 0, prontas: 0, aten: 0 });
     c.n += 1;
     if (pedidoPronto(p)) c.prontas += 1;
@@ -170,7 +170,7 @@ export default function Pendentes({ base, aoDesligar }) {
   }
   const faltam = listaDoHotel.length - pedidosProntos;
   const nomeEscolhido = hotelFiltro ? nomeDoHotel(base?.hoteis, hotelFiltro) : "";
-  const doEscolhido = [...lista, ...porEmail].filter(doHotelEscolhido);
+  const doEscolhido = lista.filter(doHotelEscolhido);
   const atencaoN = doEscolhido.filter(pedeAtencao).length;
   const conferidosN = doEscolhido.filter(pedidoPronto).length;
   return (
@@ -288,7 +288,7 @@ export default function Pendentes({ base, aoDesligar }) {
           <p className="resposta">O governo não respondeu quando esta nota foi enviada. Olhe no Histórico (situação “Sem resposta: consultar”) ou no portal antes de escolher. Emitir outra vez uma nota que já saiu cria uma nota em duplicidade.</p>
         </Janela>
       )}
-      <Solicitacoes abrir={abrirPedido} excluir={excluir} chavesProntas={chavesProntas} emitirVarias={setLote} hotelFiltro={hotelFiltro} />
+      <Solicitacoes hotelFiltro={hotelFiltro} />
       </div>
       </div>
     </section>

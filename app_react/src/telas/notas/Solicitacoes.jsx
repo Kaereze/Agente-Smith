@@ -9,7 +9,7 @@ import { andamento, pedidoDaSolicitacao } from "./secoes.js";
 
 const quando = (iso) => { const m = String(iso || "").match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2})/); return m ? `${m[3]}/${m[2]} ${m[4]}` : ""; };
 
-export default function Solicitacoes({ abrir, excluir, chavesProntas, emitirVarias, hotelFiltro = "" }) {
+export default function Solicitacoes({ hotelFiltro = "" }) {
   const loja = useLoja();
   const { solicitacoes, erroSolicitacoes, lendoSolicitacoes, escondidas } = loja;
   const lista = (solicitacoes?.lista || []).filter((s) => !escondidas.includes(s.chave) && !andamento(pedidoDaSolicitacao(s), loja).completo
@@ -20,7 +20,7 @@ export default function Solicitacoes({ abrir, excluir, chavesProntas, emitirVari
       <div className="nf-solic-topo">
         <div>
           <h3>Solicitações por e-mail</h3>
-          <p className="nf-sub">E-mails que pedem nota sem usar o formulário (QR code). O texto é livre, então pode faltar dado: o Painel lê só o que está escrito e o resto fica como “falta”.</p>
+          <p className="nf-sub">Só para ler: e-mails que pedem nota sem usar o formulário (QR code). O texto é livre, então pode faltar dado: o Painel mostra só o que está escrito e o resto fica como “falta, conferir”. A nota por e-mail ainda não sai por esta tela.</p>
         </div>
         <Botao pequeno icone="atualizar" desligado={lendoSolicitacoes} onClick={carregarSolicitacoes}>
           {lendoSolicitacoes ? "Lendo os e-mails…" : solicitacoes ? "Ler de novo" : "Ler solicitações por e-mail"}
@@ -53,15 +53,8 @@ export default function Solicitacoes({ abrir, excluir, chavesProntas, emitirVari
                   <div className="nf-pend-sinais">
                     {pronta && <Etiqueta tipo="verde">{a.n > 1 ? `Conferida (${a.conferidas})` : "Conferida"}</Etiqueta>}
                     {!pronta && a.conferidas > 0 && <Etiqueta tipo="azul">{a.conferidas} de {a.n} conferidas</Etiqueta>}
-                    <Etiqueta tipo={s.completo ? "verde" : "ambar"}>{s.completo ? "Dados completos" : `Falta: ${s.falta.filter((f) => f === "nome" || f === "documento" || f === "documento válido").join(", ") || "conferir"}`}</Etiqueta>
+                    <Etiqueta tipo={s.completo ? "verde" : "ambar"}>{s.completo ? "Lido do e-mail: falta conferir" : `Falta: ${s.falta.filter((f) => f === "nome" || f === "documento" || f === "documento válido").join(", ") || "conferir"}`}</Etiqueta>
                     {s.completo && s.falta.length > 0 && <small className="nf-sub">Sem {s.falta.join(", ")} no e-mail.</small>}
-                  </div>
-                  <div className="nf-pend-acoes">
-                    {pronta
-                      ? <><Botao tipo="verde" icone="enviar" onClick={() => (a.n > 1 ? emitirVarias(chavesProntas(p)) : abrir(p, { emitir: true }))}>Emitir</Botao>
-                        <Botao tipo="fantasma" onClick={() => abrir(p)}>Rever</Botao></>
-                      : <Botao tipo="principal" icone="check" onClick={() => abrir(p)}>{loja.rascunhos[p.chave] ? "Continuar" : "Conferir"}</Botao>}
-                    <Botao tipo="fantasma" icone="lixo" titulo="Excluir da Caixa de entrada" onClick={() => excluir(p)}><span className="so-leitor">Excluir</span></Botao>
                   </div>
                 </li>
               );

@@ -9,6 +9,15 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicado] — 2026-12-15 (Notas fiscais em tela cheia, abas embaixo, histórico curto, envio sem escolher conversa)
+
+- A página de Notas fiscais ocupa a tela toda, sem cartão no meio nem faixa central; uma única animação curta de entrada.
+- Saiu o aviso "Nota real" do alto (o de "Modo de teste" continua) e saíram as abas do alto. Pendentes, Histórico e Enviar ficam numa barra embaixo.
+- A aba "Emitir" saiu: a nota se abre por "Conferir" ou "Nova nota fiscal". O seletor de hotel do alto também saiu: o hotel é o escolhido na lateral esquerda.
+- Histórico mostra só hoje e ontem. As notas antigas e a numeração continuam guardadas, só não aparecem.
+- Enviar: acha sozinho o pedido do hóspede (pelo e-mail e pelo nome) e responde nele; ao enviar, o pedido sai da Caixa de entrada. A escolha da conversa só abre se ele clicar "Não é este e-mail" ou se nada for achado.
+- Esta tela passa a emitir só os pedidos do formulário (QR code). Os e-mails continuam sendo lidos, mas só para ver: sem botão de conferir/emitir, fora da contagem e do lote, e escritos como "falta conferir".
+
 ## [2026.12.15.2] — 2026-12-15 (Pendentes: nº da estada na lista, menu ⋮, ordem visível)
 
 - A lista de Pendentes ganha a coluna "Nº da estada" (vazio aparece em vermelho como "falta": sem ele a nota não emite) e a coluna "Período". O formulário não traz o número: ele vem do print ou do e-mail.

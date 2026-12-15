@@ -49,9 +49,10 @@ export default function Historico({ hoteis }) {
   }
   useEffect(() => { carregarHistorico(); }, []);
 
-  const notas = historico || [];
-  const mes = new Date().toLocaleDateString("sv-SE").slice(0, 7);
-  const doMes = notas.filter((n) => n.situacao === "emitida" && (n.emitida_em || "").startsWith(mes));
+  // Só hoje e ontem: o que ficou para trás continua guardado (a numeração das notas depende dele), só não aparece aqui.
+  const ontem = new Date(Date.now() - 864e5).toLocaleDateString("sv-SE");
+  const notas = (historico || []).filter((n) => !(n.emitida_em || "").slice(0, 10) || (n.emitida_em || "").slice(0, 10) >= ontem);
+  const doMes = notas.filter((n) => n.situacao === "emitida");
   const procurado = semAcento(busca), numeros = so(busca);
   const bate = (n) => !procurado || semAcento(`${hoteis ? hotelDaNota(n, hoteis) : ""} ${n.tomador} ${n.valor} ${n.n_nfse || ""} ${n.n_dps} ${n.descricao || ""}`).includes(procurado)
     || (numeros.length >= 3 && `${so(n.documento)} ${n.chave}`.includes(numeros));
@@ -109,7 +110,7 @@ export default function Historico({ hoteis }) {
     <section className="bloco vidro entra nf-historico">
       <div className="nf-historico-topo">
         <p className="resposta">
-          {doMes.length === 0 ? "Nenhuma nota emitida neste mês." : <>Neste mês: <b>{doMes.length} {doMes.length === 1 ? "nota" : "notas"}</b>, <b>{brl(doMes.reduce((a, n) => a + valorDaNota(n), 0))}</b>.</>}
+          {doMes.length === 0 ? "Nenhuma nota emitida hoje nem ontem." : <>Hoje e ontem: <b>{doMes.length} {doMes.length === 1 ? "nota" : "notas"}</b>, <b>{brl(doMes.reduce((a, n) => a + valorDaNota(n), 0))}</b>.</>}
         </p>
         <label className="nf-busca">
           <Icone nome="busca" tamanho={15} />
@@ -122,7 +123,7 @@ export default function Historico({ hoteis }) {
       {notas.length === 0 ? (
         <div className="nf-vazio">
           <Bolinha icone="nota" tamanho={56} />
-          <p className="resposta">As notas aparecem aqui assim que você emitir a primeira por este Painel.</p>
+          <p className="resposta">Nenhuma nota de hoje nem de ontem. As mais antigas ficam guardadas, só não aparecem aqui.</p>
         </div>
       ) : <Tabela rotulo="Notas emitidas" colunas={colunas} linhas={linhas} vazio="Nenhuma nota com essa busca." />}
       <ComoLer>Notas reais emitidas por este projeto neste PC. O que foi feito direto no portal do governo (emitir ou cancelar) não aparece aqui.</ComoLer>

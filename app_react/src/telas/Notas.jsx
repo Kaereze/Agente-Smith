@@ -11,10 +11,9 @@ import Emitir from "./notas/Emitir.jsx";
 import Historico from "./notas/Historico.jsx";
 import Enviar from "./notas/Enviar.jsx";
 import Pendentes from "./notas/Pendentes.jsx";
-import SeletorHotel from "./notas/SeletorHotel.jsx";
 import { usarCodigo } from "./notas/conversa.js";
 import { carregarHistorico, carregarPendentes, definirHoteis } from "./notas/acoes.js";
-import { baseDoHotel, desfazerUltima, guardar, hotelDaTela, limpar, mudar, useLoja } from "./notas/loja.js";
+import { baseDoHotel, desfazerUltima, hotelDaTela, limpar, mudar, useLoja } from "./notas/loja.js";
 import { useAvisos } from "../componentes/Avisos.jsx";
 import { definirEstilo, formatarDoc } from "./notas/regras.js";
 import "./notas/Notas.css";
@@ -31,12 +30,6 @@ function Ligada({ base, podeLigar, sair, aoDesligar }) {
   const doHotel = baseDoHotel(base, aba === "emitir" ? hotelDaTela(loja) : aba === "pendentes" && loja.hotelLista ? loja.hotelLista : "cecomtur");
   const real = doHotel.perfil === "producao";
   definirEstilo(doHotel.descricao_estilo);   // a prévia da descrição segue o formato da nota real do hotel (ex.: Rondonópolis)
-  const trocarHotel = (id) => {
-    if (id === loja.hotel || emissao?.enviando) return;
-    guardar("Troca de hotel");
-    limpar();                       // o hóspede de um hotel não passa para a nota do outro
-    mudar({ hotel: id });
-  };
   useEffect(() => { if (base.emissao) carregarHistorico(); }, [base.emissao, base.token]);
   definirHoteis(base.hoteis);   // antes dos efeitos: os pendentes já saem com os outros hotéis
   useEffect(() => {   // o formulário novo aparece sozinho (a planilha chega ao Painel em segundos)
@@ -50,21 +43,20 @@ function Ligada({ base, podeLigar, sair, aoDesligar }) {
       <div className="nf-tela">
       <CabecalhoTela icone="nota" titulo="Notas fiscais"
         explica={`NFS-e · CNPJ ${formatarDoc(doHotel.prestador_cnpj)} · ${doHotel.municipio} · série ${doHotel.serie} · ${doHotel.p_tot_trib_sn ? `Simples Nacional, tributos aprox. ${percentual(doHotel.p_tot_trib_sn)}` : `tributos aprox. ${(doHotel.p_tot_trib || []).map(percentual).join(" / ")}`}%`}>
-        <Etiqueta tipo={real ? "vermelho" : "azul"} icone="alerta">{real ? "Nota real: tem valor fiscal" : "Modo de teste: não vale como nota"}</Etiqueta>
+        {!real && <Etiqueta tipo="azul" icone="alerta">Modo de teste: não vale como nota</Etiqueta>}
         {!(base.hoteis?.length > 1) && (base.hoteis || []).filter((h) => Number.isInteger(h.certificado_dias) && h.certificado_dias <= 30).map((h) => (
           <Etiqueta key={h.id} tipo="ambar" icone="alerta">{h.certificado_dias < 0 ? `Certificado de ${h.nome} VENCIDO` : `Certificado de ${h.nome} vence em ${h.certificado_dias} ${h.certificado_dias === 1 ? "dia" : "dias"}`}</Etiqueta>
         ))}
         {aba === "emitir" && base.hoteis?.length > 1 && Number.isInteger(doHotel.certificado_dias) && doHotel.certificado_dias < 0 && (
           <Etiqueta tipo="vermelho" icone="alerta">Certificado de {doHotel.nome} VENCIDO: a nota será recusada</Etiqueta>
         )}
-        {aba === "emitir" && !ativo && base.hoteis?.length > 1 && (
-          <SeletorHotel hoteis={base.hoteis} valor={loja.hotel} aoEscolher={trocarHotel} />
-        )}
-        <AbasPilula rotulo="Emitir ou ver o histórico" valor={aba} aoEscolher={(v) => mudar({ aba: v })}
-          opcoes={[["pendentes", pendentes ? `Pendentes (${esperando.length})` : "Pendentes"], ["emitir", "Emitir"], ["historico", historico ? `Histórico (${historico.length})` : "Histórico"], ["enviar", "Enviar"]]} />
         {podeLigar && <Botao pequeno icone="cadeado" desligado={!!emissao?.enviando} onClick={sair}>Sair do certificado</Botao>}
       </CabecalhoTela>
       {aba === "historico" ? <Historico hoteis={base.hoteis} /> : aba === "enviar" ? <Enviar hoteis={base.hoteis} /> : aba === "pendentes" ? <Pendentes base={base} aoDesligar={aoDesligar} /> : <Emitir base={doHotel} aoDesligar={aoDesligar} />}
+      <nav className="nf-baixo" aria-label="Seções de Notas fiscais">
+        <AbasPilula rotulo="Pendentes, histórico ou enviar" valor={aba} aoEscolher={(v) => mudar({ aba: v })}
+          opcoes={[["pendentes", pendentes ? `Pendentes (${esperando.length})` : "Pendentes"], ["historico", "Histórico"], ["enviar", "Enviar"]]} />
+      </nav>
       </div>
     </main>
   );

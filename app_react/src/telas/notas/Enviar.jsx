@@ -60,6 +60,7 @@ export default function Enviar({ hoteis }) {
     return { ...r, aviso: r.sugerido ? "" : r.lista.length ? "Achei e-mails parecidos, mas não tenho certeza de qual é o dele: escolha." : "Não achei a conversa deste hóspede." };
   }
   const [procurando, setProcurando] = useState(false);
+  const [trocando, setTrocando] = useState(false);   // só abre a escolha da conversa se ele disser que não é aquela
   async function procurarDeNovo(termo) {
     setProcurando(true);
     const achado = await procurarConversa({ ...escrita.nota, termo });
@@ -128,7 +129,7 @@ export default function Enviar({ hoteis }) {
     recado(r.aviso ? `Pedido de envio entregue · ${r.aviso}` : "Pedido de envio entregue");
     const { chaves, extra } = escrita;
     const modo = ctx.modo;
-    setEscrita(null); setMarcadas([]);
+    setEscrita(null); setTrocando(false); setMarcadas([]);
     lerDados({ enviadas: chaves });
     envios.seguir(r.id, { oque: "a nota fiscal", modo, extra: { ...extra, rascunho: ctx.rascunho },
       aoFalhou: () => lerDados({ falharam: chaves }) });   // não saiu: a nota volta para esta lista
@@ -171,10 +172,17 @@ export default function Enviar({ hoteis }) {
       {escrita && createPortal(   /* a mesma janela do "Novo e-mail"; no body para o topo não ficar cortado pelo quadro da página */
         <div className="escrever-fundo">
           <div className="escrever-janela vidro nf-envio-janela">
-            <Conversa para={escrita.extra.para} escolhida={escrita.email} lista={escrita.lista} busca={escrita.busca} aviso={escrita.aviso} procurando={procurando}
-              aoEscolher={(email) => setEscrita({ ...escrita, email })} aoProcurar={procurarDeNovo} />
+            {escrita.email && !trocando ? (
+              <p className="nf-envio-achou" role="status">
+                Respondendo ao pedido deste hóspede, achado pelo e-mail e pelo nome. Ao enviar, o pedido sai da Caixa de entrada.{" "}
+                <button type="button" className="nf-link" onClick={() => setTrocando(true)}>Não é este e-mail</button>
+              </p>
+            ) : (
+              <Conversa para={escrita.extra.para} escolhida={escrita.email} lista={escrita.lista} busca={escrita.busca} aviso={escrita.aviso} procurando={procurando}
+                aoEscolher={(email) => setEscrita({ ...escrita, email })} aoProcurar={procurarDeNovo} />
+            )}
             <Escrever key={`${escrita.chaves.join()}|${escrita.email?.id || "novo"}`} modo={escrita.email ? "resp" : "novo"} email={escrita.email || undefined}
-              extra={escrita.extra} aoFechar={() => setEscrita(null)} aoEnviado={aoEnviado}
+              extra={escrita.extra} aoFechar={() => { setEscrita(null); setTrocando(false); }} aoEnviado={aoEnviado}
               citacao={escrita.email ? <Tratativa key={escrita.email.id} email={escrita.email} /> : null} />
           </div>
         </div>, document.body,
