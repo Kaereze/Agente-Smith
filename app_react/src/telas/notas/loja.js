@@ -35,6 +35,7 @@ const inicial = () => ({
   secoes: [],          // as notas do pedido (NF 1 → NF 2 …); a aberta está em form/conferido/emissao (ver secoes.js)
   secao: 0,
   pedido: null,        // o pedido inteiro (o que o hóspede escreveu no formulário), para a dica no conferente
+  duvidosas: [],       // notas em que o governo não respondeu ("não sei se saiu"): não voltam para a fila de emitir até ele consultar e liberar
   prontas: {},         // chave -> { form, marca }: conferidas por ele (a linha fica verde)
   rascunhos: {},       // chave -> { form, leitura, conferido }: o que ele já tinha feito quando tocou em Voltar (reabrir continua dali)
   leituras: {},        // o que o print de cada pedido disse (por pedido): a lista compara com o formulário sem abrir o pedido
@@ -85,7 +86,7 @@ export function esquecerHistoria() { historia.length = 0; }
 export function limpar(tudo = false) {
   if (estado.print?.url) URL.revokeObjectURL(estado.print.url);
   if (tudo) esquecerHistoria();
-  const { hotel, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas, leituras, solicitacoes } = estado;
-  estado = tudo ? { ...inicial(), prontas, rascunhos, leituras, feitas, escondidas } : { ...inicial(), hotel, aba: estado.aba, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas, leituras, solicitacoes };
+  const { hotel, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas, leituras, solicitacoes, duvidosas } = estado;
+  estado = tudo ? { ...inicial(), prontas, rascunhos, leituras, feitas, escondidas, duvidosas } : { ...inicial(), hotel, aba: estado.aba, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas, leituras, solicitacoes, duvidosas };
   ouvintes.forEach((f) => f());
 }

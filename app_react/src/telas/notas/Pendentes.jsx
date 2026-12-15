@@ -11,6 +11,7 @@ import { carregarPendentes } from "./acoes.js";
 import Solicitacoes from "./Solicitacoes.jsx";
 import EmitirLote from "./EmitirLote.jsx";
 import Icone from "../../componentes/Icone.jsx";
+import Janela from "../../componentes/Janela.jsx";
 import { semAcento } from "../../dados/formulario.js";
 import { formatarDoc, isoDe, noites, so } from "./regras.js";
 import { compararComPrint } from "./comparar.js";
@@ -65,7 +66,7 @@ export function abrirPedido(p, { emitir = false } = {}) {
 
 export default function Pendentes({ base, aoDesligar }) {
   const lojaTudo = useLoja();
-  const { pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, ativo, rascunhos, escondidas, leituras } = lojaTudo;
+  const { pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, ativo, rascunhos, escondidas, leituras, duvidosas } = lojaTudo;
   const excluirEmail = useExcluirPedido();
   const { desfazer } = useAvisos();
   const excluir = (p) => {
@@ -81,6 +82,13 @@ export default function Pendentes({ base, aoDesligar }) {
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("todas");   // todas · falta · conferidas
   const [hotelFiltro, setHotelFiltro] = useState("");   // "" = todos os hotéis
+  const [liberando, setLiberando] = useState(null);   // pedido com nota em dúvida: "ela saiu?" (a resposta é dele)
+  const duvidasDe = (p) => Array.from({ length: andamento(p, lojaTudo).n }, (_, i) => chaveSecao(p.chave, i)).concat(p.chave).filter((k) => duvidosas.includes(k));
+  const resolverDuvida = (p, saiu) => {   // saiu: vira "emitida" (some da fila); não saiu: volta a poder ser emitida
+    const ks = duvidasDe(p);
+    mudar((e) => ({ duvidosas: e.duvidosas.filter((k) => !ks.includes(k)), feitas: saiu ? [...new Set([...e.feitas, ...ks])] : e.feitas }));
+    setLiberando(null);
+  };
   const [lote, setLote] = useState(null);           // chaves das conferidas na janela de emitir todas
   useEffect(() => { carregarPendentes(); }, []);
 
@@ -89,7 +97,7 @@ export default function Pendentes({ base, aoDesligar }) {
     return { ...r.pedido, nome: f.tomador_nome || "Nota sem nome", doc: f.tomador_doc || "", checkin: f.checkin || "", checkout: f.checkout || "" };
   }), [rascunhos]);
   const lista = useMemo(() => [...manuais, ...(pendentes || [])].filter((p) => !andamento(p, lojaTudo).completo && !escondidas.includes(p.chave)), [pendentes, manuais, feitas, escondidas, rascunhos]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const chavesProntas = (p) => { const a = andamento(p, lojaTudo); return Array.from({ length: a.n }, (_, i) => chaveSecao(p.chave, i)).filter((k) => prontas[k] && !feitas.includes(k)); };
+  const chavesProntas = (p) => { const a = andamento(p, lojaTudo); return Array.from({ length: a.n }, (_, i) => chaveSecao(p.chave, i)).filter((k) => prontas[k] && !feitas.includes(k) && !duvidosas.includes(k)); };
   const pedidoPronto = (p) => { const a = andamento(p, lojaTudo); return a.faltam === 0 && a.conferidas > 0; };
   const confere = (p) => compararComPrint(p, leituras[p.chave] || rascunhos[p.chave]?.leitura);   // só avisa
   const pedeAtencao = (p) => !pedidoPronto(p) && (confere(p).estado === "confira" || p.partes > 1 || !!p.separar_estacionamento || !!p.pede_divisao);
@@ -186,12 +194,16 @@ export default function Pendentes({ base, aoDesligar }) {
                         {novas.includes(p.chave) && <Etiqueta tipo="verde">Novo</Etiqueta>}
                         {base?.hoteis?.length > 1 && p.origem !== "manual" && <Etiqueta tipo={p.hotel_id ? "azul" : "cinza"}>{p.hotel_nome || "Cecomtur"}</Etiqueta>}
                         {p.em_tratamento && <Etiqueta tipo="azul">Em tratamento</Etiqueta>}
+                        {duvidasDe(p).length > 0 && <Etiqueta tipo="ambar">Em dúvida: consultar</Etiqueta>}
                         {p.pede_divisao && !pronta && <Etiqueta tipo="ambar">Pediu nota dividida</Etiqueta>}
                         {c.estado === "confira" && !pronta && <Etiqueta tipo="ambar">Confira</Etiqueta>}
                         {pronta ? (a.n > 1 ? `Conferida (${a.conferidas})` : "Conferida") : a.conferidas ? `${a.conferidas} de ${a.n}` : rascunhos[p.chave] ? "Em andamento" : "A conferir"}
                       </span>
                       <div className="nf-pend-acoes">
-                        {pronta
+                        {duvidasDe(p).length > 0
+                          ? <><Botao pequeno tipo="principal" onClick={() => mudar({ aba: "historico" })}>Consultar</Botao>
+                            <Botao pequeno tipo="fantasma" onClick={() => setLiberando(p)}>Já consultei</Botao></>
+                          : pronta
                           ? <><Botao pequeno tipo="verde" icone="enviar" onClick={() => (a.n > 1 ? setLote(chavesProntas(p)) : abrirPedido(p, { emitir: true }))}>Emitir</Botao>
                             <Botao pequeno tipo="fantasma" onClick={() => abrirPedido(p)}>Rever</Botao></>
                           : <Botao pequeno tipo="principal" onClick={() => abrirPedido(p)}>{rascunhos[p.chave] ? "Continuar" : "Conferir"}</Botao>}
@@ -204,6 +216,16 @@ export default function Pendentes({ base, aoDesligar }) {
             </section>
           ))}
         </div>
+      )}
+      {liberando && (
+        <Janela titulo="A nota saiu?" sub={liberando.nome || "Nota em dúvida"} largura={520} aoFechar={() => setLiberando(null)}
+          rodape={<>
+            <Botao tipo="fantasma" onClick={() => setLiberando(null)}>Ainda não sei</Botao>
+            <Botao onClick={() => resolverDuvida(liberando, false)}>Não saiu: voltar para emitir</Botao>
+            <Botao tipo="principal" onClick={() => resolverDuvida(liberando, true)}>Saiu: tirar da fila</Botao>
+          </>}>
+          <p className="resposta">O governo não respondeu quando esta nota foi enviada. Olhe no Histórico (situação “Sem resposta: consultar”) ou no portal antes de escolher. Emitir outra vez uma nota que já saiu cria uma nota em duplicidade.</p>
+        </Janela>
       )}
       <Solicitacoes abrir={abrirPedido} excluir={excluir} chavesProntas={chavesProntas} emitirVarias={setLote} />
     </section>

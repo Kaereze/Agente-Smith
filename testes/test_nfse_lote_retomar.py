@@ -42,3 +42,27 @@ def test_trava_contra_reemitir_uma_nota_que_ja_saiu_ou_ficou_em_duvida():
 
 def test_nada_a_retomar_quando_tudo_saiu():
     assert _node("console.log(JSON.stringify(l.retomaveis([n('a', 'emitida'), n('b', 'emitida')]).length))") == 0
+
+
+SECOES = (Path(__file__).resolve().parents[1] / "app_react" / "src" / "telas" / "notas" / "secoes.js").as_uri()
+
+
+def _andamento(duvidosas, feitas=(), prontas=()):
+    if not shutil.which("node"):
+        pytest.skip("Node não instalado")
+    programa = (f"import * as s from '{SECOES}'; const p = {{ chave: 'x', partes: 1, itens: null }};\n"
+                f"const loja = {{ rascunhos: {{ x: {{ secoes: [{{}}, {{}}] }} }}, feitas: {json.dumps(list(feitas))}, duvidosas: {json.dumps(list(duvidosas))}, "
+                f"prontas: {json.dumps({k: {} for k in prontas})} }};\nconsole.log(JSON.stringify(s.andamento(p, loja)))")
+    saida = subprocess.run(["node", "--input-type=module", "-e", programa], capture_output=True, text=True, encoding="utf-8", timeout=90)
+    assert saida.returncode == 0, saida.stderr
+    return json.loads(saida.stdout)
+
+
+def test_nota_em_duvida_sai_da_fila_de_emitir_e_nao_conta_como_conferida():
+    a = _andamento(duvidosas=["x#1"], feitas=["x#0"], prontas=["x#1"])
+    assert (a["emitidas"], a["conferidas"], a["duvidas"], a["faltam"], a["completo"]) == (1, 0, 1, 0, False)
+
+
+def test_sem_duvida_nada_muda():
+    a = _andamento(duvidosas=[], feitas=["x#0"], prontas=["x#1"])
+    assert (a["emitidas"], a["conferidas"], a["duvidas"], a["faltam"]) == (1, 1, 0, 0)

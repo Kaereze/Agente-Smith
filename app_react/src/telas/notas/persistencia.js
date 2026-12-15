@@ -4,9 +4,9 @@
 // Funções puras (recebem o armazenamento): testadas no Node sem navegador.
 export const CHAVE = "painel.notas.trabalho.v1";
 export const VALIDADE_MS = 3 * 24 * 3600 * 1000;
-export const CAMPOS = ["prontas", "rascunhos", "leituras", "feitas", "escondidas"];
+export const CAMPOS = ["prontas", "rascunhos", "leituras", "feitas", "escondidas", "duvidosas"];
 
-const vazio = () => ({ prontas: {}, rascunhos: {}, leituras: {}, feitas: [], escondidas: [] });
+const vazio = () => ({ prontas: {}, rascunhos: {}, leituras: {}, feitas: [], escondidas: [], duvidosas: [] });
 
 export function instantaneo(estado) {
   const saida = {};

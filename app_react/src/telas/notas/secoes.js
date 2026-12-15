@@ -189,12 +189,14 @@ export function dividirTotal(e) {
 export function andamento(p, loja) {
   const salvo = loja.rascunhos[p.chave]?.secoes;
   const n = salvo ? salvo.length : contarSecoes(p);
-  let conferidas = 0, emitidas = 0;
+  let conferidas = 0, emitidas = 0, duvidas = 0;
   for (let i = 0; i < n; i += 1) {
-    if (loja.feitas.includes(chaveSecao(p.chave, i))) emitidas += 1;
-    else if (loja.prontas[chaveSecao(p.chave, i)]) conferidas += 1;
+    const k = chaveSecao(p.chave, i);
+    if (loja.feitas.includes(k)) emitidas += 1;
+    else if ((loja.duvidosas || []).includes(k) || (n === 1 && (loja.duvidosas || []).includes(p.chave))) duvidas += 1;   // "não sei se saiu": fora da fila até consultar
+    else if (loja.prontas[k]) conferidas += 1;
   }
-  return { n, conferidas, emitidas, faltam: n - conferidas - emitidas, completo: emitidas === n };
+  return { n, conferidas, emitidas, duvidas, faltam: n - conferidas - emitidas - duvidas, completo: emitidas === n };
 }
 
 // O que fica guardado quando ele toca em Voltar (ou abre outro pedido): todas as notas do pedido, como estão. Se todas já saíram, não guarda.

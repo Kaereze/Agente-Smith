@@ -22,7 +22,7 @@ async function preparar(chaves, base, duvidosas = []) {
   const saida = [];
   for (const chave of chaves) {
     const { form, leitura, rotulo } = prontas[chave];
-    if (jaSaiu(chave, ler().feitas, duvidosas)) { saida.push({ chave, rotulo: rotulo || "", nome: form.tomador_nome.trim() || "Não identificado", doc: form.tomador_doc.trim(), ref: "", estado: "fora", motivo: "Esta nota já foi emitida (ou ficou em dúvida): não é enviada de novo.", atencao: [], valor: 0, hotel: "" }); continue; }
+    if (jaSaiu(chave, ler().feitas, [...ler().duvidosas, ...duvidosas])) { saida.push({ chave, rotulo: rotulo || "", nome: form.tomador_nome.trim() || "Não identificado", doc: form.tomador_doc.trim(), ref: "", estado: "fora", motivo: "Esta nota já foi emitida (ou ficou em dúvida): não é enviada de novo.", atencao: [], valor: 0, hotel: "" }); continue; }
     const nome = form.tomador_nome.trim() || "Não identificado";
     const ref = form.referencia.trim();
     const doPedido = chave.split("#")[0], pedidoDe = pendentes?.find((p) => p.chave === doPedido) || ler().solicitacoes?.lista?.map(pedidoDaSolicitacao).find((p) => p.chave === doPedido)
@@ -91,6 +91,7 @@ export default function EmitirLote({ base, chaves, aoFechar, aoDesligar }) {
         mudar((e) => ({ emitidas: n.ref ? [...e.emitidas, n.ref] : e.emitidas, feitas: [...e.feitas, n.chave] }));
       } else {
         const duvida = incerta(r);
+        if (duvida) mudar((e) => ({ duvidosas: [...new Set([...e.duvidosas, n.chave])] }));
         alteraNota(n.chave, { estado: duvida ? "duvida" : "falhou", motivo: r.erro || "A nota não foi emitida." });
         setParou({ nome: n.nome, duvida, motivo: r.erro || "A nota não foi emitida." });
         // as que sobraram NÃO são enviadas

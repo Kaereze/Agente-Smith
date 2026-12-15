@@ -223,7 +223,8 @@ export default function Emitir({ base, aoDesligar }) {
     const r = await emitir(pedido.corpo);                    // o que foi confirmado é exatamente o que vai
     const ref = pedido.corpo.referencia.trim();
     mudar((e) => ({ emissao: { chave: pedido.chave, enviando: false, r }, emitidas: r.emitida && ref ? [...e.emitidas, ref] : e.emitidas,
-      feitas: r.emitida && e.ativo ? [...e.feitas, e.secoes.length ? chaveSecao(e.ativo, e.secao) : e.ativo] : e.feitas }));
+      feitas: r.emitida && e.ativo ? [...e.feitas, e.secoes.length ? chaveSecao(e.ativo, e.secao) : e.ativo] : e.feitas,
+      duvidosas: incertaDe(r) && e.ativo ? [...new Set([...e.duvidosas, e.secoes.length ? chaveSecao(e.ativo, e.secao) : e.ativo])] : e.duvidosas }));
     if (r.emitida && r.chave) { const e = ler(); guardarNome(r.chave, titularDaNota(e.form, e.leitura, e.pedido), so(e.form.estada) || estadaDaReferencia(ref), envioDaNota(e.pedido, e.form)); }   // nome do PDF: NF n - TITULAR - ESTADA
     carregarHistorico();
   }
