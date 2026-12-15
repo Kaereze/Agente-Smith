@@ -11,6 +11,7 @@ import { semAcento } from "../../dados/formulario.js";
 import { api } from "../../api.js";
 import { baixarPdf, carregarHistorico, copiar, guardarNome } from "./acoes.js";
 import { useLoja } from "./loja.js";
+import { agruparPorEstada } from "./agrupar.js";
 import { brl, cnpjDaNota, dataBR, formatarDoc, hotelDe, so, valorDaNota } from "./regras.js";
 
 const SITUACAO = { emitida: ["verde", "Emitida"], cancelada: ["vermelho", "Cancelada"], consultar: ["ambar", "Sem resposta: consultar"] };
@@ -52,12 +53,31 @@ export default function Historico({ hoteis }) {
   const mes = new Date().toLocaleDateString("sv-SE").slice(0, 7);
   const doMes = notas.filter((n) => n.situacao === "emitida" && (n.emitida_em || "").startsWith(mes));
   const procurado = semAcento(busca), numeros = so(busca);
-  const achadas = !procurado ? notas : notas.filter((n) =>
-    semAcento(`${hoteis ? hotelDaNota(n, hoteis) : ""} ${n.tomador} ${n.valor} ${n.n_nfse || ""} ${n.n_dps} ${n.descricao || ""}`).includes(procurado)
-    || (numeros.length >= 3 && `${so(n.documento)} ${n.chave}`.includes(numeros)));
+  const bate = (n) => !procurado || semAcento(`${hoteis ? hotelDaNota(n, hoteis) : ""} ${n.tomador} ${n.valor} ${n.n_nfse || ""} ${n.n_dps} ${n.descricao || ""}`).includes(procurado)
+    || (numeros.length >= 3 && `${so(n.documento)} ${n.chave}`.includes(numeros));
+  const [agrupar, setAgrupar] = useState(true);
+  const [abertos, setAbertos] = useState([]);   // grupos abertos (chaves)
+  const entradas = agruparPorEstada(notas, agrupar ? envios : {}, bate);
+  // uma lista só: o cabeçalho do grupo e, se aberto, as notas dele logo abaixo
+  const linhas = entradas.flatMap((it, i) => (it.tipo === "nota" ? [{ ...it.nota, nota: it.nota, chave: it.nota.chave || it.nota.id_dps || `n${i}` }]
+    : [{ grupo: it, chave: it.chave },
+      ...(abertos.includes(it.chave) ? it.notas.map((n) => ({ ...n, nota: n, filho: true, chave: n.chave || n.id_dps })) : [])]));
+  const alternar = (k) => setAbertos((a) => (a.includes(k) ? a.filter((x) => x !== k) : [...a, k]));
+  const cabecalho = (g) => {
+    const aberto = abertos.includes(g.chave);
+    return {
+      quando: <span className="nf-nunca-quebra">{quando(g.notas[0].emitida_em)}</span>,
+      numero: <b className="nf-nunca-quebra">Estada {g.estada}</b>,
+      hotel: hoteis ? <span className="nf-nunca-quebra">{hotelDaNota(g.notas[0], hoteis)}</span> : null,
+      tomador: <>{g.notas.length} notas{g.canceladas ? ` (${g.canceladas} cancelada${g.canceladas > 1 ? "s" : ""}: o grupo não fecha mais o total)` : ""}</>,
+      valor: <b className="nf-nunca-quebra">{brl(g.total / 100)}</b>,
+      situacao: null,
+      acoes: <span className="nf-botoes fim"><Botao pequeno tipo="fantasma" aria-expanded={aberto} onClick={() => alternar(g.chave)}>{aberto ? "Fechar" : "Ver as notas"}</Botao></span>,
+    };
+  };
 
-  const colunas = [
-    { chave: "quando", titulo: "Emitida em", render: (n) => <span className="nf-nunca-quebra">{quando(n.emitida_em)}</span> },
+  const colunasBase = [
+    { chave: "quando", titulo: "Emitida em", render: (n) => <span className="nf-nunca-quebra">{n.filho ? "↳ " : ""}{quando(n.emitida_em)}</span> },
     { chave: "numero", titulo: "Número", render: (n) => <span className="nf-nunca-quebra">{n.n_nfse ? `NFS-e ${n.n_nfse}` : `DPS ${n.n_dps}`}</span> },
     ...(hoteis ? [{ chave: "hotel", titulo: "Hotel", render: (n) => <span className="nf-nunca-quebra">{hotelDaNota(n.nota, hoteis)}</span> }] : []),
     { chave: "tomador", titulo: "Hóspede", render: (n) => <>{n.tomador || "Não identificado"}{n.documento && <small className="nf-sub">{formatarDoc(n.documento)}</small>}</> },
@@ -73,6 +93,8 @@ export default function Historico({ hoteis }) {
       </span>
     ) },
   ];
+
+  const colunas = colunasBase.map((c) => ({ ...c, render: (l) => (l.grupo ? cabecalho(l.grupo)[c.chave] : c.render(l)) }));
 
   if (historico === null) {
     return (
@@ -94,6 +116,7 @@ export default function Historico({ hoteis }) {
           <span className="so-leitor">Procurar nota</span>
           <input type="search" value={busca} placeholder={hoteis ? "Nome, hotel, CPF, valor ou número" : "Nome, CPF, valor ou número"} onChange={(e) => setBusca(e.target.value)} />
         </label>
+        <label className="nf-agrupar"><input type="checkbox" checked={agrupar} onChange={(e) => setAgrupar(e.target.checked)} /> Agrupar por estada</label>
       </div>
       {erroHistorico && <p className="nf-situacao ruim" role="alert">{erroHistorico}</p>}
       {notas.length === 0 ? (
@@ -101,7 +124,7 @@ export default function Historico({ hoteis }) {
           <Bolinha icone="nota" tamanho={56} />
           <p className="resposta">As notas aparecem aqui assim que você emitir a primeira por este Painel.</p>
         </div>
-      ) : <Tabela rotulo="Notas emitidas" colunas={colunas} linhas={achadas.map((n, i) => ({ ...n, nota: n, chave: n.chave || n.id_dps || i }))} vazio="Nenhuma nota com essa busca." />}
+      ) : <Tabela rotulo="Notas emitidas" colunas={colunas} linhas={linhas} vazio="Nenhuma nota com essa busca." />}
       <ComoLer>Notas reais emitidas por este projeto neste PC. O que foi feito direto no portal do governo (emitir ou cancelar) não aparece aqui.</ComoLer>
 
       {baixando && (
