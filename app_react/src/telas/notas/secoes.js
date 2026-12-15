@@ -39,7 +39,7 @@ export function pedidoDaSolicitacao(s) {
   const um = s.pessoas[0] || {};
   const dia = String(s.recebido || "").slice(0, 10);
   return { chave: s.chave, origem: "email", hotel_id: s.hotel_id, hotel_nome: s.hotel_nome, email: s.email || "", nome: s.pessoas.length > 1 ? um.nome : (um.nome || s.titular), doc: um.doc || "", cep: "", checkin: s.checkin, checkout: s.checkout,
-    partes: s.pessoas.length > 1 ? s.pessoas.length : 1, itens: null, pessoas: s.pessoas.length > 1 ? s.pessoas : null, estada: s.estada || "", titular: s.titular || "",
+    partes: s.pessoas.length > 1 ? s.pessoas.length : 1, itens: null, pessoas: s.pessoas.length > 1 ? s.pessoas : null, estada: s.estada || "", titular: s.titular || "", doc_titular: s.doc_titular || "",
     valor_informado: s.valor_total ? `R$ ${s.valor_total}` : "", valor_num: 0, data: dia, carimbo: s.recebido || "", na_caixa: s.na_caixa };
 }
 

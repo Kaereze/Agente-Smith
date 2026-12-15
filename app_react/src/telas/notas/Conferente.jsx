@@ -15,7 +15,7 @@ import { copiar } from "./acoes.js";
 import { buscarEmpresa, useCadastroDaEmpresa } from "./cnpj.js";
 import { guardar, mudar, useLoja } from "./loja.js";
 import { ITENS, ENDERECO, so, brl, numero, aposMudarCampo, garantirCifrao, doRascunho, textoDoRascunho, referenciaDe,
-  ehCnpj, marcaDaNota, detalheDasDiarias } from "./regras.js";
+  ehCnpj, marcaDaNota, detalheDasDiarias, formatarDoc } from "./regras.js";
 
 const ICONE_DO_TOM = { erro: "fechar", grave: "alerta", aviso: "alerta", ok: "check" };
 const NOME_DO_TOM = { erro: "Ajustar", grave: "Atenção", aviso: "Conferir", ok: "Certo" };
@@ -201,6 +201,16 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
 
       <div className="nf-dados">
         <Print aoDesligar={aoDesligar} />
+        {pedido && pedido.origem !== "manual" && (pedido.titular || pedido.doc_titular) && (
+          <div className="bloco vidro nf-olhar nf-formulario">
+            <h3 className="nf-titulo">Hóspede da reserva</h3>
+            <ul className="nf-form-dados">
+              {pedido.titular && <li><b>Nome:</b> {pedido.titular}</li>}
+              {pedido.doc_titular && <li><b>CPF:</b> {formatarDoc(pedido.doc_titular)}</li>}
+            </ul>
+            <small className="nf-sub">Só para achar a reserva. Não entra na nota.</small>
+          </div>
+        )}
         {aviso}
         {pedido && pedido.origem !== "manual" && <DoFormulario pedido={pedido} c={c} f={f} />}
         {lista.length > 0 && <div className="bloco vidro nf-olhar"><h3 className="nf-titulo">Pontos para olhar</h3><Lista itens={lista} /></div>}

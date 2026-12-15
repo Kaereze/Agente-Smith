@@ -21,6 +21,7 @@ HOTEL_PADRAO = "cecomtur"
 _COLUNAS = {
     "nome": ("nome tomador", "nome do titular da reserva"),
     "titular": ("nome do titular da reserva",),
+    "doc_titular": ("cpf do titular da reserva",),
     "doc": ("documento tomador", "cpf do titular da reserva"),
     "cep": ("cep",),
     "telefone": ("telefone para contato",),
@@ -145,7 +146,7 @@ def montar(fila, cfg, hoje=None):
         doc = _so_digitos(c["doc"])
         saida.append({
             "chave": pedido["chave"], "carimbo": pedido.get("carimbo", ""), "data": pedido.get("data", ""),
-            "nome": c["nome"], "titular": c["titular"], "doc": doc,
+            "nome": c["nome"], "titular": c["titular"], "doc_titular": _so_digitos(c["doc_titular"]), "doc": doc,
             "cep": _so_digitos(c["cep"]), "telefone": _so_digitos(c["telefone"]), "email": pedido.get("email", ""),
             "checkin": c["checkin"], "checkout": c["checkout"], "informacoes": c["informacoes"],
             "descricao": c["descricao"], "acompanhantes": c["acompanhantes"], "valor_informado": c["valor_informado"],
