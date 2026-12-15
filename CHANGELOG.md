@@ -15,6 +15,9 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
   **sobrevivem a F5, a reinício do Painel e a queda de energia** (guardados na própria janela, por 3 dias; o print em imagem e a senha NÃO são guardados).
   "Sair do certificado" apaga a senha mas mantém o trabalho conferido. Arquivo `telas/notas/persistencia.js`; testes em `test_nfse_persistencia.py`.
 - **Adicionado (15/12):** nome e CPF do titular da reserva em um quadro logo abaixo do print, na conferência.
+- **Adicionado (15/12):** aviso âmbar no topo de Notas fiscais quando o certificado de um hotel vence em 30 dias ou menos (ou já venceu).
+- **Adicionado (15/12):** etiqueta "Pediu nota dividida" na lista de pendentes, quando o hóspede escreveu isso (só dica; quem divide é o operador).
+- **Mudou (15/12):** Ctrl+C no campo CPF/CNPJ copia só os números (CNPJ alfanumérico mantém as letras).
 
 - **Adicionado:** os e-mails de formulário do **Rondonópolis** (8) e do **Bahia** (6) agora viram pendentes na aba Notas fiscais, como os do
   Cecomtur. O e-mail deles traz "Operador: <e-mail do hotel>" e não o do hóspede, então a ligação com o pedido da planilha é só pela hora:

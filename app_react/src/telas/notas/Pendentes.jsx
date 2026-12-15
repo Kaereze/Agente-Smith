@@ -90,7 +90,7 @@ export default function Pendentes({ base, aoDesligar }) {
   const chavesProntas = (p) => { const a = andamento(p, lojaTudo); return Array.from({ length: a.n }, (_, i) => chaveSecao(p.chave, i)).filter((k) => prontas[k] && !feitas.includes(k)); };
   const pedidoPronto = (p) => { const a = andamento(p, lojaTudo); return a.faltam === 0 && a.conferidas > 0; };
   const confere = (p) => compararComPrint(p, leituras[p.chave] || rascunhos[p.chave]?.leitura);   // só avisa
-  const pedeAtencao = (p) => !pedidoPronto(p) && (confere(p).estado === "confira" || p.partes > 1 || !!p.separar_estacionamento);
+  const pedeAtencao = (p) => !pedidoPronto(p) && (confere(p).estado === "confira" || p.partes > 1 || !!p.separar_estacionamento || !!p.pede_divisao);
   const porEmail = (lojaTudo.solicitacoes?.lista || []).map(pedidoDaSolicitacao).filter((p) => !escondidas.includes(p.chave));
   const paraEmitir = [...lista, ...porEmail].flatMap(chavesProntas);   // formulário e solicitações por e-mail
   const prontasN = paraEmitir.length;   // notas conferidas, prontas para emitir
@@ -174,6 +174,7 @@ export default function Pendentes({ base, aoDesligar }) {
                         {novas.includes(p.chave) && <Etiqueta tipo="verde">Novo</Etiqueta>}
                         {base?.hoteis?.length > 1 && p.origem !== "manual" && <Etiqueta tipo={p.hotel_id ? "azul" : "cinza"}>{p.hotel_nome || "Cecomtur"}</Etiqueta>}
                         {p.em_tratamento && <Etiqueta tipo="azul">Em tratamento</Etiqueta>}
+                        {p.pede_divisao && !pronta && <Etiqueta tipo="ambar">Pediu nota dividida</Etiqueta>}
                         {c.estado === "confira" && !pronta && <Etiqueta tipo="ambar">Confira</Etiqueta>}
                         {pronta ? (a.n > 1 ? `Conferida (${a.conferidas})` : "Conferida") : a.conferidas ? `${a.conferidas} de ${a.n}` : rascunhos[p.chave] ? "Em andamento" : "A conferir"}
                       </span>

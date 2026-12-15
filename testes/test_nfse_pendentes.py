@@ -141,3 +141,9 @@ def test_email_do_operador_com_dois_pedidos_na_janela_ou_nenhum_nao_e_ligado():
 def test_o_cecomtur_continua_so_pelo_endereco_do_hospede():
     r = nfse_pendentes.montar_da_caixa([_email(previa=PREVIA_OPERADOR)], [_pedido()], CFG)
     assert r["pendentes"] == [] and r["sem_pedido"] == 1
+
+
+def test_pede_divisao_so_quando_o_hospede_escreveu():
+    f = nfse_pendentes.pede_divisao
+    assert f("Quero dividir a nota em duas") and f("", "nota separada para o acompanhante") and f("", "", "usar outro CPF para o consumo")
+    assert not f("Nota das diárias, obrigado") and not f("", "") and not f(None)

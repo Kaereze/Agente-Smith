@@ -215,3 +215,8 @@ def test_rascunho_a_mao_no_estilo_do_rondonopolis_segue_o_valor_das_diarias():
     assert r[0] == "70,00" and r[1] is True and r[2] == 70
     assert r[3][-1] == "DESPESAS DE HOSPEDAGEM: R$ 80,00" and "VALOR DA DIARIA" not in " ".join(r[3])
     assert not any(l.startswith("DESPESAS DE HOSPEDAGEM") for l in r[4])
+
+
+def test_copiar_cpf_ou_cnpj_leva_so_os_digitos():
+    r = _node("console.log(JSON.stringify(['111.444.777-35', '11.222.333/0001-81', ' 12.ABC.345/01DE-35 ', '', null].map(r.documentoLimpo)))")
+    assert r == ["11144477735", "11222333000181", "12ABC34501DE35", "", ""]

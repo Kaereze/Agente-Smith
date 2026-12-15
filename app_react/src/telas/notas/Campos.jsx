@@ -1,6 +1,6 @@
 // Os campos da emissão. Data e dinheiro são campos de texto com máscara (o calendário do navegador não tem a cara do Painel).
 import Icone from "../../componentes/Icone.jsx";
-import { isoDe, mascaraData, numero, virgula, dataIncompleta, formatarDoc, seloDoDoc } from "./regras.js";
+import { isoDe, mascaraData, numero, virgula, dataIncompleta, formatarDoc, documentoLimpo, seloDoDoc } from "./regras.js";
 
 export function Campo({ id, rotulo, col = 12, dica, children }) {
   return (
@@ -34,7 +34,12 @@ export function Documento({ id, valor, aoMudar }) {
   return (
     <>
       <input id={id} className="campo" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={valor} aria-invalid={(mostrar && !selo.ok) || undefined}
-        onChange={(e) => aoMudar(e.target.value)} onBlur={() => aoMudar(formatarDoc(valor))} />
+        onChange={(e) => aoMudar(e.target.value)} onBlur={() => aoMudar(formatarDoc(valor))}
+        onCopy={(e) => {   // Ctrl+C leva só os números
+          const t = e.target, trecho = t.value.slice(t.selectionStart ?? 0, t.selectionEnd ?? 0) || t.value;
+          const limpo = documentoLimpo(trecho);
+          if (limpo && e.clipboardData) { e.clipboardData.setData("text/plain", limpo); e.preventDefault(); }
+        }} />
       {mostrar && <span className={`nf-selo ${selo.ok ? "ok" : "ruim"}`}><Icone nome={selo.ok ? "check" : "alerta"} tamanho={13} />{selo.texto}</span>}
     </>
   );

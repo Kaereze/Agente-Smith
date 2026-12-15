@@ -18,6 +18,8 @@ export function numero(t) {
   return Number.isFinite(v) ? v : NaN;
 }
 
+// Copiar um CPF/CNPJ da tela leva SÓ os dígitos (CNPJ alfanumérico: mantém as letras, em maiúsculas), sem ponto, traço, barra nem espaço.
+export const documentoLimpo = (t) => String(t ?? "").replace(/[.\/\-\s]/g, "").toUpperCase();
 export function formatarDoc(v) {
   const d = so(v);
   if (d.length === 11) return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");

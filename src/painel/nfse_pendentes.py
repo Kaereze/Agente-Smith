@@ -56,6 +56,15 @@ _FALA_DE_ESTACIONAMENTO = re.compile(r"estacion|garagem|vaga")
 _PEDE_SEPARADO = re.compile(r"separad|separar|separa |a parte|outra nota|duas notas|2 notas|nota propria|notas diferentes|notas distintas")
 
 
+_PEDE_DIVIDIR = re.compile(r"dividir|dividid|divisao|divide |em duas notas|em 2 notas|2 notas|duas notas|notas separadas|nota separada|separar a nota|outro cpf|outro cnpj|segundo cpf")
+
+
+def pede_divisao(*textos):
+    """O hóspede escreveu (descrição, informações ou acompanhantes) que quer a nota dividida/separada. Só uma dica para o operador:
+    a decisão de dividir e como dividir é dele."""
+    return bool(_PEDE_DIVIDIR.search(_sem_acento(" ".join(str(t or "") for t in textos))))
+
+
 def pede_estacionamento_separado(descricao, itens):
     """O hóspede escreveu, na descrição, que o estacionamento vai em nota separada da diária ("duas notas", "separadas"...).
     Só vale quando ele marcou estacionamento. A tela já abre o pedido em 2 notas; o João pode juntar de novo."""
@@ -152,6 +161,7 @@ def montar(fila, cfg, hoje=None):
             "descricao": c["descricao"], "acompanhantes": c["acompanhantes"], "valor_informado": c["valor_informado"],
             "valor_num": valor_escrito(c["valor_informado"]), "itens": itens_pedidos(c["informacoes"]),
             "separar_estacionamento": pede_estacionamento_separado(c["descricao"], itens_pedidos(c["informacoes"])),
+            "pede_divisao": pede_divisao(c["descricao"], c["informacoes"], c["acompanhantes"]),
             "partes": int(pedido.get("partes") or 1),
             "em_tratamento": bool(pedido.get("dono")),
         })
