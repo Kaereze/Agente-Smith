@@ -9,7 +9,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
-## [Não publicado] — 2026-12-15 (Pendentes: nº da estada na lista, menu ⋮, ordem visível)
+## [2026.12.15.2] — 2026-12-15 (Pendentes: nº da estada na lista, menu ⋮, ordem visível)
 
 - A lista de Pendentes ganha a coluna "Nº da estada" (vazio aparece em vermelho como "falta": sem ele a nota não emite) e a coluna "Período". O formulário não traz o número: ele vem do print ou do e-mail.
 - A lixeira saiu de perto do Conferir: "Descartar" fica no menu ⋮ da linha (continua com Desfazer de 10 s e a tecla Delete).
