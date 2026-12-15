@@ -54,6 +54,9 @@ function Ligada({ base, podeLigar, sair, aoDesligar }) {
         {!(base.hoteis?.length > 1) && (base.hoteis || []).filter((h) => Number.isInteger(h.certificado_dias) && h.certificado_dias <= 30).map((h) => (
           <Etiqueta key={h.id} tipo="ambar" icone="alerta">{h.certificado_dias < 0 ? `Certificado de ${h.nome} VENCIDO` : `Certificado de ${h.nome} vence em ${h.certificado_dias} ${h.certificado_dias === 1 ? "dia" : "dias"}`}</Etiqueta>
         ))}
+        {aba === "emitir" && base.hoteis?.length > 1 && Number.isInteger(doHotel.certificado_dias) && doHotel.certificado_dias < 0 && (
+          <Etiqueta tipo="vermelho" icone="alerta">Certificado de {doHotel.nome} VENCIDO: a nota será recusada</Etiqueta>
+        )}
         {aba === "emitir" && !ativo && base.hoteis?.length > 1 && (
           <SeletorHotel hoteis={base.hoteis} valor={loja.hotel} aoEscolher={trocarHotel} />
         )}
