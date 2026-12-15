@@ -11,6 +11,7 @@ import Emitir from "./notas/Emitir.jsx";
 import Historico from "./notas/Historico.jsx";
 import Enviar from "./notas/Enviar.jsx";
 import Pendentes from "./notas/Pendentes.jsx";
+import SeletorHotel from "./notas/SeletorHotel.jsx";
 import { usarCodigo } from "./notas/conversa.js";
 import { carregarHistorico, carregarPendentes, definirHoteis } from "./notas/acoes.js";
 import { baseDoHotel, desfazerUltima, guardar, hotelDaTela, limpar, mudar, useLoja } from "./notas/loja.js";
@@ -54,7 +55,7 @@ function Ligada({ base, podeLigar, sair, aoDesligar }) {
           <Etiqueta key={h.id} tipo="ambar" icone="alerta">{h.certificado_dias < 0 ? `Certificado de ${h.nome} VENCIDO` : `Certificado de ${h.nome} vence em ${h.certificado_dias} ${h.certificado_dias === 1 ? "dia" : "dias"}`}</Etiqueta>
         ))}
         {aba === "emitir" && !ativo && base.hoteis?.length > 1 && (
-          <AbasPilula rotulo="Hotel da nota" valor={loja.hotel} aoEscolher={trocarHotel} opcoes={base.hoteis.map((h) => [h.id, h.nome])} />
+          <SeletorHotel hoteis={base.hoteis} valor={loja.hotel} aoEscolher={trocarHotel} />
         )}
         <AbasPilula rotulo="Emitir ou ver o histórico" valor={aba} aoEscolher={(v) => mudar({ aba: v })}
           opcoes={[["pendentes", pendentes ? `Pendentes (${esperando.length})` : "Pendentes"], ["emitir", "Emitir"], ["historico", historico ? `Histórico (${historico.length})` : "Histórico"], ["enviar", "Enviar"]]} />

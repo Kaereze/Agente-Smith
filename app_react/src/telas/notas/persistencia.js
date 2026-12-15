@@ -16,9 +16,12 @@ export function instantaneo(estado) {
 
 export function gravar(armazem, estado, agora = Date.now()) {
   try {
-    const texto = JSON.stringify({ v: 1, t: agora, dados: instantaneo(estado) });
-    if (armazem.getItem(CHAVE) === texto) return false;
-    armazem.setItem(CHAVE, texto);   // escrita única: o navegador troca o valor inteiro (não deixa meio gravado)
+    const dados = instantaneo(estado);
+    const antigo = armazem.getItem(CHAVE);
+    if (antigo) {   // o relógio não conta: igual é igual nos dados (senão a hora que muda a cada milissegundo regravaria sempre)
+      try { if (JSON.stringify(JSON.parse(antigo).dados) === JSON.stringify(dados)) return false; } catch { /* estragado: regrava */ }
+    }
+    armazem.setItem(CHAVE, JSON.stringify({ v: 1, t: agora, dados }));   // escrita única: o navegador troca o valor inteiro (não deixa meio gravado)
     return true;
   } catch { return false; }   // sem armazenamento ou cheio: só não lembra
 }

@@ -11,6 +11,8 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicado] — 2026-12-15 (Rondonópolis e Bahia: pedidos do formulário no Painel e descrição igual à nota real)
 
+- **Adicionado (15/12, hotéis):** com **mais de 6 hotéis** a escolha do "Hotel da nota" vira uma lista com **busca** (nome, cidade ou CNPJ, sem acento); até 6 continua em botões. Em Pendentes entra o filtro **"Todos os hotéis"**. A lista de hotéis continua vindo de um lugar só (um arquivo `nota_<id>.json` por hotel no projeto de NFS-e). Arquivos `telas/notas/hoteis.js` e `SeletorHotel.jsx`.
+- **Corrigido (15/12):** a gravação das notas conferidas regravava a cada milissegundo porque a hora entrava na comparação; agora compara só os dados.
 - **Adicionado (15/12, fase 1 do plano do prompt):** as notas já **conferidas**, os rascunhos, as leituras do print, os pedidos já emitidos e os escondidos
   **sobrevivem a F5, a reinício do Painel e a queda de energia** (guardados na própria janela, por 3 dias; o print em imagem e a senha NÃO são guardados).
   "Sair do certificado" apaga a senha mas mantém o trabalho conferido. Arquivo `telas/notas/persistencia.js`; testes em `test_nfse_persistencia.py`.

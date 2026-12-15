@@ -16,6 +16,7 @@ import { formatarDoc, isoDe, noites, so } from "./regras.js";
 import { compararComPrint } from "./comparar.js";
 import { novoPedidoManual, andamento, chaveSecao, criarSecoes, pedidoDaSolicitacao, rascunhosCom, trabalhoDe } from "./secoes.js";
 import { guardar, ler, mudar, useLoja } from "./loja.js";
+import { hotelDoPedido } from "./hoteis.js";
 
 const hora = (p) => (p.carimbo || "").slice(11, 16);
 const curta = (txt) => String(txt || "").slice(0, 5);   // "10/12/2026" -> "10/12"
@@ -79,6 +80,7 @@ export default function Pendentes({ base, aoDesligar }) {
   };
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("todas");   // todas · falta · conferidas
+  const [hotelFiltro, setHotelFiltro] = useState("");   // "" = todos os hotéis
   const [lote, setLote] = useState(null);           // chaves das conferidas na janela de emitir todas
   useEffect(() => { carregarPendentes(); }, []);
 
@@ -98,12 +100,13 @@ export default function Pendentes({ base, aoDesligar }) {
   const grupos = useMemo(() => {
     const procurado = semAcento(busca), numeros = so(busca);
     const vistas = lista.filter((p) => (filtro === "falta" ? !pedidoPronto(p) : filtro === "conferidas" ? pedidoPronto(p) : filtro === "atencao" ? pedeAtencao(p) : true))
+      .filter((p) => !hotelFiltro || p.origem === "manual" || hotelDoPedido(p) === hotelFiltro)
       .filter((p) => !procurado || semAcento(p.nome).includes(procurado) || (numeros.length >= 3 && so(p.doc).includes(numeros)));
     const porDia = new Map();
     vistas.forEach((p) => { const d = p.data || ""; porDia.set(d, [...(porDia.get(d) || []), p]); });
     porDia.forEach((v, d) => porDia.set(d, [...v].sort((a, b) => Number(pedeAtencao(b)) - Number(pedeAtencao(a)))));   // quem pede atenção vem primeiro no dia
     return [...porDia.entries()];
-  }, [lista, busca, filtro, prontas, rascunhos, feitas, leituras]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [lista, busca, filtro, hotelFiltro, prontas, rascunhos, feitas, leituras]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (pendentes === null) {
     return (
@@ -136,6 +139,15 @@ export default function Pendentes({ base, aoDesligar }) {
           <span className="so-leitor">Procurar pedido</span>
           <input type="search" value={busca} placeholder="Nome ou CPF" onChange={(e) => setBusca(e.target.value)} />
         </label>
+        {base?.hoteis?.length > 1 && (
+          <label className="nf-filtro-hotel-rotulo">
+            <span className="so-leitor">Filtrar por hotel</span>
+            <select className="nf-filtro-hotel" value={hotelFiltro} onChange={(e) => setHotelFiltro(e.target.value)}>
+              <option value="">Todos os hotéis</option>
+              {base.hoteis.map((h) => <option key={h.id} value={h.id}>{h.nome}</option>)}
+            </select>
+          </label>
+        )}
         <div className="abas-pilula" role="group" aria-label="Mostrar">
           {[["todas", `Todas (${lista.length})`], ["atencao", `Pedem atenção (${lista.filter(pedeAtencao).length})`], ["falta", `Falta conferir (${faltam})`], ["conferidas", `Conferidas (${pedidosProntos})`]].map(([v, t]) => (
             <button key={v} type="button" aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{t}</button>
