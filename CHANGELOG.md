@@ -9,6 +9,13 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicado] — 2026-12-15 (Notas fiscais > Pendentes: hotéis na lateral e pedidos do QR code primeiro)
+
+- Os hotéis ficam numa lateral à esquerda: busca por nome, cidade ou CNPJ, estrela para fixar (o Cecomtur já vem fixado), quem tem pedido vem primeiro e quem pede atenção antes de todos; os hotéis sem pedido ficam atrás de "Mostrar os outros N hotéis". Com um hotel só, a tela continua como antes.
+- Ao escolher um hotel, o cabeçalho (CNPJ, cidade, série), "Nova nota fiscal em …" e "Emitir conferidas de …" passam a ser desse hotel; só as conferidas dele entram no lote.
+- Os pedidos do QR code (formulário) aparecem primeiro, com título próprio; as solicitações por e-mail ficam abaixo, avisando que o texto é livre e pode faltar dado.
+- Mais de 30 pedidos: mostra os 30 mais novos e o resto atrás de "Mostrar mais".
+
 ## [2026.12.15] — 2026-12-15 (Notas fiscais: Rondonópolis e Bahia no Painel, trabalho conferido guardado, nota dividida com outros tomadores, envio por tomador, histórico por estada e trava da nota em dúvida)
 
 - **Adicionado (15/12, trava da dúvida no servidor):** o projeto de NFS-e passou a **recusar emitir de novo** uma nota real enquanto houver dúvida aberta para a mesma nota (mesmo hotel, mesmo CPF/CNPJ do tomador e mesmo valor): a linha "sem resposta" de `notas_emitidas.csv` é a dúvida; nada vai ao governo. "Já consultei" em Pendentes avisa o servidor (nova rota `/api/duvida/resolver`, que o Painel libera na ponte) e só então tira a marca daqui; o que foi resolvido fica em `saida_nfse_real/duvidas_resolvidas.txt` (só acrescenta). Vale só depois de o Painel e o projeto de NFS-e estarem atualizados nos dois lados; com o Painel antigo, "Já consultei" continua valendo só aqui.

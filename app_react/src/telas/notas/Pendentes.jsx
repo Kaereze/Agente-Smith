@@ -18,7 +18,11 @@ import { pedir } from "./conversa.js";
 import { compararComPrint } from "./comparar.js";
 import { novoPedidoManual, andamento, chaveSecao, criarSecoes, pedidoDaSolicitacao, rascunhosCom, trabalhoDe } from "./secoes.js";
 import { guardar, ler, mudar, useLoja } from "./loja.js";
-import { hotelDoPedido } from "./hoteis.js";
+import { hotelDoPedido, nomeDoHotel } from "./hoteis.js";
+import HoteisLateral from "./HoteisLateral.jsx";
+import { LIMITE_PEDIDOS, cortar, gravarFixados, lerFixados } from "./lateral.js";
+
+const armazemLocal = (() => { try { return window.localStorage; } catch { return null; } })();
 
 const hora = (p) => (p.carimbo || "").slice(11, 16);
 const curta = (txt) => String(txt || "").slice(0, 5);   // "10/12/2026" -> "10/12"
@@ -82,7 +86,12 @@ export default function Pendentes({ base, aoDesligar }) {
   };
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("todas");   // todas · falta · conferidas
-  const [hotelFiltro, setHotelFiltro] = useState("");   // "" = todos os hotéis
+  const hotelFiltro = lojaTudo.hotelLista || "";   // "" = todos os hotéis (escolhido na lateral; o cabeçalho da tela segue ele)
+  const setHotelFiltro = (id) => mudar({ hotelLista: id });
+  const [fixados, setFixados] = useState(() => lerFixados(armazemLocal));
+  const [verTudo, setVerTudo] = useState(false);   // "Mostrar mais": passa do limite de pedidos de uma vez
+  const fixar = (id) => setFixados((f) => { const novo = f.includes(id) ? f.filter((x) => x !== id) : [...f, id]; gravarFixados(armazemLocal, novo); return novo; });
+  useEffect(() => { setVerTudo(false); }, [hotelFiltro, busca, filtro]);
   const [liberando, setLiberando] = useState(null);   // pedido com nota em dúvida: "ela saiu?" (a resposta é dele)
   const duvidasDe = (p) => Array.from({ length: andamento(p, lojaTudo).n }, (_, i) => chaveSecao(p.chave, i)).concat(p.chave).filter((k) => duvidosas.includes(k));
   const resolverDuvida = async (p, saiu) => {   // saiu: vira "emitida" (some da fila); não saiu: volta a poder ser emitida
@@ -115,20 +124,36 @@ export default function Pendentes({ base, aoDesligar }) {
   const pedidoPronto = (p) => { const a = andamento(p, lojaTudo); return a.faltam === 0 && a.conferidas > 0; };
   const confere = (p) => compararComPrint(p, leituras[p.chave] || rascunhos[p.chave]?.leitura);   // só avisa
   const pedeAtencao = (p) => !pedidoPronto(p) && (confere(p).estado === "confira" || p.partes > 1 || !!p.separar_estacionamento || !!p.pede_divisao);
-  const porEmail = (lojaTudo.solicitacoes?.lista || []).map(pedidoDaSolicitacao).filter((p) => !escondidas.includes(p.chave));
-  const paraEmitir = [...lista, ...porEmail].flatMap(chavesProntas);   // formulário e solicitações por e-mail
+  const porEmail = (lojaTudo.solicitacoes?.lista || []).filter((s) => s.tem).map(pedidoDaSolicitacao).filter((p) => !escondidas.includes(p.chave) && !andamento(p, lojaTudo).completo);
+  const doHotelEscolhido = (p) => !hotelFiltro || hotelDoPedido(p) === hotelFiltro;
+  const paraEmitir = [...lista, ...porEmail].filter(doHotelEscolhido).flatMap(chavesProntas);   // formulário e solicitações por e-mail do hotel escolhido
   const prontasN = paraEmitir.length;   // notas conferidas, prontas para emitir
-  const pedidosProntos = lista.filter(pedidoPronto).length
-  const grupos = useMemo(() => {
+  const listaDoHotel = lista.filter(doHotelEscolhido);
+  const pedidosProntos = listaDoHotel.filter(pedidoPronto).length;
+  const nHoteis = base?.hoteis?.length || 0;
+  const comLateral = nHoteis > 1;
+  // Quantos pedidos cada hotel tem (formulário + e-mail), quantos já estão conferidos e quantos pedem atenção: alimenta a lateral.
+  const contagem = {};
+  [...lista, ...porEmail].forEach((p) => {
+    const c = (contagem[hotelDoPedido(p)] ||= { n: 0, prontas: 0, aten: 0 });
+    c.n += 1;
+    if (pedidoPronto(p)) c.prontas += 1;
+    if (pedeAtencao(p)) c.aten += 1;
+  });
+  const { grupos, total, resta } = (() => {
     const procurado = semAcento(busca), numeros = so(busca);
-    const vistas = lista.filter((p) => (filtro === "falta" ? !pedidoPronto(p) : filtro === "conferidas" ? pedidoPronto(p) : filtro === "atencao" ? pedeAtencao(p) : true))
-      .filter((p) => !hotelFiltro || p.origem === "manual" || hotelDoPedido(p) === hotelFiltro)
+    const vistas = listaDoHotel.filter((p) => (filtro === "falta" ? !pedidoPronto(p) : filtro === "conferidas" ? pedidoPronto(p) : filtro === "atencao" ? pedeAtencao(p) : true))
       .filter((p) => !procurado || semAcento(p.nome).includes(procurado) || (numeros.length >= 3 && so(p.doc).includes(numeros)));
     const porDia = new Map();
     vistas.forEach((p) => { const d = p.data || ""; porDia.set(d, [...(porDia.get(d) || []), p]); });
     porDia.forEach((v, d) => porDia.set(d, [...v].sort((a, b) => Number(pedeAtencao(b)) - Number(pedeAtencao(a)))));   // quem pede atenção vem primeiro no dia
-    return [...porDia.entries()];
-  }, [lista, busca, filtro, hotelFiltro, prontas, rascunhos, feitas, leituras]);   // eslint-disable-line react-hooks/exhaustive-deps
+    // Muitos pedidos: mostra os primeiros (dia a dia, os mais novos antes) e deixa o resto atrás de "Mostrar mais".
+    const ordem = [...porDia.entries()].sort((a, b) => String(b[0]).localeCompare(String(a[0])));
+    const corte = cortar(ordem.flatMap(([, v]) => v), LIMITE_PEDIDOS, verTudo);
+    const mostrados = new Set(corte.itens.map((p) => p.chave));
+    const grupos = ordem.map(([d, v]) => [d, v.filter((p) => mostrados.has(p.chave))]).filter(([, v]) => v.length);
+    return { grupos, total: vistas.length, resta: corte.resta };
+  })();
 
   if (pendentes === null) {
     return (
@@ -138,20 +163,33 @@ export default function Pendentes({ base, aoDesligar }) {
       </section>
     );
   }
-  const faltam = lista.length - pedidosProntos;
+  const faltam = listaDoHotel.length - pedidosProntos;
+  const nomeEscolhido = hotelFiltro ? nomeDoHotel(base?.hoteis, hotelFiltro) : "";
+  const doEscolhido = [...lista, ...porEmail].filter(doHotelEscolhido);
+  const atencaoN = doEscolhido.filter(pedeAtencao).length;
+  const conferidosN = doEscolhido.filter(pedidoPronto).length;
   return (
     <section className="bloco vidro entra nf-pendentes">
+      <div className={comLateral ? "nf-pend-duas" : ""}>
+      {comLateral && <HoteisLateral hoteis={base.hoteis} contagem={contagem} escolhido={hotelFiltro} aoEscolher={setHotelFiltro} fixados={fixados} aoFixar={fixar} />}
+      <div className="nf-pend-principal">
+      {comLateral && (
+        <header className="nf-pend-hotel">
+          <h2>{nomeEscolhido || "Todos os hotéis"}</h2>
+          <p className="nf-sub">{doEscolhido.length} {doEscolhido.length === 1 ? "pedido" : "pedidos"} · {conferidosN} {conferidosN === 1 ? "conferido" : "conferidos"} · {atencaoN} {atencaoN === 1 ? "pede atenção" : "pedem atenção"}</p>
+        </header>
+      )}
       <div className="nf-pend-topo" role="status">
         <div className="nf-pend-progresso">
-          <p><b>{pedidosProntos}</b> de {lista.length} {lista.length === 1 ? "conferida" : "conferidas"}{prontasN > pedidosProntos ? ` · ${prontasN} notas prontas` : ""}</p>
-          <div className="nf-barra" aria-hidden="true"><i style={{ width: `${lista.length ? Math.round((pedidosProntos / lista.length) * 100) : 0}%` }} /></div>
+          <p><b>{pedidosProntos}</b> de {listaDoHotel.length} {listaDoHotel.length === 1 ? "conferida" : "conferidas"}{prontasN > pedidosProntos ? ` · ${prontasN} notas prontas` : ""}</p>
+          <div className="nf-barra" aria-hidden="true"><i style={{ width: `${listaDoHotel.length ? Math.round((pedidosProntos / listaDoHotel.length) * 100) : 0}%` }} /></div>
         </div>
-        <Botao pequeno tipo="contorno" icone="mais" titulo="Emitir uma nota que não está no e-mail (por exemplo, pedido por telefone)" onClick={() => abrirPedido({ ...novoPedidoManual(), hotel_id: ler().hotel })}>Nova nota fiscal</Botao>
+        <Botao pequeno tipo="contorno" icone="mais" titulo="Emitir uma nota que não está no e-mail (por exemplo, pedido por telefone)" onClick={() => abrirPedido({ ...novoPedidoManual(), hotel_id: hotelFiltro || ler().hotel })}>{nomeEscolhido ? `Nova nota fiscal em ${nomeEscolhido}` : "Nova nota fiscal"}</Botao>
         <Botao pequeno icone="atualizar" titulo="Atualizar a lista" onClick={carregarPendentes}><span className="so-leitor">Atualizar</span></Botao>
         <Botao tipo="verde" icone="enviar" desligado={prontasN === 0 || !base?.emissao}
-          titulo={!base?.emissao ? "A emissão está desligada: a tela foi aberta sem o certificado" : prontasN === 0 ? "Confira ao menos uma nota" : "Emitir todas as conferidas, uma de cada vez"}
+          titulo={!base?.emissao ? "A emissão está desligada: a tela foi aberta sem o certificado" : prontasN === 0 ? "Confira ao menos uma nota" : `Emitir todas as conferidas${nomeEscolhido ? ` de ${nomeEscolhido}` : ""}, uma de cada vez`}
           onClick={() => setLote(paraEmitir)}>
-          Emitir conferidas ({prontasN})
+          {nomeEscolhido ? `Emitir conferidas de ${nomeEscolhido}` : "Emitir conferidas"} ({prontasN})
         </Botao>
       </div>
       {lote && <EmitirLote base={base} chaves={lote} aoFechar={() => setLote(null)} aoDesligar={aoDesligar} />}
@@ -161,27 +199,21 @@ export default function Pendentes({ base, aoDesligar }) {
           <span className="so-leitor">Procurar pedido</span>
           <input type="search" value={busca} placeholder="Nome ou CPF" onChange={(e) => setBusca(e.target.value)} />
         </label>
-        {base?.hoteis?.length > 1 && (
-          <label className="nf-filtro-hotel-rotulo">
-            <span className="so-leitor">Filtrar por hotel</span>
-            <select className="nf-filtro-hotel" value={hotelFiltro} onChange={(e) => setHotelFiltro(e.target.value)}>
-              <option value="">Todos os hotéis</option>
-              {base.hoteis.map((h) => <option key={h.id} value={h.id}>{h.nome}</option>)}
-            </select>
-          </label>
-        )}
         <div className="abas-pilula" role="group" aria-label="Mostrar">
-          {[["todas", `Todas (${lista.length})`], ["atencao", `Pedem atenção (${lista.filter(pedeAtencao).length})`], ["falta", `Falta conferir (${faltam})`], ["conferidas", `Conferidas (${pedidosProntos})`]].map(([v, t]) => (
+          {[["todas", `Todas (${listaDoHotel.length})`], ["atencao", `Pedem atenção (${listaDoHotel.filter(pedeAtencao).length})`], ["falta", `Falta conferir (${faltam})`], ["conferidas", `Conferidas (${pedidosProntos})`]].map(([v, t]) => (
             <button key={v} type="button" aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{t}</button>
           ))}
         </div>
       </div>
       {erroPendentes && <p className="nf-situacao ruim" role="alert">{erroPendentes}</p>}
       {infoPendentes.sem_pedido > 0 && <p className="nf-pend-fonte"><span className="aviso">{infoPendentes.sem_pedido} {infoPendentes.sem_pedido === 1 ? "e-mail não foi ligado" : "e-mails não foram ligados"} a um pedido da planilha: veja na Caixa de entrada.</span></p>}
-      {lista.length === 0 ? (
+      <div className="nf-pend-qr">
+        <h3>Pedidos pelo QR code <span>formulário: os dados do hóspede vêm organizados</span></h3>
+      </div>
+      {listaDoHotel.length === 0 ? (
         <div className="nf-vazio">
           <Bolinha icone="nota" tamanho={56} />
-          <p className="resposta">Nenhum formulário esperando na Caixa de entrada. Quando chegar um, ele aparece aqui sozinho.</p>
+          <p className="resposta">{nomeEscolhido ? `Nenhum formulário esperando de ${nomeEscolhido}.` : "Nenhum formulário esperando na Caixa de entrada."} Quando chegar um, ele aparece aqui sozinho.</p>
         </div>
       ) : grupos.length === 0 ? <p className="resposta nf-pend-nada">Nenhum pedido com esse filtro.</p> : (
         <div className="nf-pend-grupos">
@@ -229,6 +261,7 @@ export default function Pendentes({ base, aoDesligar }) {
               </ul>
             </section>
           ))}
+          {resta > 0 && <Botao tipo="fantasma" onClick={() => setVerTudo(true)}>Mostrar mais ({resta} de {total})</Botao>}
         </div>
       )}
       {liberando && (
@@ -241,7 +274,9 @@ export default function Pendentes({ base, aoDesligar }) {
           <p className="resposta">O governo não respondeu quando esta nota foi enviada. Olhe no Histórico (situação “Sem resposta: consultar”) ou no portal antes de escolher. Emitir outra vez uma nota que já saiu cria uma nota em duplicidade.</p>
         </Janela>
       )}
-      <Solicitacoes abrir={abrirPedido} excluir={excluir} chavesProntas={chavesProntas} emitirVarias={setLote} />
+      <Solicitacoes abrir={abrirPedido} excluir={excluir} chavesProntas={chavesProntas} emitirVarias={setLote} hotelFiltro={hotelFiltro} />
+      </div>
+      </div>
     </section>
   );
 }

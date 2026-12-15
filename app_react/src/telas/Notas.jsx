@@ -28,7 +28,7 @@ function Ligada({ base, podeLigar, sair, aoDesligar }) {
   const loja = useLoja();
   const { aba, historico, emissao, pendentes, prontas, feitas, ativo } = loja;
   // Só a aba Emitir muda de hotel; pendentes, histórico e envio continuam sendo os do Cecomtur.
-  const doHotel = baseDoHotel(base, aba === "emitir" ? hotelDaTela(loja) : "cecomtur");
+  const doHotel = baseDoHotel(base, aba === "emitir" ? hotelDaTela(loja) : aba === "pendentes" && loja.hotelLista ? loja.hotelLista : "cecomtur");
   const real = doHotel.perfil === "producao";
   definirEstilo(doHotel.descricao_estilo);   // a prévia da descrição segue o formato da nota real do hotel (ex.: Rondonópolis)
   const trocarHotel = (id) => {

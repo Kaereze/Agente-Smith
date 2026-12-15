@@ -20,6 +20,7 @@ const inicial = () => ({
   empresa: null,       // { doc, estado, dados }: o CNPJ consultado na Receita
   form: formVazio(),
   hotel: "cecomtur",  // de qual hotel é a nota preenchida à mão (ver hotelDaTela)
+  hotelLista: "",      // hotel escolhido na lateral dos Pendentes ("" = todos); não vai para o disco
   leitura: null,       // resposta de /api/ler_reserva
   print: null,         // { url, arquivo, lendo, etapa, progresso, confianca, texto, erro }
   resposta: null,      // { chave, r }: conferência do que está em "chave"

@@ -9,17 +9,18 @@ import { andamento, pedidoDaSolicitacao } from "./secoes.js";
 
 const quando = (iso) => { const m = String(iso || "").match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2})/); return m ? `${m[3]}/${m[2]} ${m[4]}` : ""; };
 
-export default function Solicitacoes({ abrir, excluir, chavesProntas, emitirVarias }) {
+export default function Solicitacoes({ abrir, excluir, chavesProntas, emitirVarias, hotelFiltro = "" }) {
   const loja = useLoja();
   const { solicitacoes, erroSolicitacoes, lendoSolicitacoes, escondidas } = loja;
-  const lista = (solicitacoes?.lista || []).filter((s) => !escondidas.includes(s.chave) && !andamento(pedidoDaSolicitacao(s), loja).completo);
+  const lista = (solicitacoes?.lista || []).filter((s) => !escondidas.includes(s.chave) && !andamento(pedidoDaSolicitacao(s), loja).completo
+    && (!hotelFiltro || (s.hotel_id || "cecomtur") === hotelFiltro));
   const comDados = lista.filter((s) => s.tem), semDados = lista.filter((s) => !s.tem);
   return (
     <section className="nf-solic" aria-label="Solicitações por e-mail">
       <div className="nf-solic-topo">
         <div>
           <h3>Solicitações por e-mail</h3>
-          <p className="nf-sub">E-mails que pedem nota e não são o formulário. O Painel lê só o que está escrito; o resto fica como “falta”.</p>
+          <p className="nf-sub">E-mails que pedem nota sem usar o formulário (QR code). O texto é livre, então pode faltar dado: o Painel lê só o que está escrito e o resto fica como “falta”.</p>
         </div>
         <Botao pequeno icone="atualizar" desligado={lendoSolicitacoes} onClick={carregarSolicitacoes}>
           {lendoSolicitacoes ? "Lendo os e-mails…" : solicitacoes ? "Ler de novo" : "Ler solicitações por e-mail"}
