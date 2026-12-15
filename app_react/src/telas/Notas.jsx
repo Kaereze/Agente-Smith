@@ -51,7 +51,7 @@ function Ligada({ base, podeLigar, sair, aoDesligar }) {
       <CabecalhoTela icone="nota" titulo="Notas fiscais"
         explica={`NFS-e · CNPJ ${formatarDoc(doHotel.prestador_cnpj)} · ${doHotel.municipio} · série ${doHotel.serie} · ${doHotel.p_tot_trib_sn ? `Simples Nacional, tributos aprox. ${percentual(doHotel.p_tot_trib_sn)}` : `tributos aprox. ${(doHotel.p_tot_trib || []).map(percentual).join(" / ")}`}%`}>
         <Etiqueta tipo={real ? "vermelho" : "azul"} icone="alerta">{real ? "Nota real: tem valor fiscal" : "Modo de teste: não vale como nota"}</Etiqueta>
-        {!(aba === "pendentes" && base.hoteis?.length > 1) && (base.hoteis || []).filter((h) => Number.isInteger(h.certificado_dias) && h.certificado_dias <= 30).map((h) => (
+        {!(base.hoteis?.length > 1) && (base.hoteis || []).filter((h) => Number.isInteger(h.certificado_dias) && h.certificado_dias <= 30).map((h) => (
           <Etiqueta key={h.id} tipo="ambar" icone="alerta">{h.certificado_dias < 0 ? `Certificado de ${h.nome} VENCIDO` : `Certificado de ${h.nome} vence em ${h.certificado_dias} ${h.certificado_dias === 1 ? "dia" : "dias"}`}</Etiqueta>
         ))}
         {aba === "emitir" && !ativo && base.hoteis?.length > 1 && (
