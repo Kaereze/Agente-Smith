@@ -9,7 +9,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
-## [Não publicado] — 2026-12-15 (Notas fiscais > Pendentes: hotéis na lateral e pedidos do QR code primeiro)
+## [2026.12.15.1] — 2026-12-15 (Notas fiscais > Pendentes: hotéis na lateral e pedidos do QR code primeiro)
 
 - Os hotéis ficam numa lateral à esquerda: busca por nome, cidade ou CNPJ, estrela para fixar (o Cecomtur já vem fixado), quem tem pedido vem primeiro e quem pede atenção antes de todos; os hotéis sem pedido ficam atrás de "Mostrar os outros N hotéis". Com um hotel só, a tela continua como antes.
 - Ao escolher um hotel, o cabeçalho (CNPJ, cidade, série), "Nova nota fiscal em …" e "Emitir conferidas de …" passam a ser desse hotel; só as conferidas dele entram no lote.
