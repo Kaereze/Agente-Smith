@@ -13,7 +13,8 @@ import EmitirLote from "./EmitirLote.jsx";
 import Icone from "../../componentes/Icone.jsx";
 import Janela from "../../componentes/Janela.jsx";
 import { semAcento } from "../../dados/formulario.js";
-import { formatarDoc, isoDe, noites, so } from "./regras.js";
+import { contas, formatarDoc, isoDe, noites, so } from "./regras.js";
+import { pedir } from "./conversa.js";
 import { compararComPrint } from "./comparar.js";
 import { novoPedidoManual, andamento, chaveSecao, criarSecoes, pedidoDaSolicitacao, rascunhosCom, trabalhoDe } from "./secoes.js";
 import { guardar, ler, mudar, useLoja } from "./loja.js";
@@ -68,7 +69,7 @@ export default function Pendentes({ base, aoDesligar }) {
   const lojaTudo = useLoja();
   const { pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, ativo, rascunhos, escondidas, leituras, duvidosas } = lojaTudo;
   const excluirEmail = useExcluirPedido();
-  const { desfazer } = useAvisos();
+  const { desfazer, recado } = useAvisos();
   const excluir = (p) => {
     if (p.origem !== "manual") return excluirEmail(p);
     const tirar = (sim) => mudar((e) => ({ escondidas: sim ? [...e.escondidas, p.chave] : e.escondidas.filter((c) => c !== p.chave) }));
@@ -84,8 +85,21 @@ export default function Pendentes({ base, aoDesligar }) {
   const [hotelFiltro, setHotelFiltro] = useState("");   // "" = todos os hotéis
   const [liberando, setLiberando] = useState(null);   // pedido com nota em dúvida: "ela saiu?" (a resposta é dele)
   const duvidasDe = (p) => Array.from({ length: andamento(p, lojaTudo).n }, (_, i) => chaveSecao(p.chave, i)).concat(p.chave).filter((k) => duvidosas.includes(k));
-  const resolverDuvida = (p, saiu) => {   // saiu: vira "emitida" (some da fila); não saiu: volta a poder ser emitida
+  const resolverDuvida = async (p, saiu) => {   // saiu: vira "emitida" (some da fila); não saiu: volta a poder ser emitida
     const ks = duvidasDe(p);
+    // O servidor de emissão também guarda a dúvida e recusa a mesma nota até ela ser resolvida: avisa lá primeiro.
+    const salvo = ler();
+    for (const k of ks) {
+      const i = k.includes("#") ? Number(k.split("#")[1]) : 0;
+      const form = salvo.prontas[k]?.form || salvo.rascunhos[p.chave]?.secoes?.[i]?.form || salvo.secoes?.[i]?.form;
+      if (!form) continue;
+      try {
+        await pedir("api/duvida/resolver", { hotel: p.hotel_id || "cecomtur", documento: so(form.tomador_doc), valor: String(contas(form).total) });
+      } catch (e) {
+        if (e?.status !== 404) { recado("Não consegui avisar o servidor de emissão. A nota continua em dúvida: tente de novo com a tela de emissão ligada.", true); return; }
+        // 404 = Painel antigo, sem essa rota: só o aviso daqui vale
+      }
+    }
     mudar((e) => ({ duvidosas: e.duvidosas.filter((k) => !ks.includes(k)), feitas: saiu ? [...new Set([...e.feitas, ...ks])] : e.feitas }));
     setLiberando(null);
   };

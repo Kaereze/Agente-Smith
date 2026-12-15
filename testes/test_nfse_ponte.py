@@ -523,3 +523,9 @@ def test_arquivo_de_nomes_estragado_vai_para_o_lado_antes_de_gravar(tmp_path):
     assert nfse_ponte.marcar_enviada(str(tmp_path), [chave], "2026-12-14T10:00")
     assert (tmp_path / (nfse_ponte.ARQUIVO_DOS_NOMES + ".estragado")).read_text(encoding="utf-8") == "{ metade de um arquivo"
     assert nfse_ponte.envios(str(tmp_path))[chave]["enviada"] == "2026-12-14T10:00"
+
+
+def test_ponte_deixa_passar_so_a_rota_de_resolver_duvida_e_so_por_post_exato():
+    assert nfse_ponte.caminho_ok("POST", "/api/duvida/resolver")
+    assert not nfse_ponte.caminho_ok("POST", "/api/duvida/resolver/x") and not nfse_ponte.caminho_ok("POST", "/api/duvida")
+    assert not nfse_ponte.caminho_ok("DELETE", "/api/duvida/resolver")
