@@ -63,6 +63,14 @@ export const ITENS = [
 ];
 const EXTRAS = ITENS.slice(1);
 
+// Estilo de descrição do hotel escolhido ("descricao_estilo" no arquivo dele, em nfse/dps.py: ESTILO_DESPESAS). No Rondonópolis a nota real
+// (nº 147) escreve as diárias como "DESPESAS DE HOSPEDAGEM: R$ total", sem "VALOR DA DIARIA". Quem mostra a tela diz qual é o hotel.
+export const ESTILO_DESPESAS = "despesas_total";
+const ROTULO_DIARIAS = "DESPESAS DE HOSPEDAGEM";
+let estilo = "";
+export const definirEstilo = (e) => { estilo = String(e || ""); };
+const noEstilo = () => estilo === ESTILO_DESPESAS;
+
 export const ENDERECO = ["tomador_cep", "tomador_cmun", "tomador_logradouro", "tomador_numero", "tomador_complemento", "tomador_bairro"];
 
 export const formVazio = () => ({
@@ -106,11 +114,19 @@ export function contas(f) {
 }
 
 // Mesmo formato de dps.linhas_hospedagem: uma linha por informação; a descrição da nota é a mesma coisa numa linha só.
-export function linhasDaNota({ ci, co, n, aptos, diaria, extras }) {
+export function linhasDaNota({ ci, co, n, aptos, diaria, diarias, extras }) {
   const linhas = [];
   if (ci) linhas.push(`DATA DE CHECK-IN : ${dataBR(ci)}`);
   if (co) linhas.push(`DATA DE CHECK-OUT : ${dataBR(co)}`);
-  if (n > 0) linhas.push(`QUANTIDADE DE DIÁRIAS : ${n}` + (aptos > 1 ? ` (${aptos} APT)` : "") + (diaria > 0 ? ` VALOR DA DIARIA: R$ ${virgula(diaria)}` : ""));
+  if (n > 0) {
+    const qtd = `QUANTIDADE DE DIÁRIAS : ${n}` + (aptos > 1 ? ` (${aptos} APT)` : "");
+    if (noEstilo()) {                                              // nota real do Rondonópolis: o total das diárias vai como despesas
+      linhas.push(qtd);
+      if (diarias > 0) linhas.push(`${ROTULO_DIARIAS}: R$ ${virgula(diarias)}`);
+    } else {
+      linhas.push(qtd + (diaria > 0 ? ` VALOR DA DIARIA: R$ ${virgula(diaria)}` : ""));
+    }
+  }
   extras.forEach(([v, rotulo, marcado]) => { if (v > 0) linhas.push(`${rotulo}: R$ ${virgula(v)}`); else if (marcado) linhas.push(`${rotulo}:`); });
   return linhas;
 }
@@ -120,16 +136,22 @@ export const descricaoDoRascunho = (texto) => limpas(texto).join(" ");
 
 // Rascunho escrito à mão: os valores e as caixinhas continuam mandando nas linhas dos itens; o resto do texto fica como está.
 // Devolve null quando não sobrou nada (volta a ser montado pelos campos).
-export function aplicarNoRascunho(rascunho, linhas, diaria, extras) {
+export function aplicarNoRascunho(rascunho, linhas, diaria, extras, diarias = 0) {
   const L = limpas(rascunho);
   if (!L.length) return null;
   const achar = (re) => L.findIndex((l) => re.test(l));
   const qtd = achar(/^QUANTIDADE DE DI[ÁA]RIAS/i);
   if (qtd >= 0) {
-    L[qtd] = L[qtd].replace(/\s*VALOR DA DIARIA\s*:.*$/i, "") + (diaria > 0 ? ` VALOR DA DIARIA: R$ ${virgula(diaria)}` : "");
+    L[qtd] = L[qtd].replace(/\s*VALOR DA DIARIA\s*:.*$/i, "") + (!noEstilo() && diaria > 0 ? ` VALOR DA DIARIA: R$ ${virgula(diaria)}` : "");
   } else {
     const nova = linhas.find((l) => l.startsWith("QUANTIDADE DE DIÁRIAS"));
     if (nova) { let p = 0; L.forEach((l, i) => { if (/^DATA DE CHECK/i.test(l)) p = i + 1; }); L.splice(p, 0, nova); }
+  }
+  if (noEstilo()) {                                                 // a linha das despesas é o valor das diárias
+    const i = achar(new RegExp("^" + ROTULO_DIARIAS + "\\s*:", "i")), nova = `${ROTULO_DIARIAS}: R$ ${virgula(diarias)}`;
+    if (!(diarias > 0)) { if (i >= 0) L.splice(i, 1); }
+    else if (i >= 0) { const m = L[i].match(/(\d[\d.,]*)/); if ((m ? numero(m[1]) : 0) !== diarias) L[i] = nova; }
+    else { const q = achar(/^QUANTIDADE DE DI[ÁA]RIAS/i); L.splice(q >= 0 ? q + 1 : L.length, 0, nova); }
   }
   extras.forEach(([v, rotulo, marcado], k) => {
     const i = achar(new RegExp("^" + rotulo + "\\s*:", "i"));
@@ -151,7 +173,7 @@ export function aposMudarCampo(f) {
   if (!f.manual) return f;
   const c = contas(f);
   if (!c.valido) return f;
-  const novo = aplicarNoRascunho(f.rascunho, linhasDaNota(c), c.diaria, c.extras);
+  const novo = aplicarNoRascunho(f.rascunho, linhasDaNota(c), c.diaria, c.extras, c.diarias);
   return novo === null ? { ...f, manual: false, rascunho: "" } : { ...f, rascunho: novo };
 }
 
@@ -174,6 +196,15 @@ export function doRascunho(f, texto) {
     g.inc[item] = !!m;
     if (m) g[campo] = m[1] || "";
   });
+  if (noEstilo()) {                                                 // "DESPESAS DE HOSPEDAGEM: R$ total" = o total das diárias
+    const m = texto.match(new RegExp("^[ \\t]*" + ROTULO_DIARIAS + "[ \\t]*:[ \\t]*(?:R\\$[ \\t]*)?(\\d[\\d.,]*)?", "im"));
+    g.inc.diarias = !!m;
+    if (m) {
+      const c = contas(f), total = m[1] ? numero(m[1]) : 0, vezes = c.n * c.aptos;
+      if (total > 0 && vezes > 0) { g.valor_diaria = virgula(Math.round((total / vezes) * 100) / 100); g.valor_total_diarias = total.toFixed(2); }
+      else { g.valor_diaria = m[1] || ""; g.valor_total_diarias = ""; }
+    }
+  }
   return g;
 }
 

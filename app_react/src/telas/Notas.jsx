@@ -15,7 +15,7 @@ import { usarCodigo } from "./notas/conversa.js";
 import { carregarHistorico, carregarPendentes, definirHoteis } from "./notas/acoes.js";
 import { baseDoHotel, desfazerUltima, guardar, hotelDaTela, limpar, mudar, useLoja } from "./notas/loja.js";
 import { useAvisos } from "../componentes/Avisos.jsx";
-import { formatarDoc } from "./notas/regras.js";
+import { definirEstilo, formatarDoc } from "./notas/regras.js";
 import "./notas/Notas.css";
 
 let baseGuardada = null;   // voltar para esta aba não pisca "procurando…"
@@ -29,6 +29,7 @@ function Ligada({ base, podeLigar, sair, aoDesligar }) {
   // Só a aba Emitir muda de hotel; pendentes, histórico e envio continuam sendo os do Cecomtur.
   const doHotel = baseDoHotel(base, aba === "emitir" ? hotelDaTela(loja) : "cecomtur");
   const real = doHotel.perfil === "producao";
+  definirEstilo(doHotel.descricao_estilo);   // a prévia da descrição segue o formato da nota real do hotel (ex.: Rondonópolis)
   const trocarHotel = (id) => {
     if (id === loja.hotel || emissao?.enviando) return;
     guardar("Troca de hotel");

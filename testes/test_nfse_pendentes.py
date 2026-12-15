@@ -112,3 +112,32 @@ def test_pendentes_dos_outros_hoteis_vem_pela_caixa_de_cada_um_e_marcados():
     r = nfse_pendentes.juntar_hoteis(nfse_pendentes.montar_da_caixa(emails, fila, CFG), emails, fila, CFG, outros)
     assert sorted((p["chave"], p.get("hotel_id", "")) for p in r["pendentes"]) == sorted([(_pedido()["chave"], ""), ("x", "outro")])
     assert r["emails"] == 2
+
+
+# Rondonópolis e Bahia (15/12/2026): o e-mail do formulário traz "Operador: <e-mail do hotel>", não o do hóspede.
+CAIXA_OUTRO = "notafiscal@outrohotel.example"
+CFG_OUTRO = {"nfse": {"pendentes_hotel": "Outro", "pendentes_dias": 30}}
+PREVIA_OPERADOR = "Solicitações de Nota Fiscal Operador: recepcao@outrohotel.example · Fulano 12/12/2026 10:07 · 1 hóspede Hotel Solicitações OUTRO"
+
+
+def _email_operador(hora="10:07:00", **extra):
+    return _email(hora=hora, previa=PREVIA_OPERADOR, caixa=CAIXA_OUTRO, hotel="OUTRO", **extra)
+
+
+def test_email_do_operador_liga_so_pela_hora_quando_ha_um_pedido_na_janela():
+    fila = [_pedido(hotel="Outro", x=1), _pedido(hotel="Outro", data="2026-12-11", x=2)]   # formulário às 10:00 de 12/12; outro no dia anterior
+    r = nfse_pendentes.montar_da_caixa([_email_operador()], fila, CFG_OUTRO, caixa=CAIXA_OUTRO)
+    assert [p["nome"] for p in r["pendentes"]] == ["Maria Exemplo da Silva"] and (r["sem_pedido"], r["emails"]) == (0, 1)
+
+
+def test_email_do_operador_com_dois_pedidos_na_janela_ou_nenhum_nao_e_ligado():
+    dois = [_pedido(hotel="Outro", x=1), _pedido(hotel="Outro", x=2) | {"carimbo": "12/12/2026 10:10:00"}]
+    r = nfse_pendentes.montar_da_caixa([_email_operador()], dois, CFG_OUTRO, caixa=CAIXA_OUTRO)
+    assert r["pendentes"] == [] and r["sem_pedido"] == 1                      # na dúvida, não adivinha
+    r = nfse_pendentes.montar_da_caixa([_email_operador(hora="18:30:00")], [_pedido(hotel="Outro", x=1)], CFG_OUTRO, caixa=CAIXA_OUTRO)
+    assert r["pendentes"] == [] and r["sem_pedido"] == 1                      # 8 horas depois do formulário
+
+
+def test_o_cecomtur_continua_so_pelo_endereco_do_hospede():
+    r = nfse_pendentes.montar_da_caixa([_email(previa=PREVIA_OPERADOR)], [_pedido()], CFG)
+    assert r["pendentes"] == [] and r["sem_pedido"] == 1

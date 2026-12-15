@@ -9,6 +9,15 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicado] — 2026-12-15 (Rondonópolis e Bahia: pedidos do formulário no Painel e descrição igual à nota real)
+
+- **Adicionado:** os e-mails de formulário do **Rondonópolis** (8) e do **Bahia** (6) agora viram pendentes na aba Notas fiscais, como os do
+  Cecomtur. O e-mail deles traz "Operador: <e-mail do hotel>" e não o do hóspede, então a ligação com o pedido da planilha é só pela hora:
+  vale só quando há **um** pedido do hotel numa janela de 20 minutos; com dois ou nenhum, o e-mail fica de fora (não adivinha). Com os
+  dados reais: Rondonópolis 8 de 8; Bahia 5 de 6 (o sexto chegou 44 min depois do formulário). O Cecomtur segue só pelo endereço do hóspede.
+- **Mudou:** a prévia da descrição segue o formato próprio do hotel (`descricao_estilo` no arquivo dele, projeto de NFS-e): no
+  Rondonópolis as diárias saem como "DESPESAS DE HOSPEDAGEM: R$ total", como na nota real nº 147. Rascunho à mão acompanha.
+
 ## [Não publicado] — 2026-12-14 (hora a hora dos e-mails: números pela metade e nomes trocados)
 
 - **Corrigido:** a contagem por hora ficava bem abaixo do Mail Analytics porque era feita às 18h e nunca refeita. O dia contado antes de terminar agora é contado de novo depois da meia-noite (ou de manhã) e fica o maior de cada hora. Os últimos 10 dias são refeitos sozinhos, um por volta.

@@ -160,6 +160,9 @@ def montar(fila, cfg, hoje=None):
 
 # ---------------------------------------------------------------- a partir da Caixa de Entrada
 JANELA_LIGACAO_SEGUNDOS = 2 * 3600   # o e-mail do robô chega alguns minutos depois do formulário (rodada de 10 em 10 min)
+# Formulário do Rondonópolis e do Bahia (15/12/2026): o e-mail começa com "Operador: <e-mail do próprio hotel>", sem o endereço do
+# hóspede. Aí só a hora liga o e-mail ao pedido (chega de 1 a 12 min depois), e só quando UM pedido do hotel cai nesta janela.
+JANELA_SO_HORA_SEGUNDOS = 20 * 60
 _ENVIADO_POR = re.compile(r"Enviado por:\s*([^\s<>]+@[^\s<>]+)", re.I)
 
 
@@ -173,6 +176,19 @@ def _quando(email):
         return datetime.datetime.fromisoformat(str(email.get("quando", ""))[:19])
     except ValueError:
         return None
+
+
+def _so_pela_hora(pedidos, recebido):
+    """[(diferença em segundos, pedido)] se exatamente UM pedido cai na janela do e-mail; senão [] (na dúvida, não liga)."""
+    from notas import hospedes
+    if not recebido:
+        return []
+    perto = []
+    for pedido in pedidos:
+        inicio = hospedes.inicio_do_pedido(pedido)
+        if inicio and abs((recebido - inicio).total_seconds()) <= JANELA_SO_HORA_SEGUNDOS:
+            perto.append((abs((recebido - inicio).total_seconds()), pedido))
+    return perto if len(perto) == 1 else []
 
 
 def _do_email(e, hotel, caixa):
@@ -220,6 +236,7 @@ def montar_da_caixa(emails, fila, cfg, caixa=""):
             continue
         for x in {str(a).lower() for a in [pedido.get("email")] + list(pedido.get("emails") or []) if a}:
             por_email.setdefault(x, []).append(pedido)
+    do_hotel = [p for p in fila if _do_hotel(p, hotel)]
     vistos, sem_pedido, ja_tem_nf, lidos = {}, 0, 0, 0
     for e in emails:
         if e.get("pasta") != "entrada" or "formulario" not in (e.get("classes") or []) or not _do_email(e, hotel, caixa):
@@ -233,6 +250,8 @@ def montar_da_caixa(emails, fila, cfg, caixa=""):
                 diferenca = abs((recebido - inicio).total_seconds())
                 if diferenca <= JANELA_LIGACAO_SEGUNDOS:
                     candidatos.append((diferenca, pedido))
+        if not candidatos and caixa and not hospede:     # outro hotel, e-mail sem o endereço do hóspede: só pela hora
+            candidatos = _so_pela_hora(do_hotel, recebido)
         if not candidatos:
             sem_pedido += 1
             continue

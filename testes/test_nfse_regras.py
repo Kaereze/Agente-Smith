@@ -179,3 +179,39 @@ def test_avisa_quando_o_projeto_de_nfse_do_pc_ficou_para_tras():
               'const c = (base) => r.conferencia({ form: f, leitura: null, historico: [], resposta: null, hoje: "2026-12-13", base }).filter((x) => x.texto === r.PROJETO_ANTIGO).map((x) => x.tom);'
               'console.log(JSON.stringify([c({ perfil: "producao" }), c({ perfil: "producao", ultima_nota: null }), c(undefined)]))')
     assert r == [["grave"], [], []]
+
+
+# Rondonópolis (nota real nº 147, 15/12/2026): as diárias saem como "DESPESAS DE HOSPEDAGEM: R$ total", sem "VALOR DA DIARIA".
+UMA_DIARIA = ('const base = r.daReserva(r.formVazio(), {...RESERVA, checkin: "2026-12-10", checkout: "2026-12-11", diarias: 1,'
+              ' valor_diaria: "65.29", valor_consumo: "0.00"});')
+DESCRICAO_DA_NOTA_147 = ("DATA DE CHECK-IN : 10/12/2026 DATA DE CHECK-OUT : 11/12/2026 QUANTIDADE DE DIÁRIAS : 1 "
+                         "DESPESAS DE HOSPEDAGEM: R$ 65,29")
+
+
+def test_previa_no_estilo_do_rondonopolis_escreve_a_descricao_da_nota_real_e_os_outros_hoteis_nao_mudam():
+    r = _node(UMA_DIARIA + 'const antes = r.descricaoDoRascunho(r.textoDoRascunho(base));'
+              'r.definirEstilo(r.ESTILO_DESPESAS);'
+              'const depois = r.descricaoDoRascunho(r.textoDoRascunho(base));'
+              'r.definirEstilo("");'
+              'console.log(JSON.stringify([antes, depois, r.descricaoDoRascunho(r.textoDoRascunho(base))]))')
+    assert r[0].endswith("QUANTIDADE DE DIÁRIAS : 1 VALOR DA DIARIA: R$ 65,29") and r[2] == r[0]
+    assert r[1] == DESCRICAO_DA_NOTA_147
+
+
+def test_previa_do_rondonopolis_com_varias_diarias_apartamentos_e_consumo():
+    r = _node('r.definirEstilo(r.ESTILO_DESPESAS);'
+              'const f = r.daReserva(r.formVazio(), {...RESERVA, diarias: 2, apartamentos: 2, valor_diaria: "65.29", valor_consumo: "10.00"});'
+              'console.log(JSON.stringify(r.textoDoRascunho(f).split("\\n")))')
+    assert r[2] == "QUANTIDADE DE DIÁRIAS : 2 (2 APT)" and r[3] == "DESPESAS DE HOSPEDAGEM: R$ 261,16"
+    assert r[4] == "VALOR DO CONSUMO: R$ 10,00" and "VALOR DA DIARIA" not in " ".join(r)
+
+
+def test_rascunho_a_mao_no_estilo_do_rondonopolis_segue_o_valor_das_diarias():
+    r = _node(UMA_DIARIA + 'r.definirEstilo(r.ESTILO_DESPESAS);'
+              'const f = r.doRascunho(base, "DATA DE CHECK-IN : 10/12/2026\\nQUANTIDADE DE DIÁRIAS : 1\\nDESPESAS DE HOSPEDAGEM: R$ 70,00");'
+              'const mudou = r.aposMudarCampo({ ...f, valor_total_diarias: "", valor_diaria: "80,00" });'
+              'const sem = r.aposMudarCampo({ ...f, inc: { ...f.inc, diarias: false } });'
+              'console.log(JSON.stringify([f.valor_diaria, f.inc.diarias, r.contas(f).total, mudou.rascunho.split("\\n"), sem.rascunho.split("\\n")]))')
+    assert r[0] == "70,00" and r[1] is True and r[2] == 70
+    assert r[3][-1] == "DESPESAS DE HOSPEDAGEM: R$ 80,00" and "VALOR DA DIARIA" not in " ".join(r[3])
+    assert not any(l.startswith("DESPESAS DE HOSPEDAGEM") for l in r[4])
