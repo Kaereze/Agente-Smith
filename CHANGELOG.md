@@ -11,6 +11,11 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicado] — 2026-12-15 (Rondonópolis e Bahia: pedidos do formulário no Painel e descrição igual à nota real)
 
+- **Adicionado (15/12, fase 1 do plano do prompt):** as notas já **conferidas**, os rascunhos, as leituras do print, os pedidos já emitidos e os escondidos
+  **sobrevivem a F5, a reinício do Painel e a queda de energia** (guardados na própria janela, por 3 dias; o print em imagem e a senha NÃO são guardados).
+  "Sair do certificado" apaga a senha mas mantém o trabalho conferido. Arquivo `telas/notas/persistencia.js`; testes em `test_nfse_persistencia.py`.
+- **Adicionado (15/12):** nome e CPF do titular da reserva em um quadro logo abaixo do print, na conferência.
+
 - **Adicionado:** os e-mails de formulário do **Rondonópolis** (8) e do **Bahia** (6) agora viram pendentes na aba Notas fiscais, como os do
   Cecomtur. O e-mail deles traz "Operador: <e-mail do hotel>" e não o do hóspede, então a ligação com o pedido da planilha é só pela hora:
   vale só quando há **um** pedido do hotel numa janela de 20 minutos; com dois ou nenhum, o e-mail fica de fora (não adivinha). Com os

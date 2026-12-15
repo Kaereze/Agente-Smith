@@ -2,6 +2,7 @@
 // resposta de uma emissão em andamento. Só na memória (nada vai para o disco); "Sair do certificado" limpa.
 import { useSyncExternalStore } from "react";
 import { formVazio } from "./regras.js";
+import { agendador, restaurar } from "./persistencia.js";
 
 // O pedido da Caixa de entrada já diz de qual hotel é (sem marca = Cecomtur); a escolha na tela vale para a nota preenchida à mão.
 export const hotelDaTela = (e) => (e.ativo ? e.pedido?.hotel_id || "cecomtur" : e.hotel);
@@ -46,11 +47,16 @@ const inicial = () => ({
   emitirAoPronto: false,  // "Emitir" da linha: abre a confirmação assim que a nota estiver pronta
 });
 
-let estado = inicial();
+const armazem = (() => { try { return window.localStorage; } catch { return null; } })();
+// Reabrir o Painel (ou F5) devolve o que já estava conferido; o print (imagem) não volta, o resto sim.
+let estado = armazem ? { ...inicial(), ...restaurar(armazem) } : inicial();
 const ouvintes = new Set();
+const gravador = armazem ? agendador(armazem, () => estado) : null;
+if (gravador && typeof window !== "undefined") window.addEventListener("pagehide", () => gravador.agora());
 export const ler = () => estado;
 export function mudar(parte) {
   estado = { ...estado, ...(typeof parte === "function" ? parte(estado) : parte) };
+  gravador?.pedir();
   ouvintes.forEach((f) => f());
 }
 const assinar = (f) => { ouvintes.add(f); return () => ouvintes.delete(f); };
@@ -80,6 +86,6 @@ export function limpar(tudo = false) {
   if (estado.print?.url) URL.revokeObjectURL(estado.print.url);
   if (tudo) esquecerHistoria();
   const { hotel, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas, leituras, solicitacoes } = estado;
-  estado = tudo ? inicial() : { ...inicial(), hotel, aba: estado.aba, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas, leituras, solicitacoes };
+  estado = tudo ? { ...inicial(), prontas, rascunhos, leituras, feitas, escondidas } : { ...inicial(), hotel, aba: estado.aba, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas, leituras, solicitacoes };
   ouvintes.forEach((f) => f());
 }
