@@ -1,6 +1,7 @@
 // O que o operador já conferiu sobrevive a F5, a reinício do Painel e a queda de energia (Fase 1 do plano).
 // Guarda no armazenamento da própria janela (localStorage) só o trabalho: notas conferidas, rascunhos, leituras do print,
-// pedidos já emitidos e pedidos escondidos. NÃO guarda o print (imagem) nem senha/certificado. Vale por 3 dias.
+// pedidos já emitidos e pedidos escondidos. NÃO guarda o print (imagem) nem senha/certificado. Vale por 3 dias,
+// menos as notas em dúvida, que ficam sem prazo até o João resolver.
 // Funções puras (recebem o armazenamento): testadas no Node sem navegador.
 export const CHAVE = "painel.notas.trabalho.v1";
 export const VALIDADE_MS = 3 * 24 * 3600 * 1000;
@@ -31,9 +32,11 @@ export function restaurar(armazem, agora = Date.now()) {
     const bruto = armazem.getItem(CHAVE);
     if (!bruto) return vazio();
     const { v, t, dados } = JSON.parse(bruto);
-    if (v !== 1 || !dados || agora - t > VALIDADE_MS) return vazio();
+    if (v !== 1 || !dados) return vazio();
     const base = vazio();
-    CAMPOS.forEach((c) => {
+    // Nota em dúvida ("não sei se saiu") NÃO vence com o prazo: só sai quando o João resolve. O resto do trabalho vale 3 dias.
+    const vencido = agora - t > VALIDADE_MS;
+    (vencido ? ["duvidosas"] : CAMPOS).forEach((c) => {
       const val = dados[c];
       if (Array.isArray(base[c]) ? Array.isArray(val) : val && typeof val === "object" && !Array.isArray(val)) base[c] = val;
     });

@@ -56,3 +56,11 @@ def test_nota_em_duvida_sobrevive_ao_f5():
     r = _node("const a = fake(); p.gravar(a, { prontas: {}, rascunhos: {}, leituras: {}, feitas: [], escondidas: [], duvidosas: ['x#1'] });"
               "console.log(JSON.stringify(p.restaurar(a).duvidosas))")
     assert r == ["x#1"]
+
+
+def test_nota_em_duvida_nao_vence_com_os_tres_dias_e_o_resto_vence():
+    r = _node("const a = fake(); p.gravar(a, { prontas: { z: { form: {} } }, rascunhos: {}, leituras: {}, feitas: ['f'], escondidas: [], duvidosas: ['x#1'] }, 1000);"
+              "console.log(JSON.stringify([p.restaurar(a, 1000 + p.VALIDADE_MS + 1), p.restaurar(a, 1000 + p.VALIDADE_MS - 1).feitas]))")
+    vencido, valido = r
+    assert vencido["duvidosas"] == ["x#1"] and vencido["prontas"] == {} and vencido["feitas"] == []
+    assert valido == ["f"]
