@@ -9,6 +9,7 @@ import { Lista } from "./Conferente.jsx";
 import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { carregarHistorico, guardarNome } from "./acoes.js";
 import { baseDoHotel, ler, mudar } from "./loja.js";
+import { retomaveis, mantidas, jaSaiu } from "./lote.js";
 import { titularDaNota, envioDaNota, pedidoDaSolicitacao } from "./secoes.js";
 import { brl, conferencia, corpoDaNota, estadaDaReferencia, formatarDoc } from "./regras.js";
 
@@ -16,11 +17,12 @@ const incerta = (r) => !!r && !r.emitida && /NÃO sei se a nota/.test(`${r.erro 
 const soma = (itens) => Math.round(itens.reduce((a, x) => a + Number(x.valor || 0), 0) * 100) / 100;
 
 // Teste de cada nota (api/conferir): ok = passou e não tem "erro" na conferência.
-async function preparar(chaves, base) {
+async function preparar(chaves, base, duvidosas = []) {
   const { prontas, pendentes, historico, emitidas } = ler();
   const saida = [];
   for (const chave of chaves) {
     const { form, leitura, rotulo } = prontas[chave];
+    if (jaSaiu(chave, ler().feitas, duvidosas)) { saida.push({ chave, rotulo: rotulo || "", nome: form.tomador_nome.trim() || "Não identificado", doc: form.tomador_doc.trim(), ref: "", estado: "fora", motivo: "Esta nota já foi emitida (ou ficou em dúvida): não é enviada de novo.", atencao: [], valor: 0, hotel: "" }); continue; }
     const nome = form.tomador_nome.trim() || "Não identificado";
     const ref = form.referencia.trim();
     const doPedido = chave.split("#")[0], pedidoDe = pendentes?.find((p) => p.chave === doPedido) || ler().solicitacoes?.lista?.map(pedidoDaSolicitacao).find((p) => p.chave === doPedido)
@@ -65,6 +67,16 @@ export default function EmitirLote({ base, chaves, aoFechar, aoDesligar }) {
   useEffect(() => { if (fase !== "revisar") return undefined; const t = setTimeout(() => setLiberado(true), 900); return () => clearTimeout(t); }, [fase]);
 
   const emitiveis = notas.filter((n) => n.estado === "pronta");
+  const faltam = retomaveis(notas);
+  async function retomar() {   // só as que faltam: testa de novo e volta para a revisão; o clique final continua sendo dele
+    const chavesFaltam = faltam.map((n) => n.chave);
+    const manter = mantidas(notas);
+    setParou(null); setLiberado(false); setFase("preparando");
+    try {
+      const novas = await preparar(chavesFaltam, base, manter.filter((n) => n.estado === "duvida").map((n) => n.chave));
+      if (vivo.current) { setNotas([...manter, ...novas]); setFase("revisar"); }
+    } catch (e) { if (e instanceof TelaDesligada) aoDesligar(); if (vivo.current) aoFechar(); }
+  }
   const alteraNota = (chave, parte) => setNotas((l) => l.map((n) => (n.chave === chave ? { ...n, ...parte } : n)));
 
   async function emitirTodas() {
@@ -99,7 +111,12 @@ export default function EmitirLote({ base, chaves, aoFechar, aoDesligar }) {
         {emitiveis.length === 1 ? `Emitir 1 nota (${brl(soma(emitiveis))})` : `Emitir ${emitiveis.length} notas (${brl(soma(emitiveis))})`}
       </Botao>
     </>
-  ) : fase === "fim" ? <Botao tipo="principal" onClick={aoFechar}>Fechar</Botao> : null;
+  ) : fase === "fim" ? (
+    <>
+      {faltam.length > 0 && <Botao icone="atualizar" onClick={retomar}>{faltam.length === 1 ? "Retomar a nota que falta" : `Retomar as ${faltam.length} notas que faltam`}</Botao>}
+      <Botao tipo="principal" onClick={aoFechar}>Fechar</Botao>
+    </>
+  ) : null;
 
   return (
     <Janela titulo={titulo} sub={real ? "Notas reais, com valor fiscal" : "Notas de teste, sem valor fiscal"} largura={720}
@@ -113,7 +130,7 @@ export default function EmitirLote({ base, chaves, aoFechar, aoDesligar }) {
             <div className="nf-resultado erro" role="alert">
               <b>{parou.duvida ? `Parei na nota de ${parou.nome}: não sei se ela saiu. Consulte antes de tentar de novo.` : `Parei na nota de ${parou.nome}: ela não foi emitida.`}</b>
               <p>{parou.motivo}</p>
-              <p>As notas seguintes <b>não foram enviadas</b>. Nada foi repetido.</p>
+              <p>As notas seguintes <b>não foram enviadas</b>. Nada foi repetido. {parou.duvida ? "Consulte a nota em dúvida antes de retomar as outras: ela não é refeita." : "As notas já emitidas não são refeitas: dá para retomar só as que faltam."}</p>
             </div>
           )}
           <ul className="nf-lote">
