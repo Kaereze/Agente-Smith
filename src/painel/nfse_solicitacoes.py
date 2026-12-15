@@ -27,6 +27,9 @@ _TITULAR = re.compile(r"(?i)nome do titular[ \t]*:[ \t]*([^\n]{3,80})")
 _ESTADA = re.compile(r"(?i)\bestada[ \t]*(?:n[ºo°.]*)?[ \t]*[:\-]?[ \t]*(\d{4,8})\b")
 _RAZAO = re.compile(r"(?i)raz[aã]o social[ \t]*:[ \t]*([^\n]{3,100})")
 _TOTAL = re.compile(r"(?i)valor total[^\d\n]{0,10}(\d{1,3}(?:\.\d{3})*,\d{2})")
+_HOSPEDE = re.compile(r"(?im)^[ \t>]*(?:h[óo]spede|titular|cliente)[ \t]*[:\-][ \t]*(?!do titular)([^\n]{3,80})$")
+_DOC_ROTULADO = re.compile(r"(?i)\b(?:cpf|cnpj)\b[^\d\n]{0,12}\d")
+_CHECK = re.compile(r"(?i)(?:check[- ]?in|entrada|chegada)[^\d\n]{0,12}(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?[\s\S]{0,60}?(?:check[- ]?out|sa[ií]da|partida)[^\d\n]{0,12}(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?")
 _PERIODO_DIAS = re.compile(r"(?i)per[ií]odo[ \t]*:[ \t]*(\d{1,2})[ \t]*(?:a|à|-|até)[ \t]*(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?")
 _PERIODO_DATAS = re.compile(r"(?i)(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?[ \t]*(?:a|à|até|-)[ \t]*(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?")
 
@@ -67,6 +70,24 @@ def _doc(texto):
     return next((d for d in achados if documento_confere(d)), achados[0] if achados else "")
 
 
+def _docs_distintos(texto):
+    """Todos os CPF/CNPJ que conferem e aparecem no texto, sem repetir (para avisar quando há mais de um)."""
+    vistos = []
+    for m in list(_CNPJ.finditer(texto)) + list(_CPF.finditer(texto)):
+        d = re.sub(r"\D", "", m.group(0))
+        if documento_confere(d) and d not in vistos:
+            vistos.append(d)
+    return vistos
+
+
+def _confianca_doc(doc, texto):
+    if not doc:
+        return ""
+    if not documento_confere(doc):
+        return "baixa"
+    return "alta" if _DOC_ROTULADO.search(texto) else "media"
+
+
 def _limpa(nome):
     return re.sub(r"\s+", " ", str(nome or "")).strip(" .,;-\t")
 
@@ -81,6 +102,10 @@ def _data(dia, mes, ano, ano_padrao):
 
 
 def _periodo(texto, ano_padrao):
+    m = _CHECK.search(texto)
+    if m:
+        d1, m1, a1, d2, m2, a2 = m.groups()
+        return _data(d1, m1, a1 or a2, ano_padrao), _data(d2, m2, a2 or a1, ano_padrao)
     m = _PERIODO_DIAS.search(texto)
     if m:
         d1, d2, mes, ano = m.groups()
@@ -142,9 +167,18 @@ def extrair(assunto, texto, ano="", remetente=""):
         falta.append("estada")
     if not checkin:
         falta.append("datas")
+    for p in pessoas:   # quão firme é cada campo: "alta" = estava com o rótulo e confere; "media" = solto no texto; "baixa" = não confere
+        p["confianca"] = {"nome": "alta" if p["nome"] else "", "doc": _confianca_doc(p["doc"], texto)}
+    avisos = []
+    if len(pessoas) == 1 and len(_docs_distintos(texto)) > 1:
+        avisos.append("Há mais de um CPF/CNPJ no e-mail: o Painel usou o primeiro que confere. Veja qual é o do tomador.")
+    if titular is None and (hosp := _HOSPEDE.search(texto)):
+        titular = hosp
+    datas_firmes = bool(_CHECK.search(texto) or _PERIODO_DIAS.search(texto))
     return {"pessoas": pessoas, "titular": _limpa(titular.group(1)) if titular else "", "estada": estada.group(1) if estada else "",
             "checkin": checkin, "checkout": checkout, "valor_total": total.group(1) if total else "",
             "razao_social": _limpa(razao.group(1)) if razao else "", "tem": bool(pessoas), "email": email_informado(texto, remetente),
+            "confianca_datas": ("alta" if datas_firmes else "media") if checkin else "", "avisos": avisos,
             "completo": bool(pessoas) and not {"nome", "documento", "documento válido"} & set(falta), "falta": falta}
 
 

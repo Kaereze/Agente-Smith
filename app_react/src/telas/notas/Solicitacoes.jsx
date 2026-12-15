@@ -43,8 +43,10 @@ export default function Solicitacoes({ abrir, excluir, chavesProntas, emitirVari
                     <span className="nf-pend-dados"><span><i>Assunto</i> {s.assunto || "—"}</span><span><i>Chegou</i> {quando(s.recebido) || "—"}</span>{s.estada && <span><i>Estada</i> {s.estada}</span>}
                       {s.checkin && <span><i>Período</i> {s.checkin} a {s.checkout}</span>}</span>
                     {s.pessoas.map((x) => (
-                      <small key={x.parte} className="nf-pend-dica">{s.pessoas.length > 1 ? `NF ${x.parte}: ` : "Nota para: "}{x.nome || "sem nome"} · {x.doc ? formatarDoc(x.doc) : "sem documento"}{x.valor ? ` · R$ ${x.valor}` : ""}</small>
+                      <small key={x.parte} className="nf-pend-dica">{s.pessoas.length > 1 ? `NF ${x.parte}: ` : "Nota para: "}{x.nome || "sem nome"} · {x.doc ? formatarDoc(x.doc) : "sem documento"}{x.valor ? ` · R$ ${x.valor}` : ""}{x.confianca?.doc === "media" ? " · documento solto no texto, confira" : x.confianca?.doc === "baixa" ? " · documento não confere" : ""}</small>
                     ))}
+                    {(s.avisos || []).map((a) => <small key={a} className="nf-pend-dica atencao">{a}</small>)}
+                    {s.confianca_datas === "media" && <small className="nf-pend-dica">Datas lidas de uma frase solta: confira com a reserva.</small>}
                     {s.titular && <small className="nf-pend-dica">Titular da reserva escrito no e-mail: {s.titular}</small>}
                   </div>
                   <div className="nf-pend-sinais">

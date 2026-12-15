@@ -11,6 +11,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicado] — 2026-12-15 (Rondonópolis e Bahia: pedidos do formulário no Painel e descrição igual à nota real)
 
+- **Adicionado (15/12, leitura do e-mail):** nas solicitações por e-mail, cada campo lido agora diz o quão firme é (documento com rótulo "CPF/CNPJ" = alta; solto no texto = confira; não confere = baixa; datas de frase solta = confira). Dois CPF/CNPJ no mesmo pedido geram aviso em vez de escolha calada. Passa a ler "Check-in/Check-out" e "Hóspede:" (este só como titular da reserva, nunca como tomador). Nada é calculado nem adivinhado. `nfse_solicitacoes.py`.
 - **Adicionado (15/12, hotéis):** com **mais de 6 hotéis** a escolha do "Hotel da nota" vira uma lista com **busca** (nome, cidade ou CNPJ, sem acento); até 6 continua em botões. Em Pendentes entra o filtro **"Todos os hotéis"**. A lista de hotéis continua vindo de um lugar só (um arquivo `nota_<id>.json` por hotel no projeto de NFS-e). Arquivos `telas/notas/hoteis.js` e `SeletorHotel.jsx`.
 - **Corrigido (15/12):** a gravação das notas conferidas regravava a cada milissegundo porque a hora entrava na comparação; agora compara só os dados.
 - **Adicionado (15/12, fase 1 do plano do prompt):** as notas já **conferidas**, os rascunhos, as leituras do print, os pedidos já emitidos e os escondidos

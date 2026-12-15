@@ -32,7 +32,9 @@ def test_aviso_do_hotel_acha_estada_periodo_valor_e_empresa():
     d = s.extrair("RES: Reserva", AVISO, "2026")
     assert d["estada"] == "432156" and d["titular"] == "MARIA DE EXEMPLO" and d["valor_total"] == "202,00"
     assert (d["checkin"], d["checkout"]) == ("09/12/2026", "11/12/2026")
-    assert d["pessoas"] == [{"parte": 1, "nome": "Sindicato Exemplo Ltda", "doc": "11222333000181", "valor": ""}]
+    assert d["pessoas"] == [{"parte": 1, "nome": "Sindicato Exemplo Ltda", "doc": "11222333000181", "valor": "",
+                             "confianca": {"nome": "alta", "doc": "alta"}}]
+    assert d["confianca_datas"] == "alta" and d["avisos"] == []
     assert d["completo"] and d["falta"] == []
 
 
@@ -93,3 +95,25 @@ def test_email_informado_no_pedido_nunca_o_de_quem_mandou():
     assert f("Att, Maria maria@agencia.com", "maria@agencia.com") == ""
     assert f("a@exemplo.com ou b@exemplo.com") == ""
     assert f("Email: notafiscal@redeandradex.com.br") == ""
+
+
+def test_confianca_do_documento_rotulado_solto_e_errado():
+    assert s.extrair("x", "Nome: Ana Teste\nCPF 111.444.777-35", "2026")["pessoas"][0]["confianca"]["doc"] == "alta"
+    assert s.extrair("x", "Nome: Ana Teste\nmeu numero 111.444.777-35", "2026")["pessoas"][0]["confianca"]["doc"] == "media"
+    assert s.extrair("x", "Nome: Ana Teste\nCPF 111.444.777-36", "2026")["pessoas"][0]["confianca"]["doc"] == "baixa"
+
+
+def test_dois_documentos_no_mesmo_pedido_viram_aviso_e_nao_escolha_calada():
+    d = s.extrair("x", "Nome: Ana Teste\nCPF 111.444.777-35\nCNPJ 11.222.333/0001-81", "2026")
+    assert len(d["avisos"]) == 1 and "mais de um" in d["avisos"][0]
+    assert s.extrair("x", "Nome: Ana Teste\nCPF 111.444.777-35", "2026")["avisos"] == []
+
+
+def test_checkin_e_checkout_escritos_e_hospede_como_titular():
+    d = s.extrair("x", "Hóspede: Carlos Exemplo\nCheck-in: 10/12/2026\nCheck-out: 12/12/2026\nNome: Ana Teste\nCPF 111.444.777-35", "2026")
+    assert (d["checkin"], d["checkout"], d["confianca_datas"]) == ("10/12/2026", "12/12/2026", "alta")
+    assert d["titular"] == "Carlos Exemplo" and d["pessoas"][0]["nome"] == "Ana Teste"   # o hóspede não vira o tomador
+
+
+def test_datas_soltas_ficam_com_confianca_media():
+    assert s.extrair("x", "nota dos dias 30/11 a 03/12, CPF 111.444.777-35", "2026")["confianca_datas"] == "media"
