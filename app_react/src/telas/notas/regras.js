@@ -83,6 +83,7 @@ export const formVazio = () => ({
   valor_diaria: "", valor_consumo: "", valor_estacionamento: "", valor_despesas: "", valor_pet: "", valor_grupo: "", valor_total_diarias: "",
   inc: { diarias: true, consumo: true, estacionamento: false, despesas: false, pet: false, grupo: false },
   manual: false, rascunho: "",
+  envio_email: "",                           // só quando a nota vai para outro e-mail que não o do pedido (nota dividida); não entra na nota
   parte: "",                                 // "NF2": nota 2 do mesmo pedido (separa a referência de duas notas da mesma pessoa)
 });
 
@@ -253,6 +254,8 @@ export function corpoDaNota(f) {
   corpo.referencia = f.referencia;
   return corpo;
 }
+
+export const emailValido = (t) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(t || "").trim());
 
 export const temAlgo = (f) => !!(f.tomador_doc || f.tomador_nome || f.checkin || f.checkout || (f.manual && f.rascunho.trim())
   || ITENS.some(({ item, campo }) => f.inc[item] && String(f[campo]).trim() && numero(f[campo]) !== 0));

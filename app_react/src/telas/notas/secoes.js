@@ -5,7 +5,7 @@
 //     a 1 só com as diárias (e consumo, se pedido) e a 2 só com o estacionamento. Sem despesas de hospedagem.
 // A tela continua trabalhando com UM formulário (o da seção aberta, em loja.form/conferido/emissao/resposta/empresa); as outras
 // seções ficam guardadas em loja.secoes e trocam de lugar com a aberta (irParaSecao).
-import { ENDERECO, contas, daReserva, formVazio, formatarDoc, isoDe, noites, referenciaDe, so, temAlgo, virgula } from "./regras.js";
+import { ENDERECO, contas, daReserva, emailValido, formVazio, formatarDoc, isoDe, noites, referenciaDe, so, temAlgo, virgula } from "./regras.js";
 
 export const chaveSecao = (chave, i) => `${chave}#${i}`;
 const dinheiro = (n) => Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -57,6 +57,15 @@ export function envioDoPedido(p) {
   return { para: p?.email || "", email_id: m?.id || "", conta: m?.caixa || "" };
 }
 
+// Para quem vai o PDF desta nota. O e-mail do pedido, salvo quando esta nota tem OUTRO e-mail escrito (tomador diferente):
+// aí vai um e-mail novo para ele, sem responder à conversa do pedido (a resposta ao e-mail original leva as outras notas).
+export function envioDaNota(p, form) {
+  const base = envioDoPedido(p);
+  const outro = String(form?.envio_email || "").trim().toLowerCase();
+  if (!emailValido(outro) || outro === String(base.para || "").trim().toLowerCase()) return base;
+  return { para: outro, email_id: "", conta: base.conta };
+}
+
 export function contarSecoes(p) {
   const n = Math.max(1, Number(p.partes) || 1);
   if (n > 1) return n + (p.itens?.estacionamento ? 1 : 0);
@@ -101,7 +110,7 @@ export function separar(unica) {
 export function separarOutroTomador(unica) {
   const [diarias, estac] = separar(unica);
   const vazio = formVazio();
-  const quem = { tomador_nome: "", tomador_doc: "", tomador_cep: "", ...Object.fromEntries(ENDERECO.map((c) => [c, vazio[c] ?? ""])) };
+  const quem = { tomador_nome: "", tomador_doc: "", tomador_cep: "", envio_email: "", ...Object.fromEntries(ENDERECO.map((c) => [c, vazio[c] ?? ""])) };
   return [diarias, { ...estac, rotulo: "NF 2 · Estacionamento (outro tomador)", titular: false, form: { ...estac.form, ...quem } }];
 }
 
@@ -143,6 +152,7 @@ export function aplicarLeitura(e, r) {
     else if (s.tipo === "dividida") f = { ...comum, ...semValores(lido), valor_despesas: dono.valor_despesas, inc: SO("despesas") };
     else if (s.tipo === "diarias") f = { ...comum, valor_estacionamento: "", inc: { ...(incDoPedido(pedido || {}) || lido.inc), estacionamento: false, despesas: false } };
     else f = { ...comum, inc: (pedido && incDoPedido(pedido)) || lido.inc };
+    if (dono.envio_email) f.envio_email = dono.envio_email;   // o e-mail que o João escreveu para esta nota continua
     if (f.parte) f.referencia = referenciaDe(f.tomador_nome, f.estada, f.parte);
     // o endereço que a seção já tinha continua (é da pessoa), quando o CPF não mudou
     ENDERECO.forEach((c) => { if (dono[c] && so(dono.tomador_doc) === so(f.tomador_doc)) f[c] = dono[c]; });

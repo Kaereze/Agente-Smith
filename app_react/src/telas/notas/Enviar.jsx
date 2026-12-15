@@ -81,6 +81,10 @@ export default function Enviar({ hoteis }) {
         recado(`Não achei a caixa de e-mail de ${nomeDoHotel(escolhidas[0])} em nenhum PC. Nada foi enviado.`, true);
         return;
       }
+      // o e-mail do pedido sai da Caixa quando a resposta é enviada: se outra nota do mesmo pedido (para outro e-mail) ainda não foi, avisa
+      const emailsDoPedido = new Set(escolhidas.map((n) => dados?.[n.chave]?.email_id).filter(Boolean));
+      const faltaOutra = notas.some((n) => !chaves.includes(n.chave) && emailsDoPedido.has(dados?.[n.chave]?.email_id));
+      if (faltaOutra) recado("Este pedido tem outra nota ainda sem enviar (para outro e-mail). Ao enviar esta, o e-mail do hóspede sai da Caixa de Entrada: envie a outra também.", true);
       const anexos = [];
       for (const n of escolhidas) {
         const r = await fetch(`/nfse/nota/${n.chave}.pdf`, { credentials: "same-origin" });

@@ -15,7 +15,7 @@ import { copiar } from "./acoes.js";
 import { buscarEmpresa, useCadastroDaEmpresa } from "./cnpj.js";
 import { guardar, mudar, useLoja } from "./loja.js";
 import { ITENS, ENDERECO, so, brl, numero, aposMudarCampo, garantirCifrao, doRascunho, textoDoRascunho, referenciaDe,
-  ehCnpj, marcaDaNota, detalheDasDiarias, formatarDoc } from "./regras.js";
+  ehCnpj, emailValido, marcaDaNota, detalheDasDiarias, formatarDoc } from "./regras.js";
 
 const ICONE_DO_TOM = { erro: "fechar", grave: "alerta", aviso: "alerta", ok: "check" };
 const NOME_DO_TOM = { erro: "Ajustar", grave: "Atenção", aviso: "Conferir", ok: "Certo" };
@@ -172,7 +172,7 @@ function DoFormulario({ pedido, c, f }) {
 }
 
 export default function Conferente({ base, c, atual, lista, travado, emitida, conferindo, aviso, barra, aoDesligar }) {
-  const { form: f, conferido, print, pedido } = useLoja();
+  const { form: f, conferido, print, pedido, secoes } = useLoja();
   const { recado } = useAvisos();
   const empresa = useCadastroDaEmpresa();
   const [lado, setLado] = useState("nota");          // o que aparece à direita: a nota ou o print
@@ -221,6 +221,14 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
             <Campo id="nf-doc" rotulo="CPF ou CNPJ" col={6} dica={<DaReceita empresa={empresa} />}><Documento id="nf-doc" valor={f.tomador_doc} aoMudar={definir("tomador_doc")} /></Campo>
             <Campo id="nf-estada" rotulo="Nº da estada" col={6}><Texto id="nf-estada" inputMode="numeric" valor={f.estada} aoMudar={(v) => definirQuem("estada")(so(v).slice(0, 12))} placeholder="Do canto do print" /></Campo>
           </div>
+          {secoes.length > 1 && (
+            <div className="nf-campos">
+              <Campo id="nf-envio" rotulo="E-mail para enviar esta nota (só se for outro)" col={12}
+                dica={emailValido(f.envio_email) || !String(f.envio_email || "").trim() ? "Em branco: a nota vai para o e-mail do pedido. Preencha quando esta nota é de outra pessoa que quer receber no e-mail dela." : "Esse e-mail não parece válido."}>
+                <Texto id="nf-envio" type="email" valor={f.envio_email || ""} aoMudar={definir("envio_email")} placeholder="nome@exemplo.com" />
+              </Campo>
+            </div>
+          )}
           <Endereco key={print?.url || "sem-print"} f={f} />
         </Grupo>
 

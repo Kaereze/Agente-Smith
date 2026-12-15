@@ -9,7 +9,7 @@ import { Lista } from "./Conferente.jsx";
 import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { carregarHistorico, guardarNome } from "./acoes.js";
 import { baseDoHotel, ler, mudar } from "./loja.js";
-import { titularDaNota, envioDoPedido, pedidoDaSolicitacao } from "./secoes.js";
+import { titularDaNota, envioDaNota, pedidoDaSolicitacao } from "./secoes.js";
 import { brl, conferencia, corpoDaNota, estadaDaReferencia, formatarDoc } from "./regras.js";
 
 const incerta = (r) => !!r && !r.emitida && /NÃO sei se a nota/.test(`${r.erro || ""} ${r.relatorio || ""}`);
@@ -27,7 +27,7 @@ async function preparar(chaves, base) {
       || ler().rascunhos[doPedido]?.pedido || (ler().pedido?.chave === doPedido ? ler().pedido : null);
     const hotel = pedidoDe?.hotel_id || "cecomtur", dele = baseDoHotel(base, hotel);
     const corpo = hotel === "cecomtur" ? corpoDaNota(form) : { ...corpoDaNota(form), hotel };
-    const item = { titular: titularDaNota(form, leitura, pedidoDe), envio: envioDoPedido(pedidoDe), estada: String(form.estada || "") || estadaDaReferencia(ref), chave, rotulo: rotulo || "", hotel: base.hoteis?.length > 1 ? dele.nome : "", nome, doc: form.tomador_doc.trim(), ref, corpo, estado: "pronta", motivo: "", atencao: [], valor: 0, descricao: "" };
+    const item = { titular: titularDaNota(form, leitura, pedidoDe), envio: envioDaNota(pedidoDe, form), estada: String(form.estada || "") || estadaDaReferencia(ref), chave, rotulo: rotulo || "", hotel: base.hoteis?.length > 1 ? dele.nome : "", nome, doc: form.tomador_doc.trim(), ref, corpo, estado: "pronta", motivo: "", atencao: [], valor: 0, descricao: "" };
     if (ref && emitidas.includes(ref)) {
       saida.push({ ...item, estado: "fora", motivo: "Já emiti uma nota para esta reserva desde que o Painel abriu." });
       continue;
