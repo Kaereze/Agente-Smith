@@ -12,7 +12,7 @@ import NotaFornecedor from "./NotaFornecedor.jsx";
 import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { baixarPdf, carregarHistorico, copiar, guardarNome } from "./acoes.js";
 import { guardar, ler, limpar, mudar, useLoja, hotelDaTela } from "./loja.js";
-import { chaveSecao, titularDaNota, envioDoPedido, dividirTotal, emitidaSecao, juntar, rascunhosCom, secoesAtuais, separar, trabalhoDe } from "./secoes.js";
+import { chaveSecao, titularDaNota, envioDoPedido, dividirTotal, emitidaSecao, conservacao, juntar, rascunhosCom, secoesAtuais, separar, separarOutroTomador, trabalhoDe } from "./secoes.js";
 import { so, estadaDaReferencia, brl, contas, corpoDaNota, temAlgo, dataIncompleta, conferencia, marcaDaNota } from "./regras.js";
 
 const incertaDe = (r) => !!r && !r.emitida && /NÃO sei se a nota/.test(`${r.erro || ""} ${r.relatorio || ""}`);
@@ -99,6 +99,13 @@ function FaixaDeNotas({ aoAviso }) {
     mudar({ secoes: nova, secao: 0, ...trabalhoDe(nova[0]), conferido: "", resposta: null });
     aoAviso("Separei em duas notas: diárias e estacionamento, para a mesma pessoa.");
   };
+  const separarOutro = () => {
+    const u = todas[0];
+    guardar("Estacionamento para outro tomador");
+    const nova = separarOutroTomador({ ...u, form: e.form });
+    mudar({ secoes: nova, secao: 0, ...trabalhoDe(nova[0]), conferido: "", resposta: null });
+    aoAviso("Separei em duas notas. A do estacionamento está sem tomador: abra a NF 2 e digite o nome e o CPF/CNPJ de quem pagou.");
+  };
   const juntarAgora = () => {
     guardar("Notas juntadas");
     const nova = juntar(todas[0], todas[1]);
@@ -114,6 +121,7 @@ function FaixaDeNotas({ aoAviso }) {
   const unica = todas.length === 1 && todas[0].tipo === "unica";
   const separada = todas.length === 2 && todas[0].tipo === "diarias" && todas[1].tipo === "estacionamento";
   const dividida = todas.some((s) => s.tipo === "dividida");
+  const cons = conservacao(todas, e.leitura);
   const pedeEst = unica && e.form.inc?.estacionamento && e.form.inc?.diarias;
   return (
     <div className={`nf-faixa${pedeEst ? " dica" : ""}`}>
@@ -130,9 +138,15 @@ function FaixaDeNotas({ aoAviso }) {
           ))}
         </ol>
       )}
+      {cons && (
+        <p className={`nf-faixa-soma${cons.diferenca === 0 ? " ok" : " ruim"}`} role="status">
+          Total da reserva {brl(cons.total / 100)} · Soma das notas {brl(cons.soma / 100)} · {cons.diferenca === 0 ? "fecha" : `${cons.diferenca > 0 ? "faltam" : "sobram"} ${brl(Math.abs(cons.diferenca) / 100)}`}
+        </p>
+      )}
       <div className="nf-faixa-acoes">
         {dividida && <Botao pequeno onClick={dividir}>Dividir o total da reserva por {todas.filter((s) => s.tipo === "dividida").length}</Botao>}
         {unica && !algumaFeita && <Botao pequeno tipo={pedeEst ? "principal" : "fantasma"} onClick={separarAgora}>Separar estacionamento em outra nota</Botao>}
+        {unica && !algumaFeita && e.form.inc?.estacionamento && <Botao pequeno tipo="fantasma" onClick={separarOutro}>Estacionamento em nome de outra pessoa</Botao>}
         {separada && !algumaFeita && <Botao pequeno tipo="fantasma" onClick={juntarAgora}>Juntar de novo numa nota só</Botao>}
       </div>
     </div>
@@ -161,7 +175,8 @@ export default function Emitir({ base, aoDesligar }) {
   const resultado = emissao && !enviando && (emissao.chave === chave || incertaDe(emissao.r)) ? emissao.r : null;
   const jaFoi = !!emissao?.r && emissao.chave === chave && (emissao.r.emitida || incertaDe(emissao.r));
 
-  const lista = jaFoi ? [] : conferencia({ form: f, leitura, historico, resposta: atual, hoje: new Date().toLocaleDateString("sv-SE"), empresa, base });
+  const grupo = conservacao(secoesAtuais(useLoja()), leitura);   // soma das notas do pedido x total da reserva
+  const lista = jaFoi ? [] : conferencia({ form: f, leitura, historico, resposta: atual, hoje: new Date().toLocaleDateString("sv-SE"), empresa, base, grupo });
   if (!jaFoi && f.referencia.trim() && emitidas.includes(f.referencia.trim())) {
     lista.unshift({ tom: "grave", texto: "Já emiti uma nota para esta reserva desde que o Painel abriu. Emitir de novo cria OUTRA nota." });
   }

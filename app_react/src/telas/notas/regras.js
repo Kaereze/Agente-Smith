@@ -351,7 +351,7 @@ export const PROJETO_ANTIGO = "O projeto de NFS-e deste computador está desatua
 export const cnpjDaNota = (n) => (n.id_dps ? n.id_dps.slice(11, 25) : String(n.chave || "").slice(9, 23));
 export const hotelDe = (n, hoteis) => hoteis.find((h) => so(h.prestador_cnpj) === cnpjDaNota(n));
 
-export function conferencia({ form: f, leitura, historico, resposta, hoje, empresa, base }) {
+export function conferencia({ form: f, leitura, historico, resposta, hoje, empresa, base, grupo }) {
   const c = contas(f), itens = [];
   const por = (tom, texto) => itens.push({ tom, texto });
   if (base && !("ultima_nota" in base)) por("grave", PROJETO_ANTIGO);
@@ -359,6 +359,10 @@ export function conferencia({ form: f, leitura, historico, resposta, hoje, empre
   if (resposta) {
     [...(resposta.problemas || []), ...(resposta.erros_xsd || []).map((e) => "Esquema oficial: " + e), ...(resposta.erro ? [resposta.erro] : [])]
       .forEach((t) => por("erro", t));
+  }
+  if (grupo && grupo.diferenca !== 0) {   // várias notas do mesmo pedido: a soma tem que fechar com o total da reserva
+    const brlc = (c) => brl(Math.abs(c) / 100);
+    por("grave", `As notas deste pedido somam ${brlc(grupo.soma)} e a reserva tem ${brlc(grupo.total)}: ${grupo.diferenca > 0 ? "faltam" : "sobram"} ${brlc(grupo.diferenca)}. Confira se o hóspede pediu só uma parte.`);
   }
   if (ehCnpj(f.tomador_doc) && faltaEndereco(f)) por("erro", ENDERECO_DE_CNPJ);
   const situacao = empresa?.doc === so(f.tomador_doc) ? empresa.dados?.situacao : "";

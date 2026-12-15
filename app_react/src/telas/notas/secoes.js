@@ -5,7 +5,7 @@
 //     a 1 só com as diárias (e consumo, se pedido) e a 2 só com o estacionamento. Sem despesas de hospedagem.
 // A tela continua trabalhando com UM formulário (o da seção aberta, em loja.form/conferido/emissao/resposta/empresa); as outras
 // seções ficam guardadas em loja.secoes e trocam de lugar com a aberta (irParaSecao).
-import { ENDERECO, daReserva, formVazio, formatarDoc, isoDe, noites, referenciaDe, so, temAlgo, virgula } from "./regras.js";
+import { ENDERECO, contas, daReserva, formVazio, formatarDoc, isoDe, noites, referenciaDe, so, temAlgo, virgula } from "./regras.js";
 
 export const chaveSecao = (chave, i) => `${chave}#${i}`;
 const dinheiro = (n) => Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -96,6 +96,24 @@ export function separar(unica) {
   return [nova("NF 1 · Diárias", "diarias", { ...diarias, referencia: referenciaDe(f.tomador_nome, f.estada, "NF1") }),
     nova("NF 2 · Estacionamento", "estacionamento", { ...estac, referencia: referenciaDe(f.tomador_nome, f.estada, "NF2") })];
 }
+// Modo C do prompt (3.8b): as diárias ficam com o titular e o estacionamento vai em nome de OUTRA pessoa (CPF ou CNPJ).
+// A nota do estacionamento nasce sem tomador (nome, documento e endereço em branco) e NÃO herda o do titular: o João digita o dele.
+export function separarOutroTomador(unica) {
+  const [diarias, estac] = separar(unica);
+  const vazio = formVazio();
+  const quem = { tomador_nome: "", tomador_doc: "", tomador_cep: "", ...Object.fromEntries(ENDERECO.map((c) => [c, vazio[c] ?? ""])) };
+  return [diarias, { ...estac, rotulo: "NF 2 · Estacionamento (outro tomador)", titular: false, form: { ...estac.form, ...quem } }];
+}
+
+// Conservação do valor (regra 1 da nota dividida): a soma das notas do pedido tem que ser igual ao total lido na reserva.
+// Em centavos inteiros. null quando não dá para comparar (uma nota só, ou sem o total do print).
+export function conservacao(todas, leitura) {
+  const total = Math.round(Number(leitura?.valor_total) * 100);
+  if (todas.length < 2 || !(total > 0)) return null;
+  const soma = todas.reduce((a, s) => a + Math.round(contas(s.form).total * 100), 0);
+  return { total, soma, diferenca: total - soma };   // diferença > 0: faltam; < 0: sobram
+}
+
 export function juntar(diarias, estac) {
   const f = { ...diarias.form, valor_estacionamento: estac.form.valor_estacionamento, inc: { ...diarias.form.inc, estacionamento: true }, parte: "" };
   return nova("NF 1", "unica", { ...f, referencia: referenciaDe(f.tomador_nome, f.estada, "") });
