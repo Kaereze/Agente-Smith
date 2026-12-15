@@ -89,6 +89,7 @@ export default function Pendentes({ base, aoDesligar }) {
   const hotelFiltro = lojaTudo.hotelLista || "";   // "" = todos os hotéis (escolhido na lateral; o cabeçalho da tela segue ele)
   const setHotelFiltro = (id) => mudar({ hotelLista: id });
   const [fixados, setFixados] = useState(() => lerFixados(armazemLocal));
+  const [maisNovoPrimeiro, setMaisNovoPrimeiro] = useState(false);   // padrão: o pedido mais antigo primeiro (quem espera há mais tempo)
   const [verTudo, setVerTudo] = useState(false);   // "Mostrar mais": passa do limite de pedidos de uma vez
   const fixar = (id) => setFixados((f) => { const novo = f.includes(id) ? f.filter((x) => x !== id) : [...f, id]; gravarFixados(armazemLocal, novo); return novo; });
   useEffect(() => { setVerTudo(false); }, [hotelFiltro, busca, filtro]);
@@ -122,6 +123,8 @@ export default function Pendentes({ base, aoDesligar }) {
   const lista = useMemo(() => [...manuais, ...(pendentes || [])].filter((p) => !andamento(p, lojaTudo).completo && !escondidas.includes(p.chave)), [pendentes, manuais, feitas, escondidas, rascunhos]);   // eslint-disable-line react-hooks/exhaustive-deps
   const chavesProntas = (p) => { const a = andamento(p, lojaTudo); return Array.from({ length: a.n }, (_, i) => chaveSecao(p.chave, i)).filter((k) => prontas[k] && !feitas.includes(k) && !duvidosas.includes(k)); };
   const pedidoPronto = (p) => { const a = andamento(p, lojaTudo); return a.faltam === 0 && a.conferidas > 0; };
+  // O formulário não traz o nº da estada: ele vem do print (ou do e-mail) e é obrigatório para emitir.
+  const estadaDe = (p) => so(p.estada || rascunhos[p.chave]?.secoes?.[0]?.form?.estada || prontas[chaveSecao(p.chave, 0)]?.form?.estada || "");
   const confere = (p) => compararComPrint(p, leituras[p.chave] || rascunhos[p.chave]?.leitura);   // só avisa
   const pedeAtencao = (p) => !pedidoPronto(p) && (confere(p).estado === "confira" || p.partes > 1 || !!p.separar_estacionamento || !!p.pede_divisao);
   const porEmail = (lojaTudo.solicitacoes?.lista || []).filter((s) => s.tem).map(pedidoDaSolicitacao).filter((p) => !escondidas.includes(p.chave) && !andamento(p, lojaTudo).completo);
@@ -144,11 +147,13 @@ export default function Pendentes({ base, aoDesligar }) {
     const procurado = semAcento(busca), numeros = so(busca);
     const vistas = listaDoHotel.filter((p) => (filtro === "falta" ? !pedidoPronto(p) : filtro === "conferidas" ? pedidoPronto(p) : filtro === "atencao" ? pedeAtencao(p) : true))
       .filter((p) => !procurado || semAcento(p.nome).includes(procurado) || (numeros.length >= 3 && so(p.doc).includes(numeros)));
+    const sentido = maisNovoPrimeiro ? -1 : 1;
+    vistas.sort((a, b) => sentido * String(a.carimbo || "").localeCompare(String(b.carimbo || "")));
     const porDia = new Map();
     vistas.forEach((p) => { const d = p.data || ""; porDia.set(d, [...(porDia.get(d) || []), p]); });
     porDia.forEach((v, d) => porDia.set(d, [...v].sort((a, b) => Number(pedeAtencao(b)) - Number(pedeAtencao(a)))));   // quem pede atenção vem primeiro no dia
     // Muitos pedidos: mostra os primeiros (dia a dia, os mais novos antes) e deixa o resto atrás de "Mostrar mais".
-    const ordem = [...porDia.entries()].sort((a, b) => String(b[0]).localeCompare(String(a[0])));
+    const ordem = [...porDia.entries()].sort((a, b) => sentido * String(a[0]).localeCompare(String(b[0])));
     const corte = cortar(ordem.flatMap(([, v]) => v), LIMITE_PEDIDOS, verTudo);
     const mostrados = new Set(corte.itens.map((p) => p.chave));
     const grupos = ordem.map(([d, v]) => [d, v.filter((p) => mostrados.has(p.chave))]).filter(([, v]) => v.length);
@@ -199,6 +204,9 @@ export default function Pendentes({ base, aoDesligar }) {
           <span className="so-leitor">Procurar pedido</span>
           <input type="search" value={busca} placeholder="Nome ou CPF" onChange={(e) => setBusca(e.target.value)} />
         </label>
+        <button type="button" className="nf-ordem" title="Trocar a ordem da lista" onClick={() => setMaisNovoPrimeiro((v) => !v)}>
+          Ordem: {maisNovoPrimeiro ? "mais novo" : "mais antigo"} primeiro ▾
+        </button>
         <div className="abas-pilula" role="group" aria-label="Mostrar">
           {[["todas", `Todas (${listaDoHotel.length})`], ["atencao", `Pedem atenção (${listaDoHotel.filter(pedeAtencao).length})`], ["falta", `Falta conferir (${faltam})`], ["conferidas", `Conferidas (${pedidosProntos})`]].map(([v, t]) => (
             <button key={v} type="button" aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{t}</button>
@@ -206,7 +214,7 @@ export default function Pendentes({ base, aoDesligar }) {
         </div>
       </div>
       {erroPendentes && <p className="nf-situacao ruim" role="alert">{erroPendentes}</p>}
-      {infoPendentes.sem_pedido > 0 && <p className="nf-pend-fonte"><span className="aviso">{infoPendentes.sem_pedido} {infoPendentes.sem_pedido === 1 ? "e-mail não foi ligado" : "e-mails não foram ligados"} a um pedido da planilha: veja na Caixa de entrada.</span></p>}
+      {infoPendentes.sem_pedido > 0 && <p className="nf-pend-fonte"><span className="aviso">{infoPendentes.sem_pedido} {infoPendentes.sem_pedido === 1 ? "e-mail não foi ligado" : "e-mails não foram ligados"} a um pedido da planilha. <button type="button" className="nf-link" onClick={() => { window.location.hash = "correio"; }}>Ver na Caixa de entrada</button></span></p>}
       <div className="nf-pend-qr">
         <h3>Pedidos pelo QR code <span>formulário: os dados do hóspede vêm organizados</span></h3>
       </div>
@@ -217,7 +225,7 @@ export default function Pendentes({ base, aoDesligar }) {
         </div>
       ) : grupos.length === 0 ? <p className="resposta nf-pend-nada">Nenhum pedido com esse filtro.</p> : (
         <div className="nf-pend-grupos">
-          <div className="nf-pend-cab" aria-hidden="true"><span>Hóspede</span><span>CPF/CNPJ</span><span>Estadia</span><span>Pediu às</span><span>Situação</span><span /></div>
+          <div className="nf-pend-cab" aria-hidden="true"><span>Hóspede</span><span>CPF/CNPJ</span><span>Nº da estada</span><span>Período</span><span>Pediu às</span><span>Situação</span><span /></div>
           {grupos.map(([dia, itens]) => (
             <section key={dia} className="nf-pend-dia" aria-label={diaDe(dia)}>
               <h3>{diaDe(dia)} <span>{itens.length} {itens.length === 1 ? "pedido" : "pedidos"}</span></h3>
@@ -234,6 +242,7 @@ export default function Pendentes({ base, aoDesligar }) {
                         {p.valor_informado && <small className="nf-pend-dica">O hóspede escreveu {p.valor_informado} (só uma dica).</small>}
                       </b>
                       <span className="nf-pend-doc">{p.doc ? formatarDoc(p.doc) : "não informado"}</span>
+                      <span className={`nf-pend-nest${estadaDe(p) ? "" : " falta"}`}>{estadaDe(p) || "falta"}</span>
                       <span className="nf-pend-est">{estadia(p) || "—"}</span>
                       <span className="nf-pend-hora">{hora(p) || "—"}</span>
                       <span className={`nf-pend-estado${pronta ? " ok" : ""}`}>
@@ -253,7 +262,12 @@ export default function Pendentes({ base, aoDesligar }) {
                           ? <><Botao pequeno tipo="verde" icone="enviar" onClick={() => (a.n > 1 ? setLote(chavesProntas(p)) : abrirPedido(p, { emitir: true }))}>Emitir</Botao>
                             <Botao pequeno tipo="fantasma" onClick={() => abrirPedido(p)}>Rever</Botao></>
                           : <Botao pequeno tipo="principal" onClick={() => abrirPedido(p)}>{rascunhos[p.chave] ? "Continuar" : "Conferir"}</Botao>}
-                        <Botao pequeno tipo="fantasma" icone="lixo" titulo="Excluir da Caixa de entrada (tecla Delete)" onClick={() => excluir(p)}><span className="so-leitor">Excluir</span></Botao>
+                        <details className="nf-menu">
+                          <summary aria-label="Mais ações" title="Mais ações">⋮</summary>
+                          <div className="nf-menu-lista">
+                            <button type="button" onClick={(ev) => { ev.currentTarget.closest("details").open = false; excluir(p); }}>Descartar (Delete)</button>
+                          </div>
+                        </details>
                       </div>
                     </li>
                   );

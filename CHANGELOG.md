@@ -9,6 +9,13 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicado] — 2026-12-15 (Pendentes: nº da estada na lista, menu ⋮, ordem visível)
+
+- A lista de Pendentes ganha a coluna "Nº da estada" (vazio aparece em vermelho como "falta": sem ele a nota não emite) e a coluna "Período". O formulário não traz o número: ele vem do print ou do e-mail.
+- A lixeira saiu de perto do Conferir: "Descartar" fica no menu ⋮ da linha (continua com Desfazer de 10 s e a tecla Delete).
+- Ordem da lista: mais antigo primeiro (quem espera há mais tempo), escrita na tela; um clique troca para mais novo primeiro.
+- O aviso de e-mails não ligados a um pedido ganhou o botão "Ver na Caixa de entrada".
+
 ## [2026.12.15.1] — 2026-12-15 (Notas fiscais > Pendentes: hotéis na lateral e pedidos do QR code primeiro)
 
 - Os hotéis ficam numa lateral à esquerda: busca por nome, cidade ou CNPJ, estrela para fixar (o Cecomtur já vem fixado), quem tem pedido vem primeiro e quem pede atenção antes de todos; os hotéis sem pedido ficam atrás de "Mostrar os outros N hotéis". Com um hotel só, a tela continua como antes.
