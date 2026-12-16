@@ -9,7 +9,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
-## [Não publicado] — 2026-12-16 (Conferência: hóspede da reserva em maiúsculas)
+## [2026.12.16.1] — 2026-12-16 (Conferência: hóspede da reserva e nome do tomador em maiúsculas)
 
 - Nos quadros "Hóspede da reserva" e "O que o hóspede escreveu", tudo aparece em MAIÚSCULAS, e o CPF/CNPJ sem pontos nem traços.
 - O nome do tomador digitado ou colado sempre fica em MAIÚSCULAS. O campo editável de CPF/CNPJ continua com pontos (só o quadro de informação ficou sem).
