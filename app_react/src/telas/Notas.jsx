@@ -38,11 +38,23 @@ function Ligada({ base, podeLigar, sair, aoDesligar }) {
     return () => clearInterval(t);
   }, []);
   const esperando = (pendentes || []).filter((p) => !feitas.includes(p.chave));
+  // Faixa com o hotel no meio do topo (como o cabeçalho do extrato do PMS): em qual hotel está e em qual se emite.
+  const emTodos = aba === "pendentes" && !loja.hotelLista;
+  const faixaHotel = (aba === "emitir" || aba === "pendentes") && (emTodos
+    ? { nome: "Todos os hotéis", rotulo: "Vendo os pedidos de", sub: `${(base.hoteis || []).length || 1} ${(base.hoteis || []).length > 1 ? "hotéis" : "hotel"}` }
+    : { nome: doHotel.nome || "", rotulo: aba === "emitir" ? "Emitindo nota em" : "Vendo os pedidos de", sub: `${doHotel.municipio || ""} · CNPJ ${formatarDoc(doHotel.prestador_cnpj)}` });
   return (
     <main className="principal vidro nf">
       <div className="nf-tela">
+      {faixaHotel && faixaHotel.nome && (
+        <div className={`nf-hotel-faixa${aba === "emitir" ? " emitindo" : ""}`} role="status" aria-label={`${faixaHotel.rotulo} ${faixaHotel.nome}`}>
+          <small>{faixaHotel.rotulo}</small>
+          <strong>{faixaHotel.nome.toUpperCase()}</strong>
+          <span>{faixaHotel.sub}</span>
+        </div>
+      )}
       <CabecalhoTela icone="nota" titulo="Notas fiscais"
-        explica={`NFS-e · CNPJ ${formatarDoc(doHotel.prestador_cnpj)} · ${doHotel.municipio} · série ${doHotel.serie} · ${doHotel.p_tot_trib_sn ? `Simples Nacional, tributos aprox. ${percentual(doHotel.p_tot_trib_sn)}` : `tributos aprox. ${(doHotel.p_tot_trib || []).map(percentual).join(" / ")}`}%`}>
+        explica={`NFS-e · série ${doHotel.serie} · ${doHotel.p_tot_trib_sn ? `Simples Nacional, tributos aprox. ${percentual(doHotel.p_tot_trib_sn)}` : `tributos aprox. ${(doHotel.p_tot_trib || []).map(percentual).join(" / ")}`}%`}>
         {!real && <Etiqueta tipo="azul" icone="alerta">Modo de teste: não vale como nota</Etiqueta>}
         {!(base.hoteis?.length > 1) && (base.hoteis || []).filter((h) => Number.isInteger(h.certificado_dias) && h.certificado_dias <= 30).map((h) => (
           <Etiqueta key={h.id} tipo="ambar" icone="alerta">{h.certificado_dias < 0 ? `Certificado de ${h.nome} VENCIDO` : `Certificado de ${h.nome} vence em ${h.certificado_dias} ${h.certificado_dias === 1 ? "dia" : "dias"}`}</Etiqueta>

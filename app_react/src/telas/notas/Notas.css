@@ -382,3 +382,10 @@
 /* Quadros do hóspede na conferência: tudo em maiúsculas (nome, CPF sem pontos e traços, rótulos) */
 .nf-formulario { text-transform: uppercase; }
 .nf-formulario .nf-sub { text-transform: none; }
+
+/* Hotel no meio do topo: em qual hotel está e em qual se emite */
+.nf-hotel-faixa { display: grid; justify-items: center; gap: var(--esp-1); padding: var(--esp-3) var(--esp-5); text-align: center; background: var(--vidro-forte); border-bottom: 1px solid var(--vidro-borda); }
+.nf-hotel-faixa small { font-size: var(--tx-2); letter-spacing: .08em; text-transform: uppercase; color: var(--texto2); }
+.nf-hotel-faixa strong { font-size: var(--tx-7, 28px); line-height: 1.1; letter-spacing: .02em; color: var(--texto); }
+.nf-hotel-faixa span { font-size: var(--tx-3); color: var(--texto2); }
+.nf-hotel-faixa.emitindo { border-bottom: 2px solid var(--verde); }
