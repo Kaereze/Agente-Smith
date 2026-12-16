@@ -75,7 +75,7 @@ export async function guardarNome(chave, titular, estada, envio) {
 export async function baixarPdf(chave, recado, nomePadrao = "") {
   try {
     const r = await api("/api/nfse/baixar", { chave, nome: nomePadrao });
-    if (r?.ok) recado(`Salvo na sua pasta: ${String(r.caminho).split(/[\\/]/).pop()}`);
+    if (r?.ok) recado(`Salvo na sua pasta: ${String(r.caminho).split(/[\\/]/).pop()}${r.copiado ? ". Já está copiado: é só dar Ctrl+V para anexar." : ""}`);
     else recado(r?.motivo || "Não consegui salvar o PDF agora.", true);
   } catch {
     recado("Não consegui salvar o PDF agora. O Painel está ligado?", true);

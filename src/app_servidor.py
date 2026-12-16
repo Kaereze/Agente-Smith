@@ -1154,7 +1154,8 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
                 ok, caminho, motivo = nfse_ponte.salvar_na_pasta(cfg, PASTA_ESTADO, str(corpo.get("chave") or ""), nome_do_agente(),
                                                                  estado.nfse_servir, str(corpo.get("nome") or ""))
-                return self._json({"ok": ok, "caminho": caminho, "motivo": motivo})
+                # o arquivo também vai para a área de transferência: Ctrl+V já anexa a nota (pedido do João, 16/12/2026)
+                return self._json({"ok": ok, "caminho": caminho, "motivo": motivo, "copiado": bool(ok and nfse_ponte.copiar_arquivo_para_area(caminho))})
             if path in ("/api/nfse/guardar_nome", "/api/nfse/nome_da_nota"):   # nome do PDF: "NF n - TITULAR - ESTADA"
                 if not pode_nfse():
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)

@@ -529,3 +529,18 @@ def test_ponte_deixa_passar_so_a_rota_de_resolver_duvida_e_so_por_post_exato():
     assert nfse_ponte.caminho_ok("POST", "/api/duvida/resolver")
     assert not nfse_ponte.caminho_ok("POST", "/api/duvida/resolver/x") and not nfse_ponte.caminho_ok("POST", "/api/duvida")
     assert not nfse_ponte.caminho_ok("DELETE", "/api/duvida/resolver")
+
+
+def test_copiar_arquivo_para_a_area_de_transferencia_usa_o_windows_e_so_com_arquivo_que_existe(tmp_path):
+    arquivo = tmp_path / "NF 510 - MARIA EXEMPLO - 26700.pdf"
+    arquivo.write_bytes(b"%PDF-1.4")
+    chamadas = []
+
+    def falso(comando, **opcoes):
+        chamadas.append((comando, opcoes["env"]["PAINEL_ARQUIVO"]))
+        return type("R", (), {"returncode": 0})()
+    assert nfse_ponte.copiar_arquivo_para_area(str(arquivo), executar=falso) is True
+    assert "Set-Clipboard" in chamadas[0][0][-1] and chamadas[0][1] == str(arquivo)   # o caminho vai por variável, não dentro do comando
+    assert nfse_ponte.copiar_arquivo_para_area(str(tmp_path / "nao_existe.pdf"), executar=falso) is False
+    assert nfse_ponte.copiar_arquivo_para_area("", executar=falso) is False and len(chamadas) == 1
+    assert nfse_ponte.copiar_arquivo_para_area(str(arquivo), executar=lambda *a, **k: type("R", (), {"returncode": 1})()) is False

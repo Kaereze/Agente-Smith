@@ -386,6 +386,22 @@ def salvar_na_pasta(cfg, pasta_estado, chave, agente, servir, nome_padrao=""):
     return True, destino, ""
 
 
+def copiar_arquivo_para_area(caminho, executar=None):
+    """Deixa o ARQUIVO na área de transferência, como se tivesse sido copiado na pasta: Ctrl+V no e-mail, no WhatsApp ou numa pasta
+    anexa/cola o PDF. Só no Windows e na sessão de quem está na tela (a do Painel do João). O caminho vai por variável de ambiente
+    (nada de aspas no comando). -> True se o Windows aceitou."""
+    if os.name != "nt" or not caminho or not os.path.isfile(caminho):
+        return False
+    executar = executar or subprocess.run
+    try:
+        r = executar(["powershell.exe", "-NoProfile", "-NonInteractive", "-STA", "-Command", "Set-Clipboard -LiteralPath $env:PAINEL_ARQUIVO"],
+                     env={**os.environ, "PAINEL_ARQUIVO": caminho}, capture_output=True, timeout=20,
+                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return getattr(r, "returncode", 1) == 0
+
+
 def montar_pedido(metodo, caminho, corpo, cabecalhos, quem, pc):
     """Pedido que o PC do João manda ao Servidor RA (vai dentro do /rede/nfse, assinado e cifrado)."""
     return {"metodo": metodo, "caminho": caminho, "corpo_b64": base64.b64encode(corpo or b"").decode("ascii"),
