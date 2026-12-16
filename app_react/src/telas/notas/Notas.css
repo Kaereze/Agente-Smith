@@ -116,7 +116,7 @@
 .nf-botoes:empty { display: none; }
 .nf-botoes.fim { justify-content: flex-end; flex-wrap: nowrap; }
 .nf-escrever .nf-botoes { margin-top: var(--esp-2); }
-.nf-acao { grid-column: 1; grid-row: 2; position: sticky; bottom: var(--baixo, 0px); z-index: 5; display: flex; align-items: center; gap: var(--esp-4); flex-wrap: wrap;
+.nf-acao { grid-column: 1; grid-row: 2; position: sticky; bottom: var(--baixo, 0px); z-index: calc(var(--z-barra-fixa) + 1); display: flex; align-items: center; gap: var(--esp-4); flex-wrap: wrap;
   padding: var(--esp-3) var(--esp-4); border-radius: var(--raio-2); background: linear-gradient(var(--folha), var(--folha)), var(--cena1); border: 1px solid var(--vidro-borda); box-shadow: 0 -12px 32px -24px var(--sombra); }
 .nf-acao-situacao { flex: 1 1 180px; display: grid; gap: var(--esp-1); }
 .nf-acao-situacao small { font-size: var(--tx-1); color: var(--apagado); }
@@ -127,7 +127,6 @@
 .nf-situacao.ok { color: var(--verde-texto); }
 .nf-situacao.atencao { color: var(--ambar-texto); }
 .nf-situacao.ruim { color: var(--vermelho-texto); }
-.nf-gira { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid var(--verde-suave); border-top-color: var(--verde); animation: gira 1s linear infinite; }
 
 .nf-resultado { display: grid; gap: var(--esp-2); padding: var(--esp-4); border-radius: var(--raio-2); }
 .nf-resultado.ok { background: var(--verde-suave); }
@@ -167,7 +166,7 @@
 .nf-busca input::-webkit-search-cancel-button { display: none; }
 .nf-hotel-seletor { position: relative; flex: none; }
 .nf-hotel-botao { height: 40px; padding: 0 var(--esp-4); border-radius: var(--raio-3); background: var(--vidro-forte); border: 1px solid var(--vidro-borda); color: var(--texto); font-weight: 600; white-space: nowrap; }
-.nf-hotel-painel { position: absolute; z-index: 20; top: 46px; right: 0; width: min(340px, 90vw); padding: var(--esp-3); display: grid; gap: var(--esp-2); border-radius: var(--raio-2); }
+.nf-hotel-painel { position: absolute; z-index: var(--z-menu); top: 46px; right: 0; width: min(340px, 90vw); padding: var(--esp-3); display: grid; gap: var(--esp-2); border-radius: var(--raio-2); }
 .nf-hotel-painel ul { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow: auto; display: grid; gap: var(--esp-1); }
 .nf-hotel-painel li button { width: 100%; text-align: left; padding: var(--esp-2) var(--esp-3); border-radius: var(--raio-1); color: var(--texto); }
 .nf-hotel-painel li button:hover, .nf-hotel-painel li[aria-selected="true"] button { background: var(--sel-fundo); color: var(--sel-texto); }
@@ -203,7 +202,7 @@
   .nf-acao-botoes .botao { flex: 1 1 auto; min-width: 0; padding-inline: var(--esp-3); }
 }
 @media (max-width: 760px) { .nf-atalho { display: none; } }   /* sem teclado: o Painel esconde as teclas */
-@media (prefers-reduced-motion: reduce) { .nf-gira, .nf-barra i { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .nf-barra i { transition: none; } }
 
 /* Pendentes (ADR-22). Desenho pensado para ler de relance: contraste alto (texto principal e secundário, nunca o "apagado"),
    alvos grandes (44 px), uma ação por linha, status escrito (não só cor), grupos por dia. Só usa as cores do tema (claro e escuro). */
@@ -220,17 +219,17 @@
 .nf-pend-ferramentas { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); flex-wrap: wrap; }
 .nf-pend-nada { padding: var(--esp-5); text-align: center; color: var(--texto2); }
 .nf-pend-grupos { display: grid; gap: var(--esp-5); }
-.nf-pend-dia h3 { position: sticky; top: 0; z-index: 1; display: flex; align-items: baseline; gap: var(--esp-3); margin: 0 0 var(--esp-2); padding: var(--esp-2) var(--esp-1); font-size: var(--tx-4); font-weight: 700; color: var(--texto);
+.nf-pend-dia h3 { position: sticky; top: 0; z-index: var(--z-conteudo); display: flex; align-items: baseline; gap: var(--esp-3); margin: 0 0 var(--esp-2); padding: var(--esp-2) var(--esp-1); font-size: var(--tx-4); font-weight: 700; color: var(--texto);
   background: var(--folha); border-bottom: 1px solid var(--linha); }
 .nf-pend-dia h3 span { font-size: var(--tx-2); font-weight: 500; color: var(--texto2); }
 .nf-pend-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-3); }
 .nf-pend { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--esp-2) var(--esp-4); padding: var(--esp-4) var(--esp-4) var(--esp-4) var(--esp-5); border-radius: var(--raio-2); position: relative;
-  background: var(--vidro-forte); box-shadow: inset 0 0 0 1px var(--vidro-borda); transition: background .2s, box-shadow .2s; }
+  background: var(--vidro-forte); box-shadow: inset 0 0 0 1px var(--vidro-borda); transition: background var(--mov-normal), box-shadow var(--mov-normal); }
 .nf-pend::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 5px; border-radius: 0 var(--raio-1) var(--raio-1) 0; background: var(--ambar-texto); }
 .nf-pend.pronta { background: var(--verde-suave); box-shadow: inset 0 0 0 1.5px var(--verde); }
 .nf-pend.pronta::before { background: var(--verde); }
 .nf-pend.aberta { box-shadow: inset 0 0 0 2px var(--azul-texto); }
-.nf-pend.nova { animation: nf-chegou 1.6s ease-out 2; }
+.nf-pend.nova { animation: nf-chegou 1.2s ease-out 1; }   /* destaque verde que some, uma vez só */
 .nf-pend-quem { display: grid; gap: var(--esp-1); min-width: 0; }
 .nf-pend-nome { font-size: var(--tx-4); line-height: 1.25; color: var(--texto); overflow-wrap: anywhere; }
 .nf-pend-dados { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-4); font-size: var(--tx-3); color: var(--texto2); }
@@ -241,8 +240,7 @@
 .nf-pend-estado.ok { color: var(--verde-texto); }
 .nf-pend-acoes { display: flex; gap: var(--esp-2); align-items: center; justify-content: flex-end; }
 .nf-pend-acoes .botao { min-height: 44px; min-width: 112px; padding-inline: var(--esp-4); font-size: var(--tx-4); font-weight: 700; }
-@keyframes nf-chegou { 0% { transform: translateY(-6px); opacity: 0; box-shadow: 0 0 0 0 color-mix(in srgb, var(--verde) 55%, transparent); }
-  40% { transform: none; opacity: 1; box-shadow: 0 0 0 8px color-mix(in srgb, var(--verde) 0%, transparent); } 100% { transform: none; opacity: 1; } }
+@keyframes nf-chegou { from { background: color-mix(in srgb, var(--verde) 22%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .nf-pend.nova { animation: none; } }
 @media (max-width: 860px) { .nf-pend { grid-template-columns: minmax(0, 1fr) auto; } .nf-pend-sinais { grid-column: 1 / -1; justify-content: flex-start; order: 3; } }
 @media (max-width: 560px) { .nf-pend { grid-template-columns: minmax(0, 1fr); } .nf-pend-acoes { justify-content: stretch; } .nf-pend-acoes .botao { flex: 1; } }
@@ -287,7 +285,7 @@
 .nf-pend-topo { display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; padding: var(--esp-3) 0; }
 .nf-pend-progresso { flex: 1 1 240px; min-width: 200px; display: grid; gap: var(--esp-2); }
 .nf-pend-progresso p { margin: 0; font-size: var(--tx-4); color: var(--texto2); } .nf-pend-progresso b { font-size: var(--tx-6); color: var(--texto); line-height: 1; margin-right: var(--esp-1); }
-.nf-barra { height: 6px; border-radius: var(--raio-1); background: var(--vidro-borda); overflow: hidden; } .nf-barra i { display: block; height: 100%; background: var(--verde); border-radius: var(--raio-1); transition: width .3s; }
+.nf-barra { height: 6px; border-radius: var(--raio-1); background: var(--vidro-borda); overflow: hidden; } .nf-barra i { display: block; height: 100%; background: var(--verde); border-radius: var(--raio-1); transition: width var(--mov-normal); }
 .nf-pend-lista { gap: 0; border: 1px solid var(--vidro-borda); border-radius: var(--raio-1); }
 .nf-pend-cab, .nf-pend { display: grid; grid-template-columns: minmax(190px, 1.7fr) 150px 96px minmax(150px, 1.2fr) 64px minmax(120px, .9fr) 150px; align-items: center; gap: var(--esp-1) var(--esp-4); }
 .nf-pend-cab { padding: var(--esp-2) var(--esp-4) var(--esp-2) var(--esp-5); font-size: var(--tx-1); font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--apagado); }
@@ -361,7 +359,7 @@
 .nf-link { background: none; border: 0; padding: 0; color: var(--azul-texto); text-decoration: underline; cursor: pointer; font: inherit; }
 .nf-menu-botao { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: var(--raio-1); background: transparent; color: var(--texto); font-size: var(--tx-5); cursor: pointer; }
 .nf-menu-botao:hover, .nf-menu-botao[aria-expanded="true"] { background: var(--vidro-forte); }
-.nf-menu-lista { position: fixed; z-index: 40; width: 200px; padding: var(--esp-2); border-radius: var(--raio-1); background: var(--folha); box-shadow: 0 0 0 1px var(--vidro-borda), 0 8px 24px rgba(0,0,0,.18); }
+.nf-menu-lista { position: fixed; z-index: var(--z-menu); width: 200px; padding: var(--esp-2); border-radius: var(--raio-1); background: var(--folha); box-shadow: 0 0 0 1px var(--vidro-borda), 0 8px 24px rgba(0,0,0,.18); }
 .nf-menu-lista button { display: block; width: 100%; min-height: 44px; text-align: left; padding: 0 var(--esp-3); border: 0; border-radius: var(--raio-1); background: transparent; color: var(--texto); cursor: pointer; font: inherit; }
 .nf-menu-lista button:hover, .nf-menu-lista button:focus-visible { background: var(--vidro-forte); }
 .nf-menu-lista button.perigo { color: var(--vermelho-texto); }
@@ -371,8 +369,8 @@
 .principal.nf { padding: 0; background: none; box-shadow: none; border: 0; border-radius: 0; backdrop-filter: none; }
 .nf-tela { --baixo: 64px; max-width: none; margin: 0; min-height: 100%; display: flex; flex-direction: column; gap: 0; }
 .nf-tela > .bloco { background: transparent; box-shadow: none; backdrop-filter: none; border-radius: 0; flex: 1; padding: var(--esp-3) var(--esp-5) var(--esp-5); }
-.nf .entra { animation: tela-entra .2s ease-out backwards; animation-delay: 0s; }   /* uma entrada só, curta e igual em todas as seções */
-.nf-baixo { position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: var(--baixo); padding: 0 var(--esp-5); background: var(--folha); border-top: 1px solid var(--vidro-borda); }
+.nf .entra { animation: tela-entra var(--mov-normal) ease-out backwards; animation-delay: 0s; }   /* uma entrada só, curta e igual em todas as seções */
+.nf-baixo { position: sticky; bottom: 0; z-index: var(--z-barra-fixa); display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: var(--baixo); padding: 0 var(--esp-5); background: var(--folha); border-top: 1px solid var(--vidro-borda); }
 .nf-envio-achou { margin: 0; padding: var(--esp-3) var(--esp-4); font-size: var(--tx-3); }
 
 /* Faixa de notas do pedido: as notas e o "+" no topo da conferência */

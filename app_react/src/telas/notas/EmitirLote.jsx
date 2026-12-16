@@ -1,6 +1,7 @@
 // Emitir conferidas: as notas que o João já conferiu, numa janela só e com UM clique dele no final.
 // 1) a tela testa cada nota no esquema oficial (nada é enviado); 2) ele vê cada nota e o total em reais; 3) as notas saem UMA DE CADA
 // VEZ, e a primeira que falhar ou ficar na dúvida PARA o lote (as seguintes não são enviadas, e nada é repetido sozinho).
+import { GiradorPequeno } from "../../componentes/Carregando.jsx";
 import { useEffect, useRef, useState } from "react";
 import Botao from "../../componentes/Botao.jsx";
 import Etiqueta from "../../componentes/Etiqueta.jsx";
@@ -122,11 +123,11 @@ export default function EmitirLote({ base, chaves, aoFechar, aoDesligar }) {
   return (
     <Janela titulo={titulo} sub={real ? "Notas reais, com valor fiscal" : "Notas de teste, sem valor fiscal"} largura={720}
       aoFechar={fase === "preparando" || fase === "revisar" || fase === "fim" ? aoFechar : undefined} fecharFora={false} rodape={rodape}>
-      {fase === "preparando" && <p className="resposta" role="status"><i className="nf-gira" aria-hidden="true" /> Testando cada nota no esquema oficial… nada é enviado ainda.</p>}
+      {fase === "preparando" && <p className="resposta" role="status"><GiradorPequeno /> Testando cada nota no esquema oficial… nada é enviado ainda.</p>}
       {fase !== "preparando" && (
         <>
           {fase === "revisar" && <p className={`nf-aviso${real ? " real" : ""}`}>{real ? "Nota real: depois de emitida, só sai por cancelamento. As notas saem uma de cada vez e o lote para na primeira que falhar." : "Notas de teste (produção restrita), sem valor fiscal."}</p>}
-          {fase === "emitindo" && <p className="nf-aviso" role="status"><i className="nf-gira" aria-hidden="true" /> Cada nota pode levar até um minuto e meio. Não feche o Painel.</p>}
+          {fase === "emitindo" && <p className="nf-aviso" role="status"><GiradorPequeno /> Cada nota pode levar até um minuto e meio. Não feche o Painel.</p>}
           {parou && (
             <div className="nf-resultado erro" role="alert">
               <b>{parou.duvida ? `Parei na nota de ${parou.nome}: não sei se ela saiu. Consulte antes de tentar de novo.` : `Parei na nota de ${parou.nome}: ela não foi emitida.`}</b>
@@ -141,7 +142,7 @@ export default function EmitirLote({ base, chaves, aoFechar, aoDesligar }) {
                 <b className="nf-lote-valor">{n.estado === "fora" ? "—" : brl(n.valor)}</b>
                 <span className="nf-lote-estado">
                   {n.estado === "pronta" && <Etiqueta tipo="verde">Pronta</Etiqueta>}
-                  {n.estado === "enviando" && <Etiqueta tipo="azul"><i className="nf-gira" aria-hidden="true" /> Enviando</Etiqueta>}
+                  {n.estado === "enviando" && <Etiqueta tipo="azul"><GiradorPequeno /> Enviando</Etiqueta>}
                   {n.estado === "emitida" && <Etiqueta tipo="verde" icone="check">{n.dps ? `Emitida · DPS ${n.dps}` : "Emitida"}</Etiqueta>}
                   {n.estado === "fora" && <Etiqueta tipo="vermelho">Fica de fora</Etiqueta>}
                   {n.estado === "falhou" && <Etiqueta tipo="vermelho">Não emitida</Etiqueta>}

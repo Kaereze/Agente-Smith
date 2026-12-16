@@ -4,6 +4,8 @@
   /* Régua única (23/10 e 16/12/2026): espaço, letra e canto só por estes degraus. Exceção só com comentário. */
   --esp-1: 4px; --esp-2: 8px; --esp-3: 12px; --esp-4: 16px; --esp-5: 24px; --esp-6: 32px; --esp-7: 48px;
   --tx-1: 12px; --tx-2: 13px; --tx-3: 14px; --tx-4: 16px; --tx-5: 20px; --tx-6: 24px; --tx-7: 32px;
+  --z-conteudo: 1; --z-barra-fixa: 10; --z-menu: 40; --z-janela: 50; --z-aviso: 60;
+  --mov-rapido: 120ms; --mov-normal: 200ms; --mov-lento: 300ms; --mov-entra: cubic-bezier(.2, .8, .2, 1);
   --raio-1: 10px; --raio-2: 16px; --raio-3: 999px;
 }
 :root {

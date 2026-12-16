@@ -7,7 +7,7 @@ Gerado por `ferramentas/inventario_design.py`. Rode de novo para ver o "depois".
 - Quebras de tela (@media): **10** (560px, 700px, 720px, 760px, 860px, 900px, 1100px, 1180px, 1279px, 1500px)
 - Durações de movimento: **27** · curvas: **9** · @keyframes: **28**
 - Cores soltas fora de `tema.css`: **64** distintas, **138** usos
-- Seletores repetidos (mesmo seletor e mesma @media em mais de um lugar): **93**
+- Seletores repetidos (mesmo seletor e mesma @media em mais de um lugar): **92**
 - Riscos de corte/sobreposição: !important ×16, overflow: hidden ×42, position: absolute ×41, position: fixed ×14, position: sticky ×6
 
 ### Espaços (margin, padding, gap) (31 valores distintos)
@@ -77,7 +77,7 @@ Gerado por `ferramentas/inventario_design.py`. Rode de novo para ver o "depois".
 | Valor | Usos |
 |---|---|
 | `999px` | 56 |
-| `50%` | 43 |
+| `50%` | 42 |
 | `14px` | 23 |
 | `12px` | 22 |
 | `16px` | 21 |
@@ -108,13 +108,11 @@ Gerado por `ferramentas/inventario_design.py`. Rode de novo para ver o "depois".
 |---|---|
 | `-1  (.fundo-bolhas)` | 1 |
 | `1  (.dp-marca)` | 1 |
-| `1  (.nf-pend-dia h3)` | 1 |
 | `1  (.robo-vivo > i)` | 1 |
 | `100  (.cg-veu)` | 1 |
 | `101  (.cg-info)` | 1 |
 | `2  (.dp-topo)` | 1 |
 | `20  (.capsula)` | 1 |
-| `20  (.nf-hotel-painel)` | 1 |
 | `20  (.topo)` | 1 |
 | `25  (.capsula)` | 1 |
 | `3  (.mov-dica)` | 1 |
@@ -122,20 +120,22 @@ Gerado por `ferramentas/inventario_design.py`. Rode de novo para ver o "depois".
 | `30  (.fh-menu)` | 1 |
 | `30  (.rodape)` | 1 |
 | `35  (.busca-recente)` | 1 |
-| `4  (.nf-baixo)` | 1 |
 | `40  (.escolha-menu)` | 1 |
-| `40  (.nf-menu-lista)` | 1 |
 | `45  (.escrever-fundo)` | 1 |
 | `46  (.escrever-barra)` | 1 |
 | `48  (.menu-op)` | 1 |
 | `5  (.combo-lista)` | 1 |
 | `5  (.grafico-dica)` | 1 |
-| `5  (.nf-acao)` | 1 |
-| `50  (.janela-fundo)` | 1 |
 | `55  (.envios-canto)` | 1 |
 | `60  (.aviso-parado)` | 1 |
-| `60  (.avisos-canto)` | 1 |
 | `70  (.menu-email)` | 1 |
+| `calc(var(--z-barra-fixa) + 1)  (.nf-acao)` | 1 |
+| `var(--z-aviso)  (.avisos-canto)` | 1 |
+| `var(--z-barra-fixa)  (.nf-baixo)` | 1 |
+| `var(--z-conteudo)  (.nf-pend-dia h3)` | 1 |
+| `var(--z-janela)  (.janela-fundo)` | 1 |
+| `var(--z-menu)  (.nf-hotel-painel)` | 1 |
+| `var(--z-menu)  (.nf-menu-lista)` | 1 |
 
 ### Quebras de tela (10 valores distintos)
 
@@ -156,22 +156,22 @@ Gerado por `ferramentas/inventario_design.py`. Rode de novo para ver o "depois".
 
 | Valor | Usos |
 |---|---|
-| `2s` | 40 |
-| `3s` | 17 |
+| `2s` | 37 |
+| `3s` | 16 |
 | `22s` | 14 |
 | `18s` | 13 |
 | `25s` | 9 |
 | `4s` | 8 |
 | `15s` | 6 |
+| `1.2s` | 4 |
 | `1.3s` | 4 |
-| `1s` | 4 |
 | `45s` | 4 |
-| `1.2s` | 3 |
-| `1.6s` | 3 |
+| `1s` | 3 |
 | `2.4s` | 3 |
 | `0s` | 2 |
 | `1.1s` | 2 |
 | `1.4s` | 2 |
+| `1.6s` | 2 |
 | `2.6s` | 2 |
 | `55s` | 2 |
 | `5s` | 2 |
@@ -193,7 +193,7 @@ Gerado por `ferramentas/inventario_design.py`. Rode de novo para ver o "depois".
 | `ease-out` | 8 |
 | `cubic-bezier(.3, 1.6, .5, 1)` | 6 |
 | `ease` | 6 |
-| `linear` | 6 |
+| `linear` | 5 |
 | `cubic-bezier(.3, 1.4, .5, 1)` | 3 |
 | `cubic-bezier(.3, .7, .2, 1)` | 2 |
 | `cubic-bezier(.3, 1.5, .5, 1)` | 2 |
@@ -300,7 +300,7 @@ Gerado por `ferramentas/inventario_design.py`. Rode de novo para ver o "depois".
 | `rgba(34, 46, 39, .94)` | 1 |
 | `rgba(40, 46, 36, .14)` | 1 |
 
-### Sombras (50 valores distintos)
+### Sombras (48 valores distintos)
 
 | Valor | Usos |
 |---|---|
@@ -318,7 +318,6 @@ Gerado por `ferramentas/inventario_design.py`. Rode de novo para ver o "depois".
 | `inset 0 0 0 1px currentColor` | 2 |
 | `inset 0 0 0 2px var(--azul-texto)` | 2 |
 | `0 -12px 32px -24px var(--sombra)` | 1 |
-| `0 0 0 0 color-mix(in srgb, var(--verde) 55%, transparent)` | 1 |
 | `0 0 0 1.5px var(--c, var(--verde)), 0 4px 12px -6px rgba(0, ` | 1 |
 | `0 0 0 1px var(--vidro-borda), 0 8px 24px rgba(0,0,0,.18)` | 1 |
 | `0 0 0 2px var(--sel-fundo)` | 1 |
@@ -328,7 +327,6 @@ Gerado por `ferramentas/inventario_design.py`. Rode de novo para ver o "depois".
 | `0 0 0 3px var(--vermelho-suave)` | 1 |
 | `0 0 0 3px var(--vidro-forte)` | 1 |
 | `0 0 0 6px var(--vermelho-suave)` | 1 |
-| `0 0 0 8px color-mix(in srgb, var(--verde) 0%, transparent)` | 1 |
 | `0 0 0 8px transparent` | 1 |
 | `0 10px 22px -12px var(--sombra)` | 1 |
 | `0 10px 22px -12px var(--verde-esc)` | 1 |
@@ -439,9 +437,8 @@ Gerado por `ferramentas/inventario_design.py`. Rode de novo para ver o "depois".
 | `.rodape` | - | moldura/Moldura.css ×2 |
 | `.topo-busca` | - | moldura/Moldura.css ×2 |
 | `.trilha-anel` | - | componentes/Graficos.css ×2 |
-| `0%` | - | componentes/Bloco.css, telas/CaixaEntrada.css, telas/Robo.css, telas/VisaoGeral.css, telas/notas/Notas.css ×8 |
-| `100%` | - | componentes/Bloco.css, telas/CaixaEntrada.css, telas/Robo.css, telas/VisaoGeral.css, telas/notas/Notas.css ×8 |
-| `40%` | - | componentes/Bloco.css, telas/notas/Notas.css ×2 |
+| `0%` | - | componentes/Bloco.css, telas/CaixaEntrada.css, telas/Robo.css, telas/VisaoGeral.css ×7 |
+| `100%` | - | componentes/Bloco.css, telas/CaixaEntrada.css, telas/Robo.css, telas/VisaoGeral.css ×7 |
 | `50%` | - | componentes/Bloco.css, componentes/Carregando.css, componentes/Graficos.css, moldura/Moldura.css, telas/Gerencia.css, telas/Robo.css, telas/VisaoGeral.css ×7 |
 | `60%` | - | componentes/Bloco.css, telas/VisaoGeral.css ×2 |
 | `70%` | - | componentes/Bloco.css, telas/CaixaEntrada.css, telas/Robo.css, telas/VisaoGeral.css ×5 |
@@ -449,6 +446,6 @@ Gerado por `ferramentas/inventario_design.py`. Rode de novo para ver o "depois".
 | `:root` | - | estilo/tema.css, telas/agentes/Agentes.css ×3 |
 | `:root[data-tema="escuro"]` | - | estilo/tema.css, telas/agentes/Agentes.css ×2 |
 | `body` | - | estilo/base.css ×2 |
-| `from` | - | componentes/CarregandoTela.css, componentes/Graficos.css, componentes/Janela.css, estilo/base.css, telas/Robo.css, telas/VisaoGeral.css ×11 |
+| `from` | - | componentes/CarregandoTela.css, componentes/Graficos.css, componentes/Janela.css, estilo/base.css, telas/Robo.css, telas/VisaoGeral.css, telas/notas/Notas.css ×12 |
 | `input` | - | estilo/base.css ×2 |
 | `to` | - | componentes/Bloco.css, componentes/Carregando.css, componentes/CarregandoTela.css, estilo/base.css ×4 |

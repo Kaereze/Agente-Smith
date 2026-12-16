@@ -1,5 +1,6 @@
 // Solicitações por e-mail do Cecomtur (ADR-25): e-mails que pedem nota e não são o formulário. O Painel lê o que está ESCRITO
 // (CPF/CNPJ, nome, estada, período, valor) e mostra o que falta. Só ajuda a preencher: quem confere e emite é o João.
+import { GiradorPequeno } from "../../componentes/Carregando.jsx";
 import { useLoja } from "./loja.js";
 import Botao from "../../componentes/Botao.jsx";
 import Etiqueta from "../../componentes/Etiqueta.jsx";
@@ -27,7 +28,7 @@ export default function Solicitacoes({ hotelFiltro = "" }) {
         </Botao>
       </div>
       {erroSolicitacoes && <p className="nf-situacao ruim" role="alert">{erroSolicitacoes}</p>}
-      {lendoSolicitacoes && <p className="resposta" role="status"><i className="nf-gira" aria-hidden="true" /> Lendo o texto de cada e-mail no PC dele. Pode levar um minuto.</p>}
+      {lendoSolicitacoes && <p className="resposta" role="status"><GiradorPequeno /> Lendo o texto de cada e-mail no PC dele. Pode levar um minuto.</p>}
       {solicitacoes && !lendoSolicitacoes && (
         <>
           <p className="nf-pend-fonte">{solicitacoes.candidatos} {solicitacoes.candidatos === 1 ? "e-mail pede nota" : "e-mails pedem nota"}: {comDados.length} com dados lidos, {semDados.length} sem dados.

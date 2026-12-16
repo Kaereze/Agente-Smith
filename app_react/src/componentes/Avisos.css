@@ -1,4 +1,4 @@
-.avisos-canto { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 60; display: grid; gap: 8px; justify-items: center;
+.avisos-canto { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: var(--z-aviso); display: grid; gap: 8px; justify-items: center;
   width: min(560px, calc(100vw - 32px)); pointer-events: none; }
 .aviso-curto, .aviso-desfazer { pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: 100%; padding: 10px 16px; border-radius: 16px;
   background: var(--principal-fundo); color: var(--principal-texto); font-weight: 600; font-size: 13.5px; box-shadow: 0 14px 34px -14px rgba(0, 0, 0, .55);

@@ -1,6 +1,7 @@
 // Emitir, em dois passos: primeiro o print (ou preencher à mão), depois o conferente, com a nota à vista.
 // O teste no esquema oficial é automático e não envia nada; emitir pede o "Conferir" e ainda a confirmação numa janela
 // com o resumo.
+import { GiradorPequeno } from "../../componentes/Carregando.jsx";
 import { useEffect, useRef, useState } from "react";
 import Botao from "../../componentes/Botao.jsx";
 import Janela from "../../componentes/Janela.jsx";
@@ -293,7 +294,7 @@ export default function Emitir({ base, aoDesligar }) {
     <div className="nf-acao">
       <div className="nf-acao-situacao">
         <b className="nf-acao-valor">{c.valido && c.total > 0 ? brl(c.total) : "R$ —"}</b>
-        <p className={`nf-situacao ${situacao[0]}`} role="status">{enviando && <i className="nf-gira" aria-hidden="true" />}{situacao[1]}</p>
+        <p className={`nf-situacao ${situacao[0]}`} role="status">{enviando && <GiradorPequeno />}{situacao[1]}</p>
         {!jaFoi && !base.emissao && <small>Emissão desligada: {base.motivo || "a tela foi aberta sem o certificado"}.</small>}
       </div>
       <div className="nf-acao-botoes">
