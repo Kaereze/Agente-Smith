@@ -9,7 +9,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
-## [Não publicado] — 2026-12-16 (Hotel também em Pendentes)
+## [2026.12.16.5] — 2026-12-16 (Hotel também em Pendentes)
 
 - A etiqueta com o nome do hotel no meio do cabeçalho também aparece em Pendentes ("Pedidos de Cecomtur", "Pedidos de Todos os hotéis"), não só na conferência.
 
