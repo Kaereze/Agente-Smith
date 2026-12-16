@@ -20,6 +20,7 @@ import { novoPedidoManual, andamento, chaveSecao, criarSecoes, rascunhosCom, tra
 import { guardar, ler, mudar, useLoja } from "./loja.js";
 import { hotelDoPedido, nomeDoHotel } from "./hoteis.js";
 import HoteisLateral from "./HoteisLateral.jsx";
+import MenuLinha from "./MenuLinha.jsx";
 import { LIMITE_PEDIDOS, cortar, gravarFixados, lerFixados } from "./lateral.js";
 
 const armazemLocal = (() => { try { return window.localStorage; } catch { return null; } })();
@@ -262,12 +263,7 @@ export default function Pendentes({ base, aoDesligar }) {
                           ? <><Botao pequeno tipo="verde" icone="enviar" onClick={() => (a.n > 1 ? setLote(chavesProntas(p)) : abrirPedido(p, { emitir: true }))}>Emitir</Botao>
                             <Botao pequeno tipo="fantasma" onClick={() => abrirPedido(p)}>Rever</Botao></>
                           : <Botao pequeno tipo="principal" onClick={() => abrirPedido(p)}>{rascunhos[p.chave] ? "Continuar" : "Conferir"}</Botao>}
-                        <details className="nf-menu">
-                          <summary aria-label="Mais ações" title="Mais ações">⋮</summary>
-                          <div className="nf-menu-lista">
-                            <button type="button" onClick={(ev) => { ev.currentTarget.closest("details").open = false; excluir(p); }}>Descartar (Delete)</button>
-                          </div>
-                        </details>
+                        <MenuLinha itens={[{ texto: "Descartar (Delete)", perigo: true, aoEscolher: () => excluir(p) }]} />
                       </div>
                     </li>
                   );

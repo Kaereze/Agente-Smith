@@ -9,6 +9,12 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicado] — 2026-12-16 (Design: menu ⋮ sem corte e inventário de design)
+
+- O menu ⋮ da linha de Pendentes abria dentro de uma lista que cortava tudo que passava da borda. Agora abre em cima de tudo, para o lado que couber, fecha com clique fora ou Esc, navega com as setas, e o botão tem 44 px. Só o "Descartar" é vermelho (Fitts, Nielsen 3, Região comum).
+- Saiu uma barra de progresso duplicada (havia duas definições diferentes de `.nf-barra`).
+- Novo `ferramentas/inventario_design.py`: lê todos os CSS e gera `Segundo Cérebro/6 Documentos/Design/inventario.md` (espaços, letras, cantos, camadas, movimento, cores soltas, seletores repetidos, quebras de tela). É o "antes" para medir a limpeza.
+
 ## [2026.12.16.1] — 2026-12-16 (Conferência: hóspede da reserva e nome do tomador em maiúsculas)
 
 - Nos quadros "Hóspede da reserva" e "O que o hóspede escreveu", tudo aparece em MAIÚSCULAS, e o CPF/CNPJ sem pontos nem traços.

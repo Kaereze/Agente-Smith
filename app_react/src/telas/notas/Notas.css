@@ -61,8 +61,6 @@
 .nf-lido-texto b span { font-weight: 400; color: var(--apagado); }
 .nf-lido-texto > span { font-size: 13px; color: var(--texto2); }
 .nf-lido-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
-.nf-barra { display: block; height: 6px; border-radius: 6px; background: var(--cinza); overflow: hidden; margin-top: 4px; }
-.nf-barra i { display: block; height: 100%; background: var(--verde); transition: width .2s; }
 .nf-ampliado { display: block; width: 100%; height: auto; border-radius: 10px; background: #fff; }
 .nf-texto-lido.campo { height: auto; font: 12.5px/1.5 ui-monospace, Consolas, monospace; }
 
@@ -290,7 +288,7 @@
 .nf-pend-progresso { flex: 1 1 240px; min-width: 200px; display: grid; gap: 6px; }
 .nf-pend-progresso p { margin: 0; font-size: 15px; color: var(--texto2); } .nf-pend-progresso b { font-size: 26px; color: var(--texto); line-height: 1; margin-right: 2px; }
 .nf-barra { height: 6px; border-radius: 3px; background: var(--vidro-borda); overflow: hidden; } .nf-barra i { display: block; height: 100%; background: var(--verde); border-radius: 3px; transition: width .3s; }
-.nf-pend-lista { gap: 0; border: 1px solid var(--vidro-borda); border-radius: 12px; overflow: hidden; }
+.nf-pend-lista { gap: 0; border: 1px solid var(--vidro-borda); border-radius: 12px; }
 .nf-pend-cab, .nf-pend { display: grid; grid-template-columns: minmax(190px, 1.7fr) 150px 96px minmax(150px, 1.2fr) 64px minmax(120px, .9fr) 150px; align-items: center; gap: 4px 14px; }
 .nf-pend-cab { padding: 6px 16px 6px 20px; font-size: 12px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--apagado); }
 .nf-pend { padding: 9px 12px 9px 20px; border-radius: 0; background: transparent; box-shadow: none; border-top: 1px solid var(--vidro-borda); }
@@ -361,13 +359,13 @@
 .nf-pend-nest.falta { color: var(--vermelho-texto); font-weight: 700; }
 .nf-ordem { height: 40px; padding: 0 14px; border-radius: 999px; background: var(--vidro-forte); border: 1px solid var(--vidro-borda); color: var(--texto); cursor: pointer; font-size: 13px; }
 .nf-link { background: none; border: 0; padding: 0; color: var(--azul-texto); text-decoration: underline; cursor: pointer; font: inherit; }
-.nf-menu { position: relative; }
-.nf-menu summary { list-style: none; cursor: pointer; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; font-size: 1.2rem; }
-.nf-menu summary::-webkit-details-marker { display: none; }
-.nf-menu summary:hover, .nf-menu[open] summary { background: var(--vidro-forte); }
-.nf-menu-lista { position: absolute; right: 0; top: 38px; z-index: 5; min-width: 180px; padding: 6px; border-radius: 12px; background: var(--folha); box-shadow: 0 0 0 1px var(--vidro-borda), 0 8px 24px rgba(0,0,0,.18); }
-.nf-menu-lista button { width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--vermelho-texto); cursor: pointer; font: inherit; }
-.nf-menu-lista button:hover { background: var(--vermelho-suave); }
+.nf-menu-botao { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 12px; background: transparent; color: var(--texto); font-size: 1.3rem; cursor: pointer; }
+.nf-menu-botao:hover, .nf-menu-botao[aria-expanded="true"] { background: var(--vidro-forte); }
+.nf-menu-lista { position: fixed; z-index: 40; width: 200px; padding: 6px; border-radius: 12px; background: var(--folha); box-shadow: 0 0 0 1px var(--vidro-borda), 0 8px 24px rgba(0,0,0,.18); }
+.nf-menu-lista button { display: block; width: 100%; min-height: 44px; text-align: left; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--texto); cursor: pointer; font: inherit; }
+.nf-menu-lista button:hover, .nf-menu-lista button:focus-visible { background: var(--vidro-forte); }
+.nf-menu-lista button.perigo { color: var(--vermelho-texto); }
+.nf-menu-lista button.perigo:hover, .nf-menu-lista button.perigo:focus-visible { background: var(--vermelho-suave); }
 
 /* Notas fiscais em tela cheia: sem moldura de cartão, sem faixa central; as seções ficam embaixo. */
 .principal.nf { padding: 0; background: none; box-shadow: none; border: 0; border-radius: 0; backdrop-filter: none; }
