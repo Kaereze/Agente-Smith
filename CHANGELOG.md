@@ -9,7 +9,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
-## [Não publicado] — 2026-12-16 (Pendentes: hotel novo não some e aviso por hotel)
+## [2026.12.16.3] — 2026-12-16 (Hotel bem à vista, nome do arquivo pelo hóspede do print, aviso por hotel em Pendentes)
 
 - O arquivo da nota leva o nome do HÓSPEDE da reserva, como está no quadro "Hóspede" do print (NF número - NOME DO HÓSPEDE - ESTADA), e não o nome do tomador. Antes, quando o extrato não traz CPF ao lado do nome (Bahia), o arquivo saía com o nome do tomador.
 - Notas fiscais: o nome do hotel aparece grande, no meio do topo (como o cabeçalho do extrato do PMS), em Pendentes e na conferência/emissão. Na conferência diz "Emitindo nota em BAHIA HOTEL", com cidade e CNPJ; em Pendentes sem hotel escolhido diz "Todos os hotéis" (antes mostrava o CNPJ do Cecomtur).
