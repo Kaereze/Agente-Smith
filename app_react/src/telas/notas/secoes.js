@@ -47,8 +47,9 @@ export function pedidoDaSolicitacao(s) {
 export const novoPedidoManual = () => ({ chave: `manual:${Date.now()}`, origem: "manual", nome: "", doc: "", cep: "", checkin: "", checkout: "", partes: 1, itens: null,
   data: new Date().toLocaleDateString("sv-SE"), carimbo: `${new Date().toLocaleDateString("sv-SE")} ${new Date().toTimeString().slice(0, 5)}` });
 
-// Nome que vai no arquivo da nota: o titular da reserva (o do print; senão o que o formulário/e-mail diz; senão quem recebe a nota).
-export const titularDaNota = (form, leitura, pedido) => String(leitura?.nome || pedido?.titular || form?.tomador_nome || "").trim();
+// Nome que vai no arquivo da nota: o HÓSPEDE DA RESERVA, como está no print (quadro "Hóspede"); senão o que o formulário/e-mail diz;
+// senão quem recebe a nota. O tomador pode ser outra pessoa, e o arquivo não leva o nome dele.
+export const titularDaNota = (form, leitura, pedido) => String(leitura?.hospede || leitura?.nome || pedido?.titular || form?.tomador_nome || "").trim();
 
 // Para quem a nota vai depois (aba Enviar): o e-mail INFORMADO no pedido (formulário ou escrito na mensagem), nunca o do remetente;
 // e o e-mail do pedido que está na caixa, para responder nele.

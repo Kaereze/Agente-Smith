@@ -65,3 +65,9 @@ def test_tirar_a_ultima_volta_a_nota_original_e_so_tira_a_ultima():
               "const res = s.tirarNota({ ...estado(n), secao: 1, form: n[1].form, prontas: { 'p1#0': 1, 'p1#1': 1 } });"
               "console.log(JSON.stringify({ cedo, tipo: res.secoes.map((x) => x.tipo), ficou: Object.keys(res.prontas) }))")
     assert d["cedo"] is None and d["tipo"] == ["unica"] and d["ficou"] == []
+
+
+def test_nome_do_arquivo_e_o_hospede_do_print_e_nao_o_tomador():
+    d = _node("console.log(JSON.stringify({ a: s.titularDaNota({ tomador_nome: 'CARLOS EXEMPLO' }, { hospede: 'MARIA EXEMPLO' }, { titular: 'OUTRA' }), "
+              "b: s.titularDaNota({ tomador_nome: 'CARLOS EXEMPLO' }, null, null), c: s.titularDaNota({ tomador_nome: 'CARLOS EXEMPLO' }, { nome: 'ANA EXEMPLO' }, null) }))")
+    assert d == {"a": "MARIA EXEMPLO", "b": "CARLOS EXEMPLO", "c": "ANA EXEMPLO"}
