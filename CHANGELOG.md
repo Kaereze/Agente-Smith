@@ -9,18 +9,18 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
-## [Não publicado] — 2026-12-16 (Design: animações e camadas de Notas fiscais)
+## [2026.12.16.2] — 2026-12-16 (Design: menu ⋮ sem corte, régua única, barra de emitir fixa, animações e camadas)
 
 - Um só indicador de carregando na tela de Notas (o do Painel, `GiradorPequeno`); saiu o `.nf-gira`, que era outro círculo girando (Similaridade, Nielsen 4).
 - O destaque de pedido novo agora é um fundo verde que some em 1,2 s, uma vez só (antes tremia e repetia 2 vezes por 1,6 s). A barra de progresso e as trocas de cor usam 200 ms (Doherty, Selective Attention).
 - Tokens de camada (`--z-conteudo 1`, `--z-barra-fixa 10`, `--z-menu 40`, `--z-janela 50`, `--z-aviso 60`) e de movimento (`--mov-rapido 120`, `--mov-normal 200`, `--mov-lento 300`) em `tema.css`. Notas fiscais, Janela e Avisos já usam; o resto do Painel ainda tem os números antigos.
 
-## [Não publicado] — 2026-12-16 (Design: régua única e barra de emitir fixa)
+### Também nesta versão — 2026-12-16 (Design: régua única e barra de emitir fixa)
 
 - Régua única em `estilo/tema.css`: espaço 4/8/12/16/24/32/48, letra 12/13/14/16/20/24/32, canto 10/16/pílula (`--esp-*`, `--tx-*`, `--raio-*`). Toda a tela de Notas fiscais (`Notas.css`, 290 valores) foi encaixada nesses degraus. Pode mudar o tamanho de alguns textos e espaços em 1 a 4 px (Proximidade, Aesthetic-Usability).
 - A barra "R$ total · Conferir · Emitir nota" gruda acima da barra de abas (antes as duas ficavam coladas no mesmo canto e uma cobria a outra). Altura da barra de abas fixa em 64 px (Fitts, Doherty).
 
-## [Não publicado] — 2026-12-16 (Design: menu ⋮ sem corte e inventário de design)
+### Também nesta versão — 2026-12-16 (Design: menu ⋮ sem corte e inventário de design)
 
 - O menu ⋮ da linha de Pendentes abria dentro de uma lista que cortava tudo que passava da borda. Agora abre em cima de tudo, para o lado que couber, fecha com clique fora ou Esc, navega com as setas, e o botão tem 44 px. Só o "Descartar" é vermelho (Fitts, Nielsen 3, Região comum).
 - Saiu uma barra de progresso duplicada (havia duas definições diferentes de `.nf-barra`).
