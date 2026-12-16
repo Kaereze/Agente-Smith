@@ -43,8 +43,12 @@ function Ligada({ base, podeLigar, sair, aoDesligar }) {
       <div className="nf-tela">
       <CabecalhoTela icone="nota" titulo="Notas fiscais"
         explica={`NFS-e · ${aba === "pendentes" && !loja.hotelLista ? "" : `CNPJ ${formatarDoc(doHotel.prestador_cnpj)} · ${doHotel.municipio} · `}série ${doHotel.serie} · ${doHotel.p_tot_trib_sn ? `Simples Nacional, tributos aprox. ${percentual(doHotel.p_tot_trib_sn)}` : `tributos aprox. ${(doHotel.p_tot_trib || []).map(percentual).join(" / ")}`}%`}>
-        {aba === "emitir" && doHotel.nome && (   // em qual hotel se emite: no meio do cabeçalho, no mesmo estilo das etiquetas (em Pendentes o título da lista já diz o hotel)
-          <span className="nf-hotel-meio" role="status"><small>Emitindo em</small><b>{doHotel.nome}</b>{doHotel.municipio && <small>{doHotel.municipio}</small>}</span>
+        {(aba === "emitir" || aba === "pendentes") && (   // em qual hotel está / em qual se emite: no meio do cabeçalho, no estilo das etiquetas
+          <span className="nf-hotel-meio" role="status">
+            <small>{aba === "emitir" ? "Emitindo em" : "Pedidos de"}</small>
+            <b>{aba === "pendentes" && !loja.hotelLista ? "Todos os hotéis" : doHotel.nome}</b>
+            {!(aba === "pendentes" && !loja.hotelLista) && doHotel.municipio && <small>{doHotel.municipio}</small>}
+          </span>
         )}
         {!real && <Etiqueta tipo="azul" icone="alerta">Modo de teste: não vale como nota</Etiqueta>}
         {!(base.hoteis?.length > 1) && (base.hoteis || []).filter((h) => Number.isInteger(h.certificado_dias) && h.certificado_dias <= 30).map((h) => (
