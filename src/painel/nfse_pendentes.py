@@ -174,9 +174,6 @@ JANELA_LIGACAO_SEGUNDOS = 2 * 3600   # o e-mail do robô chega alguns minutos de
 # Formulário do Rondonópolis e do Bahia (15/12/2026): o e-mail começa com "Operador: <e-mail do próprio hotel>", sem o endereço do
 # hóspede. Aí só a hora liga o e-mail ao pedido (chega de 1 a 12 min depois), e só quando UM pedido do hotel cai nesta janela.
 JANELA_SO_HORA_SEGUNDOS = 20 * 60
-# Hotel que não é o Cecomtur (16/12/2026): o pedido do formulário entra na lista MESMO sem e-mail na caixa dele (a caixa do Boa Viagem
-# quase não recebe o e-mail do robô, e o pedido ficava invisível). Vale o pedido da planilha, sem NF, destes últimos dias.
-DIAS_SO_PLANILHA = 4
 _ENVIADO_POR = re.compile(r"Enviado por:\s*([^\s<>]+@[^\s<>]+)", re.I)
 
 
@@ -280,14 +277,6 @@ def montar_da_caixa(emails, fila, cfg, caixa=""):
             continue
         vistos.setdefault(pedido["chave"], (pedido, []))[1].append(e)
     pendentes = []
-    if caixa:   # outro hotel: os pedidos da planilha que ainda não têm NF entram também sem e-mail na caixa
-        corte = (datetime.date.today() - datetime.timedelta(days=DIAS_SO_PLANILHA)).isoformat()
-        for pedido in do_hotel:
-            if pedido["chave"] in vistos or pedido.get("nfs") or pedido.get("situacao") == dados.CONCLUIDA or str(pedido.get("data") or "") < corte:
-                continue
-            item = montar([pedido], {**cfg, "nfse": {**((cfg or {}).get("nfse") or {}), "pendentes_dias": 180}}, hoje=datetime.date.today())
-            if item:
-                pendentes.append({**item[0], "na_caixa": {"pc": "", "recebido": "", "lido": False, "emails": [], "so_planilha": True}})
     for pedido, mails in vistos.values():
         e = mails[0]
         item = montar([pedido], {**cfg, "nfse": {**((cfg or {}).get("nfse") or {}), "pendentes_dias": 180}}, hoje=datetime.date.today())
