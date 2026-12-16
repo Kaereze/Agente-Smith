@@ -12,6 +12,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 ## [Não publicado] — 2026-12-16 (Pendentes: hotel novo não some e aviso por hotel)
 
 - Hotel cuja caixa de e-mail ainda não está no `Cadastro_Hoteis` não some mais calado da lista de Pendentes: vale o nome da ficha de NFS-e para procurar os formulários dele (Nielsen 1: mostrar o estado).
+- **Pedidos do Boa Viagem (e dos outros hotéis) aparecem em Pendentes mesmo sem o e-mail do robô na caixa do hotel.** Antes o pedido só entrava se o e-mail do formulário estivesse na caixa; a do Boa Viagem quase não recebe esse e-mail, então o pedido ficava invisível. Agora entra todo pedido da planilha do hotel, sem NF, dos últimos 4 dias. O Cecomtur continua só pelo e-mail.
 - O aviso de e-mails não ligados agora é do hotel escolhido na lateral. Se nenhum e-mail do hotel chegou ao Painel, diz isso e explica o que falta (caixa no Cadastro_Hoteis e aberta no Outlook de algum PC), em vez de mostrar um total de todos os hotéis.
 
 ## [2026.12.16.2] — 2026-12-16 (Design: menu ⋮ sem corte, régua única, barra de emitir fixa, animações e camadas)

@@ -133,9 +133,10 @@ def test_email_do_operador_liga_so_pela_hora_quando_ha_um_pedido_na_janela():
 def test_email_do_operador_com_dois_pedidos_na_janela_ou_nenhum_nao_e_ligado():
     dois = [_pedido(hotel="Outro", x=1), _pedido(hotel="Outro", x=2) | {"carimbo": "12/12/2026 10:10:00"}]
     r = nfse_pendentes.montar_da_caixa([_email_operador()], dois, CFG_OUTRO, caixa=CAIXA_OUTRO)
-    assert r["pendentes"] == [] and r["sem_pedido"] == 1                      # na dúvida, não adivinha
+    # na dúvida o e-mail não é ligado a nenhum (não adivinha); os pedidos aparecem pela planilha, sem e-mail
+    assert all(p["na_caixa"]["emails"] == [] for p in r["pendentes"]) and len(r["pendentes"]) == 2 and r["sem_pedido"] == 1
     r = nfse_pendentes.montar_da_caixa([_email_operador(hora="18:30:00")], [_pedido(hotel="Outro", x=1)], CFG_OUTRO, caixa=CAIXA_OUTRO)
-    assert r["pendentes"] == [] and r["sem_pedido"] == 1                      # 8 horas depois do formulário
+    assert all(p["na_caixa"]["emails"] == [] for p in r["pendentes"]) and r["sem_pedido"] == 1   # 8 horas depois do formulário
 
 
 def test_o_cecomtur_continua_so_pelo_endereco_do_hospede():
@@ -161,3 +162,14 @@ def test_hotel_cuja_caixa_ainda_nao_esta_no_cadastro_nao_some_calado_e_a_respost
     r = nfse_pendentes.juntar_hoteis(nfse_pendentes.montar_da_caixa(emails, fila, CFG), emails, fila, CFG, outros)
     assert set(r["por_hotel"]) == {"cecomtur", "novo"}
     assert r["por_hotel"]["novo"]["emails"] == 1 and r["por_hotel"]["novo"]["sem_pedido"] == 1
+
+
+def test_outro_hotel_mostra_o_pedido_da_planilha_mesmo_sem_email_na_caixa_dele():
+    hoje = datetime.date.today()
+    novo = _pedido(hotel="Outro", data=hoje.isoformat(), x=1)
+    velho = _pedido(hotel="Outro", data=(hoje - datetime.timedelta(days=30)).isoformat(), x=2) | {"chave": "velho"}
+    com_nf = _pedido(hotel="Outro", data=hoje.isoformat(), nfs=["900"], x=3) | {"chave": "comnf"}
+    r = nfse_pendentes.montar_da_caixa([], [novo, velho, com_nf], CFG_OUTRO, caixa=CAIXA_OUTRO)
+    assert [p["chave"] for p in r["pendentes"]] == [novo["chave"]] and r["pendentes"][0]["na_caixa"]["emails"] == []
+    # o Cecomtur continua só pelo e-mail na caixa
+    assert nfse_pendentes.montar_da_caixa([], [_pedido(data=hoje.isoformat())], CFG)["pendentes"] == []
