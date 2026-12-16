@@ -147,3 +147,17 @@ def test_pede_divisao_so_quando_o_hospede_escreveu():
     f = nfse_pendentes.pede_divisao
     assert f("Quero dividir a nota em duas") and f("", "nota separada para o acompanhante") and f("", "", "usar outro CPF para o consumo")
     assert not f("Nota das diárias, obrigado") and not f("", "") and not f(None)
+
+
+def test_hotel_cuja_caixa_ainda_nao_esta_no_cadastro_nao_some_calado_e_a_resposta_conta_por_hotel():
+    caixa = "notafiscal@novohotel.example"
+    # a caixa não está no cadastro de hotéis: vale o nome da ficha de NFS-e
+    outros = nfse_pendentes.outros_hoteis([{"id": "novo", "caixa": caixa, "nome": "Hotel Novo"}], {})
+    assert [(o[0], o[2], o[3]) for o in outros] == [("novo", "Hotel Novo", "Hotel Novo")]
+    # e sem nome nenhum continua de fora
+    assert nfse_pendentes.outros_hoteis([{"id": "novo", "caixa": caixa}], {}) == []
+    emails = [_email(), {**_email(), "id": "n1", "caixa": caixa, "hotel": "NOVO"}]
+    fila = [_pedido()]
+    r = nfse_pendentes.juntar_hoteis(nfse_pendentes.montar_da_caixa(emails, fila, CFG), emails, fila, CFG, outros)
+    assert set(r["por_hotel"]) == {"cecomtur", "novo"}
+    assert r["por_hotel"]["novo"]["emails"] == 1 and r["por_hotel"]["novo"]["sem_pedido"] == 1

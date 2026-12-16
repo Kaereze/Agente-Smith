@@ -217,7 +217,9 @@ def outros_hoteis(pedidos, caixas):
         if not isinstance(h, dict):
             continue
         id_, caixa = str(h.get("id") or "")[:40], str(h.get("caixa") or "").strip().lower()[:200]
-        nome = str((caixas or {}).get(caixa) or "")
+        # O nome para procurar o hotel vem do Cadastro_Hoteis (pela caixa); se a caixa ainda não está lá, vale o nome da ficha de NFS-e,
+        # para o hotel não sumir calado (a ligação do e-mail ao pedido é pelo e-mail do hóspede e pela hora, não pelo nome).
+        nome = str((caixas or {}).get(caixa) or h.get("nome") or "")
         if id_ and id_ != HOTEL_PADRAO and nome:
             saida.append((id_, caixa, str(h.get("nome") or nome)[:60], nome.split(" / ")[0]))
     return saida
@@ -225,10 +227,13 @@ def outros_hoteis(pedidos, caixas):
 
 def juntar_hoteis(resposta, emails, fila, cfg, outros):
     """Soma à lista do Cecomtur os pendentes dos outros hotéis, cada um marcado com o hotel dele."""
+    # por_hotel: quantos formulários a caixa de cada hotel mostrou e quantos não achei na planilha (a tela diz isso em vez de um total só)
+    resposta["por_hotel"] = {HOTEL_PADRAO: {"emails": resposta["emails"], "sem_pedido": resposta["sem_pedido"]}}
     for id_, caixa, nome, busca in outros:
         cfg_dele = {**(cfg or {}), "nfse": {**((cfg or {}).get("nfse") or {}), "pendentes_hotel": busca}}
         r = montar_da_caixa(emails, fila, cfg_dele, caixa=caixa)
         resposta["pendentes"] += [{**p, "hotel_id": id_, "hotel_nome": nome} for p in r["pendentes"]]
+        resposta["por_hotel"][id_] = {"emails": r["emails"], "sem_pedido": r["sem_pedido"]}
         for soma in ("sem_pedido", "ja_tem_nf", "emails"):
             resposta[soma] += r[soma]
     resposta["pendentes"].sort(key=lambda p: (p["data"], p["carimbo"]), reverse=True)

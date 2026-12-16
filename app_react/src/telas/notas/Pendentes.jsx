@@ -215,7 +215,14 @@ export default function Pendentes({ base, aoDesligar }) {
         </div>
       </div>
       {erroPendentes && <p className="nf-situacao ruim" role="alert">{erroPendentes}</p>}
-      {infoPendentes.sem_pedido > 0 && <p className="nf-pend-fonte"><span className="aviso">{infoPendentes.sem_pedido} {infoPendentes.sem_pedido === 1 ? "e-mail não foi ligado" : "e-mails não foram ligados"} a um pedido da planilha. <button type="button" className="nf-link" onClick={() => { window.location.hash = "correio"; }}>Ver na Caixa de entrada</button></span></p>}
+      {(() => {
+        const dele = hotelFiltro && infoPendentes.por_hotel ? infoPendentes.por_hotel[hotelFiltro] || { emails: 0, sem_pedido: 0 } : null;
+        const n = dele ? dele.sem_pedido : infoPendentes.sem_pedido;
+        if (dele && dele.emails === 0 && listaDoHotel.length === 0) {
+          return <p className="nf-pend-fonte"><span className="aviso">Nenhum e-mail de formulário de {nomeEscolhido} chegou ao Painel. A caixa dele precisa estar no Cadastro_Hoteis e aberta no Outlook de algum PC.</span></p>;
+        }
+        return n > 0 && <p className="nf-pend-fonte"><span className="aviso">{n} {n === 1 ? "e-mail" : "e-mails"} {dele ? `de ${nomeEscolhido} ` : ""}{n === 1 ? "não foi ligado" : "não foram ligados"} a um pedido da planilha. <button type="button" className="nf-link" onClick={() => { window.location.hash = "correio"; }}>Ver na Caixa de entrada</button></span></p>;
+      })()}
       <div className="nf-pend-qr">
         <h3>Pedidos pelo QR code <span>formulário: os dados do hóspede vêm organizados</span></h3>
       </div>

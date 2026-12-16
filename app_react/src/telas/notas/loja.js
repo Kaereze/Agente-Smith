@@ -30,7 +30,7 @@ const inicial = () => ({
   erroHistorico: "",
   pendentes: null,     // pedidos do formulário do Cecomtur ainda sem NF (/api/nfse/pendentes)
   erroPendentes: "",
-  infoPendentes: { sem_pedido: 0, emails: 0 },   // da Caixa de Entrada: e-mails do formulário vistos e os que não achei na planilha
+  infoPendentes: { sem_pedido: 0, emails: 0, por_hotel: null },   // da Caixa de Entrada: e-mails do formulário vistos e os que não achei na planilha
   novas: [],           // chaves que chegaram agora: a linha brilha um instante
   ativo: "",           // chave do pedido que está na tela de emissão
   secoes: [],          // as notas do pedido (NF 1 → NF 2 …); a aberta está em form/conferido/emissao (ver secoes.js)
