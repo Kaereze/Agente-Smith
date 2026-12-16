@@ -24,7 +24,7 @@ const escreverForm = (muda) => mudar((e) => ({ form: aposMudarCampo(muda(e.form)
 const definir = (campo) => (valor) => escreverForm((f) => ({ ...f, [campo]: valor }));
 // nome e nº da estada formam a referência (o nome do arquivo)
 const definirQuem = (campo) => (valor) => escreverForm((f) => {
-  const g = { ...f, [campo]: valor };
+  const g = { ...f, [campo]: campo === "tomador_nome" ? String(valor).toUpperCase() : valor };   // o nome do tomador sai sempre em MAIÚSCULAS, mesmo colado em minúsculas
   return { ...g, referencia: referenciaDe(g.tomador_nome, g.estada, g.parte) };
 });
 // Estada digitada na primeira nota: as outras que não foram mexidas acompanham (secoes.js, herdarEstada)

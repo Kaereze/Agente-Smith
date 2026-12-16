@@ -12,6 +12,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 ## [Não publicado] — 2026-12-16 (Conferência: hóspede da reserva em maiúsculas)
 
 - Nos quadros "Hóspede da reserva" e "O que o hóspede escreveu", tudo aparece em MAIÚSCULAS, e o CPF/CNPJ sem pontos nem traços.
+- O nome do tomador digitado ou colado sempre fica em MAIÚSCULAS. O campo editável de CPF/CNPJ continua com pontos (só o quadro de informação ficou sem).
 
 ## [2026.12.16] — 2026-12-16 (Conferência: botão + para dividir a nota; Notas fiscais em tela cheia)
 
