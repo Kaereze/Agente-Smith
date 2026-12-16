@@ -5,7 +5,7 @@
 //     a 1 só com as diárias (e consumo, se pedido) e a 2 só com o estacionamento. Sem despesas de hospedagem.
 // A tela continua trabalhando com UM formulário (o da seção aberta, em loja.form/conferido/emissao/resposta/empresa); as outras
 // seções ficam guardadas em loja.secoes e trocam de lugar com a aberta (irParaSecao).
-import { ENDERECO, contas, daReserva, emailValido, formVazio, formatarDoc, isoDe, noites, referenciaDe, so, temAlgo, virgula } from "./regras.js";
+import { ENDERECO, contas, daReserva, emailValido, estadaDaReferencia, formVazio, formatarDoc, isoDe, noites, referenciaDe, so, temAlgo, virgula } from "./regras.js";
 
 export const chaveSecao = (chave, i) => `${chave}#${i}`;
 const dinheiro = (n) => Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -112,6 +112,62 @@ export function separarOutroTomador(unica) {
   const vazio = formVazio();
   const quem = { tomador_nome: "", tomador_doc: "", tomador_cep: "", envio_email: "", ...Object.fromEntries(ENDERECO.map((c) => [c, vazio[c] ?? ""])) };
   return [diarias, { ...estac, rotulo: "NF 2 · Estacionamento (outro tomador)", titular: false, form: { ...estac.form, ...quem } }];
+}
+
+// Botão "+": mais uma nota no pedido. Uma nota só vira "nota dividida" (NF 1 sem valores, para o João dividir); depois disso cada "+" acrescenta
+// uma nota nova, com a mesma estada e as mesmas datas da primeira. A "antes" guarda a nota original para o "Tirar esta nota" poder voltar.
+export function adicionarNota(e) {
+  const todas = secoesAtuais(e);
+  let lista = todas;
+  if (todas.length === 1 && todas[0].tipo === "unica") {
+    const f = todas[0].form;
+    lista = [{ ...todas[0], rotulo: "NF 1", tipo: "dividida", antes: todas[0], conferido: "", resposta: null,
+      form: { ...f, ...semValores(f), inc: SO("despesas"), parte: "NF1", referencia: referenciaDe(f.tomador_nome, f.estada, "NF1") } }];
+  }
+  const n = lista.length + 1, f0 = lista[0].form;
+  const f = { ...formVazio(), checkin: f0.checkin, checkout: f0.checkout, estada: f0.estada };
+  let novas = [...lista, nova(`NF ${n}`, "dividida", { ...f, ...semValores(f), inc: SO("despesas"), parte: `NF${n}` }, { titular: false })];
+  if (lista !== todas && Number(e.leitura?.valor_total) > 0) {   // ao dividir pela primeira vez, o total do print já vem repartido (ele muda se quiser)
+    const d = dividirTotal({ ...e, secoes: novas, secao: 0, ...trabalhoDe(novas[0]) });
+    if (!d.erro) novas = d.secoes;
+  }
+  return novas;
+}
+
+// "Tirar esta nota": só a última e só se ainda não saiu (as chaves guardadas são pela posição). Ficando uma só, volta a nota original.
+export function tirarNota(e) {
+  const todas = secoesAtuais(e), i = todas.length - 1;
+  if (todas.length < 2 || e.secao !== i || emitidaSecao(todas[i]) || (e.feitas || []).includes(chaveSecao(e.ativo, i))) return null;
+  const resto = todas.slice(0, i);
+  const secoes = resto.length === 1 && resto[0].antes ? [resto[0].antes] : resto;
+  const soltas = new Set([chaveSecao(e.ativo, i), ...(secoes.length === 1 ? [chaveSecao(e.ativo, 0)] : [])]);
+  const prontas = Object.fromEntries(Object.entries(e.prontas || {}).filter(([k]) => !soltas.has(k)));
+  return { secoes, secao: secoes.length - 1, prontas };
+}
+
+// Estada digitada na PRIMEIRA nota: as outras que estavam vazias (ou com a mesma estada de antes) acompanham; as que ele já mudou ficam como estão.
+// Nota que muda precisa ser conferida de novo (a conferida guardada tinha a estada antiga).
+export function herdarEstada(e, valor) {
+  const antiga = so(e.form.estada);
+  const mudadas = [];
+  const secoes = e.secoes.map((s, i) => {
+    if (i === 0 || emitidaSecao(s) || (e.feitas || []).includes(chaveSecao(e.ativo, i))) return s;
+    const atual = so(s.form.estada);
+    if (atual && atual !== antiga) return s;
+    mudadas.push(chaveSecao(e.ativo, i));
+    const f = { ...s.form, estada: valor };
+    return { ...s, conferido: "", form: f.parte ? { ...f, referencia: referenciaDe(f.tomador_nome, f.estada, f.parte) } : f };
+  });
+  const prontas = mudadas.length ? Object.fromEntries(Object.entries(e.prontas || {}).filter(([k]) => !mudadas.includes(k))) : e.prontas;
+  return { secoes, prontas };
+}
+
+// O PDF sai com o nome e a estada da PRIMEIRA nota do pedido (o João pode mudar no Histórico, ao baixar).
+export function titularEEstada(e, referencia = "") {
+  const todas = secoesAtuais(e);
+  const f0 = todas.length > 1 ? todas[0].form : e.form;
+  const nome = String(f0.tomador_nome || "").trim().toUpperCase();
+  return { titular: todas.length > 1 && nome ? nome : titularDaNota(e.form, e.leitura, e.pedido), estada: so(f0.estada) || so(e.form.estada) || estadaDaReferencia(referencia) };
 }
 
 // Conservação do valor (regra 1 da nota dividida): a soma das notas do pedido tem que ser igual ao total lido na reserva.

@@ -376,3 +376,9 @@
 .nf .entra { animation: tela-entra .2s ease-out backwards; animation-delay: 0s; }   /* uma entrada só, curta e igual em todas as seções */
 .nf-baixo { position: sticky; bottom: 0; z-index: 4; display: flex; justify-content: center; padding: 10px 20px; background: var(--folha); border-top: 1px solid var(--vidro-borda); }
 .nf-envio-achou { margin: 0; padding: 10px 14px; font-size: .9rem; }
+
+/* Faixa de notas do pedido: as notas e o "+" no topo da conferência */
+.nf-faixa-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.nf-faixa-mais { width: 44px; height: 44px; border-radius: 999px; border: 1.5px dashed var(--vidro-borda); background: var(--vidro-forte); color: var(--texto); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.nf-faixa-mais:hover:not(:disabled) { border-style: solid; border-color: var(--verde); }
+.nf-faixa-mais:disabled { opacity: .5; cursor: default; }

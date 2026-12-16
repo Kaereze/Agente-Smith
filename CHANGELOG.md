@@ -9,6 +9,13 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicado] — 2026-12-16 (Conferência: botão + para dividir a nota)
+
+- No topo da conferência há um botão "+" que acrescenta mais uma nota ao pedido (quantas quiser). A primeira vez transforma a nota em "nota dividida" e já reparte o total do print, se ele foi lido; depois cada "+" acrescenta uma nota nova, com as mesmas datas e a mesma estada da primeira.
+- A estada digitada na primeira nota vai sozinha para as outras que estão vazias ou com a mesma estada de antes. As que você já mudou ficam como estão, e cada uma continua editável. A nota que muda de estada precisa ser conferida de novo.
+- O PDF é guardado com o nome e a estada da primeira nota (NF n - NOME - ESTADA). Ao baixar pelo Histórico os dois campos continuam editáveis.
+- "Tirar esta nota" desfaz a última nota acrescentada (só se ainda não saiu); ficando uma só, volta a nota original.
+
 ## [Não publicado] — 2026-12-15 (Notas fiscais em tela cheia, abas embaixo, histórico curto, envio sem escolher conversa)
 
 - A página de Notas fiscais ocupa a tela toda, sem cartão no meio nem faixa central; uma única animação curta de entrada.

@@ -12,8 +12,8 @@ import NotaFornecedor from "./NotaFornecedor.jsx";
 import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { baixarPdf, carregarHistorico, copiar, guardarNome } from "./acoes.js";
 import { guardar, ler, limpar, mudar, useLoja, hotelDaTela } from "./loja.js";
-import { chaveSecao, titularDaNota, envioDaNota, dividirTotal, emitidaSecao, conservacao, juntar, rascunhosCom, secoesAtuais, separar, separarOutroTomador, trabalhoDe } from "./secoes.js";
-import { so, estadaDaReferencia, brl, contas, corpoDaNota, temAlgo, dataIncompleta, conferencia, marcaDaNota } from "./regras.js";
+import { adicionarNota, tirarNota, titularEEstada, chaveSecao, envioDaNota, dividirTotal, emitidaSecao, conservacao, juntar, rascunhosCom, secoesAtuais, separar, separarOutroTomador, trabalhoDe } from "./secoes.js";
+import { so, brl, contas, corpoDaNota, temAlgo, dataIncompleta, conferencia, marcaDaNota } from "./regras.js";
 
 const incertaDe = (r) => !!r && !r.emitida && /NÃO sei se a nota/.test(`${r.erro || ""} ${r.relatorio || ""}`);
 
@@ -118,6 +118,20 @@ function FaixaDeNotas({ aoAviso }) {
     mudar((x) => { const at = r.secoes[x.secao]; return { secoes: r.secoes, ...trabalhoDe(at), resposta: null }; });
     aoAviso(r.aviso);
   };
+  const adicionar = () => {
+    if (e.emissao?.enviando) return;
+    guardar("Nota adicionada");
+    const novas = adicionarNota(e), ultima = novas.length - 1;
+    mudar({ secoes: novas, secao: ultima, ...trabalhoDe(novas[ultima]), conferido: "", resposta: null, emitirAoPronto: false });
+    aoAviso(`NF ${novas.length} adicionada, com a mesma estada da primeira. Digite o nome, o documento e o valor dela.`);
+  };
+  const tirar = () => {
+    const r = tirarNota(e);
+    if (!r) return;
+    guardar("Nota tirada");
+    mudar({ secoes: r.secoes, secao: r.secao, prontas: r.prontas, ...trabalhoDe(r.secoes[r.secao]), conferido: "", resposta: null });
+  };
+  const podeTirar = todas.length > 1 && e.secao === todas.length - 1 && !feita(todas[e.secao], e.secao);
   const unica = todas.length === 1 && todas[0].tipo === "unica";
   const separada = todas.length === 2 && todas[0].tipo === "diarias" && todas[1].tipo === "estacionamento";
   const dividida = todas.some((s) => s.tipo === "dividida");
@@ -125,6 +139,7 @@ function FaixaDeNotas({ aoAviso }) {
   const pedeEst = unica && e.form.inc?.estacionamento && e.form.inc?.diarias;
   return (
     <div className={`nf-faixa${pedeEst ? " dica" : ""}`}>
+      <div className="nf-faixa-topo">
       {todas.length > 1 && (
         <ol className="nf-faixa-notas" aria-label="Notas deste pedido">
           {todas.map((s, i) => (
@@ -138,6 +153,9 @@ function FaixaDeNotas({ aoAviso }) {
           ))}
         </ol>
       )}
+      <button type="button" className="nf-faixa-mais" onClick={adicionar} disabled={!!e.emissao?.enviando} title="Adicionar outra nota a este pedido (nota dividida)" aria-label="Adicionar outra nota a este pedido">+</button>
+      {podeTirar && <Botao pequeno tipo="fantasma" onClick={tirar}>Tirar esta nota</Botao>}
+      </div>
       {cons && (
         <p className={`nf-faixa-soma${cons.diferenca === 0 ? " ok" : " ruim"}`} role="status">
           Total da reserva {brl(cons.total / 100)} · Soma das notas {brl(cons.soma / 100)} · {cons.diferenca === 0 ? "fecha" : `${cons.diferenca > 0 ? "faltam" : "sobram"} ${brl(Math.abs(cons.diferenca) / 100)}`}
@@ -225,7 +243,7 @@ export default function Emitir({ base, aoDesligar }) {
     mudar((e) => ({ emissao: { chave: pedido.chave, enviando: false, r }, emitidas: r.emitida && ref ? [...e.emitidas, ref] : e.emitidas,
       feitas: r.emitida && e.ativo ? [...e.feitas, e.secoes.length ? chaveSecao(e.ativo, e.secao) : e.ativo] : e.feitas,
       duvidosas: incertaDe(r) && e.ativo ? [...new Set([...e.duvidosas, e.secoes.length ? chaveSecao(e.ativo, e.secao) : e.ativo])] : e.duvidosas }));
-    if (r.emitida && r.chave) { const e = ler(); guardarNome(r.chave, titularDaNota(e.form, e.leitura, e.pedido), so(e.form.estada) || estadaDaReferencia(ref), envioDaNota(e.pedido, e.form)); }   // nome do PDF: NF n - TITULAR - ESTADA
+    if (r.emitida && r.chave) { const e = ler(); const q = titularEEstada(e, ref); guardarNome(r.chave, q.titular, q.estada, envioDaNota(e.pedido, e.form)); }   // nome do PDF: NF n - TITULAR - ESTADA
     carregarHistorico();
   }
   // Voltar aos pendentes NÃO apaga nada: o que já foi feito neste pedido fica guardado e reabrir continua dali.

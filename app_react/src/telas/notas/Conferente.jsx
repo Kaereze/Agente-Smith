@@ -14,6 +14,7 @@ import { composicao, modeloDaNota, modeloDoForm } from "./previa.js";
 import { copiar } from "./acoes.js";
 import { buscarEmpresa, useCadastroDaEmpresa } from "./cnpj.js";
 import { guardar, mudar, useLoja } from "./loja.js";
+import { herdarEstada } from "./secoes.js";
 import { ITENS, ENDERECO, so, brl, numero, aposMudarCampo, garantirCifrao, doRascunho, textoDoRascunho, referenciaDe,
   ehCnpj, emailValido, marcaDaNota, detalheDasDiarias, formatarDoc } from "./regras.js";
 
@@ -25,6 +26,12 @@ const definir = (campo) => (valor) => escreverForm((f) => ({ ...f, [campo]: valo
 const definirQuem = (campo) => (valor) => escreverForm((f) => {
   const g = { ...f, [campo]: valor };
   return { ...g, referencia: referenciaDe(g.tomador_nome, g.estada, g.parte) };
+});
+// Estada digitada na primeira nota: as outras que não foram mexidas acompanham (secoes.js, herdarEstada)
+const definirEstada = (valor) => mudar((e) => {
+  const g = { ...e.form, estada: valor };
+  const f = aposMudarCampo({ ...g, referencia: referenciaDe(g.tomador_nome, g.estada, g.parte) });
+  return e.secao === 0 && e.secoes.length > 1 ? { form: f, ...herdarEstada(e, valor) } : { form: f };
 });
 
 export function Lista({ itens }) {
@@ -219,7 +226,7 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
           <div className="nf-campos">
             <Campo id="nf-nome" rotulo="Nome do hóspede ou empresa" col={12}><Texto id="nf-nome" valor={f.tomador_nome} aoMudar={definirQuem("tomador_nome")} placeholder="Como está no documento" /></Campo>
             <Campo id="nf-doc" rotulo="CPF ou CNPJ" col={6} dica={<DaReceita empresa={empresa} />}><Documento id="nf-doc" valor={f.tomador_doc} aoMudar={definir("tomador_doc")} /></Campo>
-            <Campo id="nf-estada" rotulo="Nº da estada" col={6}><Texto id="nf-estada" inputMode="numeric" valor={f.estada} aoMudar={(v) => definirQuem("estada")(so(v).slice(0, 12))} placeholder="Do canto do print" /></Campo>
+            <Campo id="nf-estada" rotulo="Nº da estada" col={6}><Texto id="nf-estada" inputMode="numeric" valor={f.estada} aoMudar={(v) => definirEstada(so(v).slice(0, 12))} placeholder="Do canto do print" /></Campo>
           </div>
           {secoes.length > 1 && (
             <div className="nf-campos">
