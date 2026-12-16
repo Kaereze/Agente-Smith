@@ -43,7 +43,7 @@ def tabela(titulo, contador, nota=""):
 
 def main():
     arquivos = sorted(SRC.rglob("*.css"))
-    esp, letras, cantos, z, quebras, tempos, curvas, cores = (Counter() for _ in range(8))
+    esp, letras, cantos, z, quebras, tempos, curvas, cores, na_regua = (Counter() for _ in range(9))
     sombras, seletores, flags, anim = Counter(), defaultdict(list), Counter(), Counter()
     for arq in arquivos:
         rel = arq.relative_to(SRC).as_posix()
@@ -61,9 +61,9 @@ def main():
                     for v in re.findall(r"-?\d+(?:\.\d+)?(?:px|rem|em|vh|vw)", val):
                         esp[v] += 1
                 elif prop == "font-size":
-                    letras[val] += 1
+                    (na_regua if "var(--tx-" in val else letras)[val if "var(--tx-" not in val else "tx"] += 1
                 elif prop == "border-radius":
-                    cantos[val] += 1
+                    (na_regua if "var(--raio-" in val else cantos)[val if "var(--raio-" not in val else "raio"] += 1
                 elif prop == "z-index":
                     z[f"{val}  ({cab[:40]})"] += 1
                 elif prop == "box-shadow" and val != "none":
@@ -86,8 +86,8 @@ def main():
     partes = [
         "# Inventário de design do Painel", "",
         "Gerado por `ferramentas/inventario_design.py`. Rode de novo para ver o \"depois\".", "",
-        f"- Arquivos CSS lidos: **{len(arquivos)}**",
-        f"- Espaços distintos: **{len(esp)}** · tamanhos de letra: **{len(letras)}** · cantos: **{len(cantos)}** · camadas (z-index): **{len(z)}**",
+        f"- Arquivos CSS lidos: **{len(arquivos)}** · letras e cantos já na régua (`--tx-*`, `--raio-*`): **{sum(na_regua.values())}** usos",
+        f"- Espaços fora da régua: **{len(esp)}** valores distintos · tamanhos de letra fora da régua: **{len(letras)}** · cantos fora da régua: **{len(cantos)}** · camadas (z-index): **{len(z)}**",
         f"- Quebras de tela (@media): **{len(quebras)}** ({', '.join(sorted(quebras, key=lambda v: int(v[:-2])))})",
         f"- Durações de movimento: **{len(tempos)}** · curvas: **{len(curvas)}** · @keyframes: **{len(anim)}**",
         f"- Cores soltas fora de `tema.css`: **{len(cores)}** distintas, **{sum(cores.values())}** usos",

@@ -2,119 +2,104 @@
 
 Gerado por `ferramentas/inventario_design.py`. Rode de novo para ver o "depois".
 
-- Arquivos CSS lidos: **24**
-- Espaços distintos: **35** · tamanhos de letra: **31** · cantos: **26** · camadas (z-index): **30**
+- Arquivos CSS lidos: **24** · letras e cantos já na régua (`--tx-*`, `--raio-*`): **116** usos
+- Espaços fora da régua: **31** valores distintos · tamanhos de letra fora da régua: **21** · cantos fora da régua: **25** · camadas (z-index): **30**
 - Quebras de tela (@media): **10** (560px, 700px, 720px, 760px, 860px, 900px, 1100px, 1180px, 1279px, 1500px)
 - Durações de movimento: **27** · curvas: **9** · @keyframes: **28**
 - Cores soltas fora de `tema.css`: **64** distintas, **138** usos
 - Seletores repetidos (mesmo seletor e mesma @media em mais de um lugar): **93**
 - Riscos de corte/sobreposição: !important ×16, overflow: hidden ×42, position: absolute ×41, position: fixed ×14, position: sticky ×6
 
-### Espaços (margin, padding, gap) (35 valores distintos)
+### Espaços (margin, padding, gap) (31 valores distintos)
 
 | Valor | Usos |
 |---|---|
-| `8px` | 160 |
-| `10px` | 148 |
-| `12px` | 141 |
-| `6px` | 128 |
-| `4px` | 94 |
-| `14px` | 91 |
-| `16px` | 58 |
-| `2px` | 46 |
-| `18px` | 39 |
-| `3px` | 27 |
+| `8px` | 129 |
+| `12px` | 113 |
+| `10px` | 112 |
+| `6px` | 105 |
+| `4px` | 79 |
+| `14px` | 64 |
+| `16px` | 47 |
+| `18px` | 32 |
+| `2px` | 32 |
+| `3px` | 24 |
 | `7px` | 23 |
-| `20px` | 19 |
-| `9px` | 18 |
-| `22px` | 15 |
-| `5px` | 13 |
-| `1px` | 11 |
-| `24px` | 7 |
+| `22px` | 14 |
+| `5px` | 12 |
+| `9px` | 11 |
+| `1px` | 9 |
+| `20px` | 9 |
 | `-8px` | 4 |
+| `24px` | 4 |
 | `-6px` | 3 |
 | `11px` | 3 |
 | `-4px` | 2 |
 | `13px` | 2 |
 | `26px` | 2 |
 | `30px` | 2 |
-| `38px` | 2 |
 | `70px` | 2 |
 | `-1px` | 1 |
 | `-5px` | 1 |
-| `32px` | 1 |
-| `36px` | 1 |
+| `38px` | 1 |
 | `3vh` | 1 |
-| `40px` | 1 |
 | `63px` | 1 |
-| `68px` | 1 |
 | `90px` | 1 |
 
-### Tamanhos de letra (31 valores distintos)
+### Tamanhos de letra (21 valores distintos)
 
 | Valor | Usos |
 |---|---|
-| `12px` | 102 |
-| `13px` | 80 |
-| `12.5px` | 70 |
-| `13.5px` | 36 |
-| `14px` | 22 |
-| `15px` | 17 |
-| `17px` | 9 |
-| `16px` | 7 |
-| `28px` | 6 |
-| `18px` | 5 |
+| `12px` | 93 |
+| `12.5px` | 67 |
+| `13px` | 62 |
+| `13.5px` | 27 |
+| `14px` | 14 |
+| `15px` | 12 |
+| `17px` | 5 |
+| `16px` | 4 |
+| `18px` | 4 |
 | `30px` | 4 |
 | `12.5px !important` | 3 |
-| `22px` | 3 |
-| `24px` | 3 |
-| `.75rem` | 2 |
-| `.85rem` | 2 |
-| `.9rem` | 2 |
+| `28px` | 3 |
 | `19px` | 2 |
-| `26px` | 2 |
+| `22px` | 2 |
+| `24px` | 2 |
 | `32px` | 2 |
-| `.72rem` | 1 |
-| `1.05rem` | 1 |
-| `1.25rem` | 1 |
-| `1.3rem` | 1 |
-| `1.5rem` | 1 |
 | `12px !important` | 1 |
 | `14.5px` | 1 |
-| `1rem` | 1 |
-| `20px` | 1 |
 | `21px` | 1 |
+| `26px` | 1 |
 | `36px` | 1 |
 
-### Cantos (border-radius) (26 valores distintos)
+### Cantos (border-radius) (25 valores distintos)
 
 | Valor | Usos |
 |---|---|
-| `999px` | 62 |
+| `999px` | 56 |
 | `50%` | 43 |
-| `12px` | 34 |
-| `14px` | 27 |
-| `16px` | 23 |
-| `10px` | 19 |
-| `18px` | 14 |
+| `14px` | 23 |
+| `12px` | 22 |
+| `16px` | 21 |
+| `10px` | 15 |
+| `18px` | 12 |
 | `22px` | 11 |
-| `8px` | 7 |
 | `0` | 6 |
-| `20px` | 6 |
-| `3px` | 6 |
+| `20px` | 5 |
 | `6px` | 5 |
+| `8px` | 5 |
 | `9px` | 5 |
 | `24px` | 4 |
+| `3px` | 4 |
 | `11px` | 3 |
 | `26px` | 3 |
-| `0 4px 4px 0` | 2 |
 | `0 12px 12px 0` | 1 |
+| `0 4px 4px 0` | 1 |
 | `12px 0 0 12px` | 1 |
 | `2px` | 1 |
 | `30px` | 1 |
 | `4px` | 1 |
 | `5px` | 1 |
-| `7px` | 1 |
 | `inherit` | 1 |
 
 ### Camadas (z-index) (30 valores distintos)
@@ -137,7 +122,6 @@ Gerado por `ferramentas/inventario_design.py`. Rode de novo para ver o "depois".
 | `30  (.fh-menu)` | 1 |
 | `30  (.rodape)` | 1 |
 | `35  (.busca-recente)` | 1 |
-| `4  (.nf-acao)` | 1 |
 | `4  (.nf-baixo)` | 1 |
 | `40  (.escolha-menu)` | 1 |
 | `40  (.nf-menu-lista)` | 1 |
@@ -146,6 +130,7 @@ Gerado por `ferramentas/inventario_design.py`. Rode de novo para ver o "depois".
 | `48  (.menu-op)` | 1 |
 | `5  (.combo-lista)` | 1 |
 | `5  (.grafico-dica)` | 1 |
+| `5  (.nf-acao)` | 1 |
 | `50  (.janela-fundo)` | 1 |
 | `55  (.envios-canto)` | 1 |
 | `60  (.aviso-parado)` | 1 |
@@ -461,7 +446,7 @@ Gerado por `ferramentas/inventario_design.py`. Rode de novo para ver o "depois".
 | `60%` | - | componentes/Bloco.css, telas/VisaoGeral.css ×2 |
 | `70%` | - | componentes/Bloco.css, telas/CaixaEntrada.css, telas/Robo.css, telas/VisaoGeral.css ×5 |
 | `90%` | - | componentes/Bloco.css, telas/VisaoGeral.css ×2 |
-| `:root` | - | estilo/tema.css, telas/agentes/Agentes.css ×2 |
+| `:root` | - | estilo/tema.css, telas/agentes/Agentes.css ×3 |
 | `:root[data-tema="escuro"]` | - | estilo/tema.css, telas/agentes/Agentes.css ×2 |
 | `body` | - | estilo/base.css ×2 |
 | `from` | - | componentes/CarregandoTela.css, componentes/Graficos.css, componentes/Janela.css, estilo/base.css, telas/Robo.css, telas/VisaoGeral.css ×11 |

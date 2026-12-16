@@ -1,6 +1,12 @@
 /* Cores do Painel Fiscal 1.0 (verde e creme, vidro). Uma cor, um nome: as telas só usam os nomes.
    Claro é o padrão; [data-tema="escuro"] no <html> troca tudo. [data-tom] ajusta o verde ao logo. */
 :root {
+  /* Régua única (23/10 e 16/12/2026): espaço, letra e canto só por estes degraus. Exceção só com comentário. */
+  --esp-1: 4px; --esp-2: 8px; --esp-3: 12px; --esp-4: 16px; --esp-5: 24px; --esp-6: 32px; --esp-7: 48px;
+  --tx-1: 12px; --tx-2: 13px; --tx-3: 14px; --tx-4: 16px; --tx-5: 20px; --tx-6: 24px; --tx-7: 32px;
+  --raio-1: 10px; --raio-2: 16px; --raio-3: 999px;
+}
+:root {
   --cena1: #efe7d4; --cena2: #cfdcc9; --cena3: #e8d6b8;
   --bolha1: rgba(31, 107, 79, .34); --bolha2: rgba(214, 178, 120, .5);
   --vidro: rgba(255, 255, 255, .5); --vidro-forte: rgba(255, 255, 255, .72); --vidro-borda: rgba(255, 255, 255, .7);
