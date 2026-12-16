@@ -9,7 +9,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
-## [Não publicado] — 2026-12-16 (Baixar a nota já deixa o arquivo copiado)
+## [2026.12.16.4] — 2026-12-16 (Baixar a nota já deixa o arquivo copiado; hotel em etiqueta no cabeçalho)
 
 - O hotel em que se emite não é mais uma faixa grande: virou uma etiqueta no meio do cabeçalho ("Emitindo em Bahia Hotel · Salvador/BA"), só na conferência, no mesmo estilo do resto do Painel. O CNPJ e a cidade voltam para a linha de baixo do título; em Pendentes com "Todos os hotéis" não mostra o CNPJ de um hotel só.
 - Ao clicar em "Baixar o PDF" (na conferência ou no Histórico), além de salvar na pasta do Dropbox o Painel deixa o arquivo na área de transferência, como se tivesse sido copiado da pasta: Ctrl+V no e-mail, no WhatsApp ou numa pasta já anexa/cola a nota. O aviso na tela diz quando copiou.
