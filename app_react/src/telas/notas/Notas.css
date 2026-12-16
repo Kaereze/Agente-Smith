@@ -383,9 +383,9 @@
 .nf-formulario { text-transform: uppercase; }
 .nf-formulario .nf-sub { text-transform: none; }
 
-/* Hotel no meio do topo: em qual hotel está e em qual se emite */
-.nf-hotel-faixa { display: grid; justify-items: center; gap: var(--esp-1); padding: var(--esp-3) var(--esp-5); text-align: center; background: var(--vidro-forte); border-bottom: 1px solid var(--vidro-borda); }
-.nf-hotel-faixa small { font-size: var(--tx-2); letter-spacing: .08em; text-transform: uppercase; color: var(--texto2); }
-.nf-hotel-faixa strong { font-size: var(--tx-7, 28px); line-height: 1.1; letter-spacing: .02em; color: var(--texto); }
-.nf-hotel-faixa span { font-size: var(--tx-3); color: var(--texto2); }
-.nf-hotel-faixa.emitindo { border-bottom: 2px solid var(--verde); }
+/* Hotel em que se emite: no meio do cabeçalho da tela, como uma etiqueta do projeto */
+.nf-tela .tela-cab { position: relative; }
+.nf-hotel-meio { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: baseline; gap: var(--esp-2); padding: var(--esp-2) var(--esp-4); border: 1.5px solid var(--verde); border-radius: 999px; background: var(--vidro-forte); white-space: nowrap; }
+.nf-hotel-meio b { font-size: var(--tx-5); font-weight: 600; color: var(--texto); }
+.nf-hotel-meio small { font-size: var(--tx-2); color: var(--texto2); }
+@media (max-width: 1100px) { .nf-hotel-meio { position: static; transform: none; } }
