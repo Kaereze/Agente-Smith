@@ -212,8 +212,8 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
           <div className="bloco vidro nf-olhar nf-formulario">
             <h3 className="nf-titulo">Hóspede da reserva</h3>
             <ul className="nf-form-dados">
-              {pedido.titular && <li><b>Nome:</b> {pedido.titular}</li>}
-              {pedido.doc_titular && <li><b>CPF:</b> {formatarDoc(pedido.doc_titular)}</li>}
+              {pedido.titular && <li><b>Nome:</b> {String(pedido.titular).toUpperCase()}</li>}
+              {pedido.doc_titular && <li><b>CPF:</b> <span className="nf-nunca-quebra">{String(pedido.doc_titular).replace(/[^0-9A-Za-z]/g, "").toUpperCase()}</span></li>}
             </ul>
             <small className="nf-sub">Só para achar a reserva. Não entra na nota.</small>
           </div>

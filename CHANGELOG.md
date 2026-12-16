@@ -9,6 +9,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Entradas antigas não são reescritas; só se acrescenta no topo. O detalhe de cada dia fica no diário do
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
+## [Não publicado] — 2026-12-16 (Conferência: hóspede da reserva em maiúsculas)
+
+- Nos quadros "Hóspede da reserva" e "O que o hóspede escreveu", tudo aparece em MAIÚSCULAS, e o CPF/CNPJ sem pontos nem traços.
+
 ## [2026.12.16] — 2026-12-16 (Conferência: botão + para dividir a nota; Notas fiscais em tela cheia)
 
 - No topo da conferência há um botão "+" que acrescenta mais uma nota ao pedido (quantas quiser). A primeira vez transforma a nota em "nota dividida" e já reparte o total do print, se ele foi lido; depois cada "+" acrescenta uma nota nova, com as mesmas datas e a mesma estada da primeira.

@@ -382,3 +382,7 @@
 .nf-faixa-mais { width: 44px; height: 44px; border-radius: 999px; border: 1.5px dashed var(--vidro-borda); background: var(--vidro-forte); color: var(--texto); font-size: 1.5rem; line-height: 1; cursor: pointer; }
 .nf-faixa-mais:hover:not(:disabled) { border-style: solid; border-color: var(--verde); }
 .nf-faixa-mais:disabled { opacity: .5; cursor: default; }
+
+/* Quadros do hóspede na conferência: tudo em maiúsculas (nome, CPF sem pontos e traços, rótulos) */
+.nf-formulario { text-transform: uppercase; }
+.nf-formulario .nf-sub { text-transform: none; }
