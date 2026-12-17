@@ -10,6 +10,7 @@ import Conferente, { Lista } from "./Conferente.jsx";
 import { useExcluirPedido } from "./Pendentes.jsx";
 import Print from "./Print.jsx";
 import NotaFornecedor from "./NotaFornecedor.jsx";
+import SenhaDoHotel from "./SenhaDoHotel.jsx";
 import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { baixarPdf, carregarHistorico, copiar, guardarNome } from "./acoes.js";
 import { guardar, ler, limpar, mudar, useLoja, hotelDaTela } from "./loja.js";
@@ -300,6 +301,7 @@ export default function Emitir({ base, aoDesligar }) {
         <b className="nf-acao-valor">{c.valido && c.total > 0 ? brl(c.total) : "R$ —"}</b>
         <p className={`nf-situacao ${situacao[0]}`} role="status">{enviando && <GiradorPequeno />}{situacao[1]}</p>
         {!jaFoi && !base.emissao && <small>Emissão desligada: {base.motivo || "a tela foi aberta sem o certificado"}.</small>}
+        {!jaFoi && !base.emissao && base.id && <SenhaDoHotel hotel={base.id} nome={base.nome} aoLigar={aoDesligar} />}
       </div>
       <div className="nf-acao-botoes">
         {atual?.falhou && <Botao icone="atualizar" onClick={() => { mudar({ resposta: null }); setDeNovo((n) => n + 1); }}>Tentar de novo</Botao>}

@@ -598,6 +598,7 @@ def test_arquivo_de_nomes_estragado_vai_para_o_lado_antes_de_gravar(tmp_path):
 
 def test_ponte_deixa_passar_so_a_rota_de_resolver_duvida_e_so_por_post_exato():
     assert nfse_ponte.caminho_ok("POST", "/api/duvida/resolver")
+    assert nfse_ponte.caminho_ok("POST", "/api/ligar_hotel") and not nfse_ponte.caminho_ok("POST", "/api/ligar_hotel/x")
     assert not nfse_ponte.caminho_ok("POST", "/api/duvida/resolver/x") and not nfse_ponte.caminho_ok("POST", "/api/duvida")
     assert not nfse_ponte.caminho_ok("DELETE", "/api/duvida/resolver")
 

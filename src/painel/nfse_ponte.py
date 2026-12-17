@@ -34,7 +34,7 @@ from sistema.arquivos import salvar_json
 PORTA_PADRAO = 8780
 LIMITE_CORPO = 2 * 1024 * 1024          # o que a tela de emissão manda é pequeno (texto de reserva e formulário)
 TEMPO_LOCAL = 150                         # emitir leva até ~90 s no governo; a ponte espera mais que isso
-CAMINHOS = tuple(re.compile(p) for p in (r"/", r"/index\.html", r"/api/(?:base|conferir|ler_reserva|preparar|emitir|historico|duvida/resolver)",
+CAMINHOS = tuple(re.compile(p) for p in (r"/", r"/index\.html", r"/api/(?:base|conferir|ler_reserva|preparar|emitir|historico|duvida/resolver|ligar_hotel)",
                                          r"/nota/[0-9A-Za-z]{50}\.pdf"))
 METODOS = ("GET", "POST")
 CABECALHOS_QUE_VAO = ("content-type", "x-tela-token")
