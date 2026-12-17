@@ -347,6 +347,46 @@ class RedeMixin:
         return nfse_ponte.encaminhar_local(nfse_ponte.configuracao(self.cfg)["porta"], str(corpo.get("metodo")),
                                            str(corpo.get("caminho")), dados, corpo.get("cabecalhos"))
 
+    def nfse_ligar_pelo_servidor(self, quem, senha, sair=False):
+        """Num PC que não hospeda a tela (Bernardo, Cristian, PC do João): liga ou desliga a tela de emissão NO Servidor RA, que é
+        onde ficam o certificado e a senha. A senha vai só dentro do pedido assinado e cifrado, sem log. -> (ok, motivo)."""
+        c = nfse_ponte.configuracao(self.cfg)
+        if not c or nfse_ponte.hospeda_aqui(self.cfg):
+            return False, "Este PC não manda a senha para o Servidor RA."
+        host = next((p for p in self.pcs() if str(p.get("pc", "")).upper() == c["servidor_pc"] and p.get("rede")), None)
+        if not host or not getattr(self, "segredo", None):
+            return False, "O Servidor RA não está ligado ou não responde pela rede."
+        pedido = {"quem": quem, "pc": socket.gethostname(), "sair": bool(sair), "senha": "" if sair else str(senha or "")}
+        try:
+            r = rede_local.perguntar(self.segredo, host["rede"], "nfse_ligar", pedido, tempo=nfse_ponte.PRAZO_PARA_LIGAR + 30)
+        except urllib.error.HTTPError as e:
+            try:
+                motivo = str(json.loads(e.read().decode("utf-8")).get("erro", ""))
+            except (ValueError, OSError):
+                motivo = ""
+            return False, motivo or f"O Servidor RA recusou o pedido (código {e.code})."
+        except Exception as e:
+            logger.warning(f"⚠️ Tela de emissão: o Servidor RA não respondeu ao ligar ({type(e).__name__})")
+            return False, "O Servidor RA não respondeu pela rede."
+        return bool((r or {}).get("ok")), str((r or {}).get("motivo") or "")[:300]
+
+    def rede_nfse_ligar(self, corpo):
+        """No Servidor RA: pedido de um PC liberado para ligar ou desligar a tela de emissão. Nada da senha vai para o log."""
+        if not nfse_ponte.hospeda_aqui(self.cfg):
+            raise PermissionError("este PC não hospeda a tela de emissão de NFS-e")
+        if getattr(self, "demo", False) or getattr(self, "so_ver", False):
+            raise PermissionError("modo demonstração ou casa: sem emissão de nota")
+        quem, pc = corpo.get("quem"), corpo.get("pc")
+        if not nfse_ponte.pedido_permitido(self.cfg, quem, pc, self.pcs()):
+            raise PermissionError("a tela de emissão é só de quem tem permissão, no PC dele")
+        if corpo.get("sair"):
+            nfse_ponte.desligar()
+            logger.info(f"🧾 Tela de emissão desligada por {quem} ({pc})")
+            return {"ok": True, "motivo": ""}
+        ok, motivo = nfse_ponte.ligar(self.cfg, str(corpo.get("senha") or ""))
+        logger.info(f"🧾 Tela de emissão: ligar pedido por {quem} ({pc}) -> {'ligada' if ok else 'recusada'}")
+        return {"ok": ok, "motivo": motivo}
+
     def rede_ping(self, _corpo):
         return {"pc": socket.gethostname(), "agente": self._agente(), "versao": self.versao}
 

@@ -11,6 +11,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicado]
 ### Mudou
+- Notas fiscais para Bernardo e Cristian (pedido do João, 17/12/2026): os PCs deles conferem e emitem como o do João, só o operador de cada PC (`nfse.pcs_emitem` no config.json). A aba mostra o campo de senha do certificado também nesses PCs; a senha segue ao Servidor RA num pedido assinado e cifrado, sem log, e é lá que a tela liga. Os certificados continuam só no Servidor RA.
 - Robô de envio: regras de nova tentativa. PC dono da caixa desligado continua voltando a cada rodada; falha passageira espera 5 min, 30 min, 1 h, 4 h e 16 h e na 5ª para e avisa; recusa do PC dono (HTTP 403 ou 413) para na hora. A marca vence em 24 h. Só vale para falha em que se tem certeza de que o e-mail não saiu.
 - Nomes de situação únicos nas telas de notas (Pendentes, Emitir e Histórico): A conferir, Em andamento, Conferida, Enviando, Emitida, Em dúvida e Cancelada, todos vindos de um só arquivo (`status.js`). "Sem resposta: consultar" passou a ser "Em dúvida" e "falta conferir" passou a ser "A conferir".
 - Cada emissão leva o identificador do pedido (e da nota dentro dele). O projeto NFS-e liga a nota ao pedido e recusa uma segunda emissão do mesmo identificador (só volta a valer se a nota for cancelada). Precisa do projeto NFS-e atualizado.

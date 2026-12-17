@@ -206,6 +206,40 @@ def test_servidor_ra_atende_o_pedido_do_painel_do_joao_e_confere_de_novo_quem_pe
         e.rede_nfse({**pedido, "corpo_b64": "isto não é base64!"})
 
 
+def test_operador_liga_a_tela_pelo_servidor_ra_e_a_senha_so_viaja_no_pedido_cifrado(monkeypatch, caplog):
+    senha = "senha-inventada-123"
+    # no PC do Bernardo: manda o pedido ao Servidor RA (a senha só dentro do pedido da rede)
+    cfg_b = _cfg(servidor="SERVIDOR-RA", pcs_admin=[])
+    cfg_b["nfse"]["pcs_emitem"] = {PC: "Bernardo"}
+    e = EstadoFalso(cfg_b, [{"pc": "SERVIDOR-RA", "rede": "10.0.0.5:8766"}])
+    chamadas = []
+    monkeypatch.setattr("painel.estado_rede.rede_local.perguntar",
+                        lambda segredo, endereco, acao, pedido, tempo=0: chamadas.append((endereco, acao, pedido)) or {"ok": True, "motivo": ""})
+    assert e.nfse_ligar_pelo_servidor("Bernardo", senha) == (True, "")
+    assert chamadas[0][1] == "nfse_ligar" and chamadas[0][2]["senha"] == senha and chamadas[0][2]["pc"] == PC
+    assert e.nfse_ligar_pelo_servidor("Bernardo", senha, sair=True) == (True, "") and chamadas[1][2]["senha"] == ""
+    # no Servidor RA: confere quem pede e liga; recusa PC trocado, demonstração e PC que não hospeda a tela
+    ligou = []
+    monkeypatch.setattr(nfse_ponte, "ligar", lambda cfg, s: ligou.append(s) or (True, ""))
+    monkeypatch.setattr(nfse_ponte, "desligar", lambda: ligou.append("desligou"))
+    cfg_s = _cfg(pcs_admin=[])
+    cfg_s["nfse"]["pcs_emitem"] = {"DESKTOP-DO-BERNARDO": "Bernardo"}
+    s = EstadoFalso(cfg_s)
+    caplog.set_level("DEBUG")
+    assert s.rede_nfse_ligar({"quem": "Bernardo", "pc": "desktop-do-bernardo", "senha": senha}) == {"ok": True, "motivo": ""}
+    assert ligou == [senha]
+    assert s.rede_nfse_ligar({"quem": "Bernardo", "pc": "desktop-do-bernardo", "sair": True})["ok"] and ligou[-1] == "desligou"
+    assert senha not in caplog.text
+    for quem, pc in (("Cristian", "DESKTOP-DO-BERNARDO"), ("Bernardo", "DESKTOP-DA-CLARA"), (None, None)):
+        with pytest.raises(PermissionError):
+            s.rede_nfse_ligar({"quem": quem, "pc": pc, "senha": senha})
+    with pytest.raises(PermissionError):
+        EstadoFalso(cfg_s, demo=True).rede_nfse_ligar({"quem": "Bernardo", "pc": "DESKTOP-DO-BERNARDO", "senha": senha})
+    with pytest.raises(PermissionError):
+        EstadoFalso(_cfg(servidor="OUTRO-PC")).rede_nfse_ligar({"quem": "Bernardo", "pc": "DESKTOP-DO-BERNARDO", "senha": senha})
+    assert ligou.count(senha) == 1
+
+
 def test_painel_do_joao_pergunta_ao_servidor_ra_pela_rede_assinada(monkeypatch):
     cfg = _cfg(servidor="SERVIDOR-RA")
     e = EstadoFalso(cfg, [{"pc": "SERVIDOR-RA", "rede": "10.0.0.5:8766"}])

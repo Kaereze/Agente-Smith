@@ -1084,7 +1084,8 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
             if path == "/api/nfse/sessao":   # o administrador abre a tela de emissão: ganha o cookie que o quadro usa em /nfse/
                 if not pode_nfse():
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
-                texto = json.dumps({"ok": True, "entrar": nfse_ponte.pode_ligar_aqui(cfg)}).encode("utf-8")
+                # campo de senha: no PC que hospeda a tela, ou em qualquer PC liberado (a senha segue ao Servidor RA, cifrada)
+                texto = json.dumps({"ok": True, "entrar": nfse_ponte.pode_ligar_aqui(cfg) or not nfse_ponte.hospeda_aqui(cfg)}).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.send_header("Set-Cookie", f"{nfse_ponte.NOME_DO_COOKIE}={nfse_ponte.cookie_esperado(token)}; Path=/nfse; HttpOnly; SameSite=Strict")
@@ -1094,6 +1095,12 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
             if path in ("/api/nfse/entrar", "/api/nfse/sair"):   # ligar/desligar a tela com a senha do certificado (ADR-17)
                 if not pode_nfse():
                     return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
+                if not nfse_ponte.hospeda_aqui(cfg):   # PC liberado que não hospeda a tela: o Servidor RA liga/desliga por pedido
+                    if path.endswith("sair"):
+                        ok, motivo = estado.nfse_ligar_pelo_servidor(nome_do_agente(), "", sair=True)
+                    else:
+                        ok, motivo = estado.nfse_ligar_pelo_servidor(nome_do_agente(), str(corpo.get("senha") or ""))
+                    return self._json({"ok": ok, "motivo": motivo})
                 if path.endswith("sair"):
                     nfse_ponte.desligar()
                     logger.info("🧾 Tela de emissão desligada pela aba Notas fiscais")
@@ -1306,7 +1313,7 @@ def main():
                                                                   "desligar_consolidado": estado.rede_desligar_consolidado,
                                                                   "atualizar_mail_analytics": estado.rede_atualizar_mail_analytics,
                                                                   "envio_nf": estado.rede_envio_nf,
-                                                                  "nfse": estado.rede_nfse,
+                                                                  "nfse": estado.rede_nfse, "nfse_ligar": estado.rede_nfse_ligar,
                                                                   "novidade": estado.rede_novidade,
                                                                   "enviar_receber": estado.rede_enviar_receber,
                                                                   "caixas": estado.rede_caixas,
