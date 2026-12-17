@@ -18,6 +18,7 @@ import { pedir } from "./conversa.js";
 import { compararComPrint } from "./comparar.js";
 import { novoPedidoManual, andamento, chaveSecao, criarSecoes, rascunhosCom, trabalhoDe } from "./secoes.js";
 import { guardar, ler, mudar, useLoja } from "./loja.js";
+import { rotulo, tom } from "./status.js";
 import { hotelDoPedido, nomeDoHotel } from "./hoteis.js";
 import HoteisLateral from "./HoteisLateral.jsx";
 import MenuLinha from "./MenuLinha.jsx";
@@ -218,7 +219,7 @@ export default function Pendentes({ base, aoDesligar }) {
           Ordem: {maisNovoPrimeiro ? "mais novo" : "mais antigo"} primeiro ▾
         </button>
         <div className="abas-pilula" role="group" aria-label="Mostrar">
-          {[["todas", `Todas (${listaDoHotel.length})`], ["atencao", `Pedem atenção (${listaDoHotel.filter(pedeAtencao).length})`], ["falta", `Falta conferir (${faltam})`], ["conferidas", `Conferidas (${pedidosProntos})`]].map(([v, t]) => (
+          {[["todas", `Todas (${listaDoHotel.length})`], ["atencao", `Pedem atenção (${listaDoHotel.filter(pedeAtencao).length})`], ["falta", `${rotulo("a_conferir")} (${faltam})`], ["conferidas", `Conferidas (${pedidosProntos})`]].map(([v, t]) => (
             <button key={v} type="button" aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{t}</button>
           ))}
         </div>
@@ -266,10 +267,10 @@ export default function Pendentes({ base, aoDesligar }) {
                         {novas.includes(p.chave) && <Etiqueta tipo="verde">Novo</Etiqueta>}
                         {base?.hoteis?.length > 1 && p.origem !== "manual" && <Etiqueta tipo={p.hotel_id ? "azul" : "cinza"}>{p.hotel_nome || "Cecomtur"}</Etiqueta>}
                         {p.em_tratamento && <Etiqueta tipo="azul">Em tratamento</Etiqueta>}
-                        {duvidasDe(p).length > 0 && <Etiqueta tipo="ambar">Em dúvida: consultar</Etiqueta>}
+                        {duvidasDe(p).length > 0 && <Etiqueta tipo={tom("em_duvida")}>{rotulo("em_duvida")}</Etiqueta>}
                         {p.pede_divisao && !pronta && <Etiqueta tipo="ambar">Pediu nota dividida</Etiqueta>}
                         {c.estado === "confira" && !pronta && <Etiqueta tipo="ambar">Confira</Etiqueta>}
-                        {pronta ? (a.n > 1 ? `Conferida (${a.conferidas})` : "Conferida") : a.conferidas ? `${a.conferidas} de ${a.n}` : rascunhos[p.chave] ? "Em andamento" : "A conferir"}
+                        {pronta ? (a.n > 1 ? `${rotulo("conferida")} (${a.conferidas})` : rotulo("conferida")) : a.conferidas ? `${a.conferidas} de ${a.n}` : rascunhos[p.chave] ? rotulo("em_andamento") : rotulo("a_conferir")}
                       </span>
                       <div className="nf-pend-acoes">
                         {duvidasDe(p).length > 0
@@ -297,7 +298,7 @@ export default function Pendentes({ base, aoDesligar }) {
             <Botao onClick={() => resolverDuvida(liberando, false)}>Não saiu: voltar para emitir</Botao>
             <Botao tipo="principal" onClick={() => resolverDuvida(liberando, true)}>Saiu: tirar da fila</Botao>
           </>}>
-          <p className="resposta">O governo não respondeu quando esta nota foi enviada. Olhe no Histórico (situação “Sem resposta: consultar”) ou no portal antes de escolher. Emitir outra vez uma nota que já saiu cria uma nota em duplicidade.</p>
+          <p className="resposta">O governo não respondeu quando esta nota foi enviada. Olhe no Histórico (situação “Em dúvida”) ou no portal antes de escolher. Emitir outra vez uma nota que já saiu cria uma nota em duplicidade.</p>
         </Janela>
       )}
       <Solicitacoes hotelFiltro={hotelFiltro} />

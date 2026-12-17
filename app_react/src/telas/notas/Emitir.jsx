@@ -13,6 +13,7 @@ import NotaFornecedor from "./NotaFornecedor.jsx";
 import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { baixarPdf, carregarHistorico, copiar, guardarNome } from "./acoes.js";
 import { guardar, ler, limpar, mudar, useLoja, hotelDaTela } from "./loja.js";
+import { rotulo } from "./status.js";
 import { adicionarNota, tirarNota, titularEEstada, chaveSecao, envioDaNota, dividirTotal, emitidaSecao, conservacao, juntar, rascunhosCom, secoesAtuais, separar, separarOutroTomador, trabalhoDe } from "./secoes.js";
 import { so, brl, contas, corpoDaNota, temAlgo, dataIncompleta, conferencia, marcaDaNota } from "./regras.js";
 
@@ -147,7 +148,7 @@ function FaixaDeNotas({ aoAviso }) {
             <li key={i}>
               <button type="button" className={`nf-faixa-nota ${estado(s, i)}${i === e.secao ? " aberta" : ""}`} aria-current={i === e.secao ? "step" : undefined} onClick={() => ir(i)}>
                 <b>{s.rotulo}</b>
-                <small>{estado(s, i) === "emitida" ? "emitida" : estado(s, i) === "conferida" ? "conferida" : "falta conferir"}</small>
+                <small>{rotulo(estado(s, i) === "falta" ? "a_conferir" : estado(s, i))}</small>
               </button>
               {i < todas.length - 1 && <span className="nf-faixa-seta" aria-hidden="true">→</span>}
             </li>

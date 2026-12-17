@@ -175,3 +175,15 @@ def test_emissao_leva_o_identificador_do_pedido():
     pasta = Path(__file__).resolve().parents[1] / "app_react" / "src" / "telas" / "notas"
     assert "pedido_id: idDoPedido" in (pasta / "Emitir.jsx").read_text(encoding="utf-8")
     assert "pedido_id: n.chave" in (pasta / "EmitirLote.jsx").read_text(encoding="utf-8")
+
+
+def test_nomes_de_situacao_vem_de_um_lugar_so():
+    """Pendentes, Emitir e Histórico usam os mesmos nomes (status.js): nada de 'Sem resposta: consultar' ou 'falta conferir' escritos à mão."""
+    pasta = Path(__file__).resolve().parents[1] / "app_react" / "src" / "telas" / "notas"
+    status = (pasta / "status.js").read_text(encoding="utf-8")
+    for texto in ("A conferir", "Em andamento", "Conferida", "Enviando", "Emitida", "Em dúvida", "Cancelada"):
+        assert f'texto: "{texto}"' in status
+    for tela in ("Pendentes.jsx", "Emitir.jsx", "Historico.jsx"):
+        fonte = (pasta / tela).read_text(encoding="utf-8")
+        assert 'from "./status.js"' in fonte, tela
+        assert "Sem resposta: consultar" not in fonte and "falta conferir" not in fonte and "Falta conferir" not in fonte, tela

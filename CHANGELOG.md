@@ -11,6 +11,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicado]
 ### Mudou
+- Nomes de situação únicos nas telas de notas (Pendentes, Emitir e Histórico): A conferir, Em andamento, Conferida, Enviando, Emitida, Em dúvida e Cancelada, todos vindos de um só arquivo (`status.js`). "Sem resposta: consultar" passou a ser "Em dúvida" e "falta conferir" passou a ser "A conferir".
 - Cada emissão leva o identificador do pedido (e da nota dentro dele). O projeto NFS-e liga a nota ao pedido e recusa uma segunda emissão do mesmo identificador (só volta a valer se a nota for cancelada). Precisa do projeto NFS-e atualizado.
 - Ao clicar em **Conferir** num pedido do formulário, o e-mail dele fica marcado como **lido** na Caixa de Entrada do hotel (o PC dono da caixa marca no Outlook), para ver o que já foi aberto.
 

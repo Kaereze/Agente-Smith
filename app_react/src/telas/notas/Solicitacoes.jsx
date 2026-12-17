@@ -54,7 +54,7 @@ export default function Solicitacoes({ hotelFiltro = "" }) {
                   <div className="nf-pend-sinais">
                     {pronta && <Etiqueta tipo="verde">{a.n > 1 ? `Conferida (${a.conferidas})` : "Conferida"}</Etiqueta>}
                     {!pronta && a.conferidas > 0 && <Etiqueta tipo="azul">{a.conferidas} de {a.n} conferidas</Etiqueta>}
-                    <Etiqueta tipo={s.completo ? "verde" : "ambar"}>{s.completo ? "Lido do e-mail: falta conferir" : `Falta: ${s.falta.filter((f) => f === "nome" || f === "documento" || f === "documento válido").join(", ") || "conferir"}`}</Etiqueta>
+                    <Etiqueta tipo={s.completo ? "verde" : "ambar"}>{s.completo ? "Lido do e-mail: a conferir" : `Falta: ${s.falta.filter((f) => f === "nome" || f === "documento" || f === "documento válido").join(", ") || "conferir"}`}</Etiqueta>
                     {s.completo && s.falta.length > 0 && <small className="nf-sub">Sem {s.falta.join(", ")} no e-mail.</small>}
                   </div>
                 </li>

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Botao from "../../componentes/Botao.jsx";
 import Etiqueta from "../../componentes/Etiqueta.jsx";
+import { doHistorico, rotulo, tom } from "./status.js";
 import Icone from "../../componentes/Icone.jsx";
 import Janela from "../../componentes/Janela.jsx";
 import Tabela from "../../componentes/Tabela.jsx";
@@ -14,9 +15,8 @@ import { useLoja } from "./loja.js";
 import { agruparPorEstada } from "./agrupar.js";
 import { brl, cnpjDaNota, dataBR, formatarDoc, hotelDe, so, valorDaNota } from "./regras.js";
 
-const SITUACAO = { emitida: ["verde", "Emitida"], cancelada: ["vermelho", "Cancelada"], consultar: ["ambar", "Sem resposta: consultar"] };
 const quando = (iso) => (iso ? `${dataBR(iso.slice(0, 10))} ${iso.slice(11, 16)}` : "—");
-const Situacao = ({ n }) => <Etiqueta tipo={SITUACAO[n.situacao]?.[0] || "cinza"}>{SITUACAO[n.situacao]?.[1] || n.situacao}</Etiqueta>;
+const Situacao = ({ n }) => <Etiqueta tipo={tom(doHistorico(n.situacao))}>{rotulo(doHistorico(n.situacao))}</Etiqueta>;
 
 export function hotelDaNota(n, hoteis) {
   const cnpj = cnpjDaNota(n);
