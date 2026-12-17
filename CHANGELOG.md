@@ -11,6 +11,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicado]
 ### Mudou
+- Robô de envio: regras de nova tentativa. PC dono da caixa desligado continua voltando a cada rodada; falha passageira espera 5 min, 30 min, 1 h, 4 h e 16 h e na 5ª para e avisa; recusa do PC dono (HTTP 403 ou 413) para na hora. A marca vence em 24 h. Só vale para falha em que se tem certeza de que o e-mail não saiu.
 - Nomes de situação únicos nas telas de notas (Pendentes, Emitir e Histórico): A conferir, Em andamento, Conferida, Enviando, Emitida, Em dúvida e Cancelada, todos vindos de um só arquivo (`status.js`). "Sem resposta: consultar" passou a ser "Em dúvida" e "falta conferir" passou a ser "A conferir".
 - Cada emissão leva o identificador do pedido (e da nota dentro dele). O projeto NFS-e liga a nota ao pedido e recusa uma segunda emissão do mesmo identificador (só volta a valer se a nota for cancelada). Precisa do projeto NFS-e atualizado.
 - Ao clicar em **Conferir** num pedido do formulário, o e-mail dele fica marcado como **lido** na Caixa de Entrada do hotel (o PC dono da caixa marca no Outlook), para ver o que já foi aberto.

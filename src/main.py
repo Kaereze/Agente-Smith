@@ -21,6 +21,7 @@ from emails.envio_pc_dono import NaoEnviado, com_pc_dono
 from emails.diario_envios import MINUTOS_ATE_DESISTIR, DiarioEnvios, idade_minutos, solicitacoes_da_entrada
 from sistema.log_util import configurar_logging
 from emails.montar_email import montar_emails
+from emails.retentativa import Retentativas, chave_do_email
 from central.tratamento import normalizar
 from central.sheets import (ErroPlanilha, gravar_status, interpretar_aba, ler_hoteis, ler_pendentes, marcar_enviados,
                     nome_do_hotel_pela_aba, registrar_central, robo_ligado)
@@ -319,20 +320,30 @@ def executar(cfg, backend, outlook, esperar=time.sleep, agora=None, relogio=time
 
     inicio_envio = datetime.datetime.now()
     enviados, falhas_envio = [], []
+    retentativas = Retentativas(armazem.caminho("retentativas_envio.json")) if modo == "PRODUCAO" else None
     for posicao, email in enumerate(emails):
+        if retentativas:   # falhou antes: espera o prazo (5 min, 30 min, 1 h...) ou parou de vez (erro definitivo)
+            pode, motivo = retentativas.pode_enviar(chave_do_email(email), agora)
+            if not pode:
+                logger.info(f"⏳ {email.codigo} -> {email.destinatario}: {motivo}")
+                log_exec.email(email, ATENCAO, "Não tentei agora: " + motivo + ". As linhas continuam sem TRUE.", ok=False)
+                continue
         logger.info(f"📤 Enviando {email.codigo} -> {email.destinatario} | {len(email.solicitacoes)} solicitação(ões) | {_hoteis_txt(email)}")
         if modo == "PRODUCAO":
             diario.anotar(email, agora)
         try:
             outlook.enviar(email)
             enviados.append(email)
+            if retentativas:
+                retentativas.deu_certo(chave_do_email(email))
         except Exception as e:
             logger.error(f"❌ Falha ao enviar {email.codigo} pra {email.destinatario}: {e}")
             if isinstance(e, NaoEnviado) and modo == "PRODUCAO":
                 diario.remover([email.codigo])   # certeza de que não saiu (PC dono desligado...): vai na próxima volta
             falhas_envio.append(email)
-            log_exec.email(email, ERRO, "Não foi enviado. " + texto_simples(e) +
-                           " As linhas continuam sem TRUE e vão de novo na próxima execução.", ok=False)
+            quando = retentativas.falhou(chave_do_email(email), e, agora)[1] if retentativas and isinstance(e, NaoEnviado) else \
+                "As linhas continuam sem TRUE e vão de novo na próxima execução."
+            log_exec.email(email, ERRO, "Não foi enviado. " + texto_simples(e) + " " + quando + " As linhas continuam sem TRUE.", ok=False)
             try:
                 outlook.conectar()
             except Exception as e2:

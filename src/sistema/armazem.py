@@ -55,6 +55,7 @@ DADOS = {d.arquivo: d for d in [
        "12 meses (ajustes.json: email.indice_dias)"),
     _d("lido_aplicado.json", "json", "Marcas de lido/não lido que o Painel já aplicou no Outlook", "app_servidor"),
     _d("envios_pendentes.json", "json", "Diário de envios do robô que ainda esperam confirmação", "diario_envios", True, "3 dias"),
+    _d("retentativas_envio.json", "json", "Falhas de envio do robô: quando tenta de novo e o que parou de tentar (sem dado de hóspede, só chaves)", "retentativa", True, "24 h"),
     _d("ja_enviadas.json", "json", "Solicitações que o robô já atendeu (para não repetir envio)", "main", True, "150 dias (faxina)"),
     _d("robo_antigo.json", "json", "Hotéis ativos no robô antigo", "robo_antigo"),
     _d("planilhas_sem_cadastro.json", "json", "Planilhas de hotel que ainda não estão no Cadastro_Hoteis", "sincronizar"),

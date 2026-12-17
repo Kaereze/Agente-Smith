@@ -69,6 +69,7 @@ Mexa aqui quando o problema é com o e-mail: a lista não mostra um e-mail, o en
 | `montar_email` | Assunto e HTML dos e-mails de solicitação. HTML com estilo inline: é o que o Outlook respeita. |
 | `outlook` | Envio pelo Outlook (COM) e confirmação em Itens Enviados. |
 | `outlook_vivo` | Guardião do Outlook (usuário, 13/10/2026: "deixa o Outlook obrigatoriamente aberto enquanto o PC estiver ativo"). |
+| `retentativa` | Regras de nova tentativa do robô de envio (ideia da API da Spedy: erro definitivo não repete; erro passageiro espera cada vez mais). |
 | `vigia_outlook` | Vigia do Outlook: a cada 20 s só OLHA as caixas deste PC (pedido do usuário, 07/10/2026). |
 
 ## `src/notas/`: Tudo da nota fiscal: pedido, NF achada no Dropbox, regras de conferência

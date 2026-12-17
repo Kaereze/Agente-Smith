@@ -32,6 +32,7 @@ tags: [cerebro/documentos, lgpd, dados]
 | `indice_emails.sqlite` | Índice de pesquisa dos e-mails das caixas deste PC (inclui texto do hóspede) | **sim** | 12 meses (ajustes.json: email.indice_dias) | `indice_emails` |
 | `lido_aplicado.json` | Marcas de lido/não lido que o Painel já aplicou no Outlook | não | enquanto o Painel precisa | `app_servidor` |
 | `envios_pendentes.json` | Diário de envios do robô que ainda esperam confirmação | **sim** | 3 dias | `diario_envios` |
+| `retentativas_envio.json` | Falhas de envio do robô: quando tenta de novo e o que parou de tentar (sem dado de hóspede, só chaves) | **sim** | 24 h | `retentativa` |
 | `ja_enviadas.json` | Solicitações que o robô já atendeu (para não repetir envio) | **sim** | 150 dias (faxina) | `main` |
 | `robo_antigo.json` | Hotéis ativos no robô antigo | não | enquanto o Painel precisa | `robo_antigo` |
 | `planilhas_sem_cadastro.json` | Planilhas de hotel que ainda não estão no Cadastro_Hoteis | não | enquanto o Painel precisa | `sincronizar` |
