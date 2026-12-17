@@ -347,7 +347,7 @@ class RedeMixin:
         return nfse_ponte.encaminhar_local(nfse_ponte.configuracao(self.cfg)["porta"], str(corpo.get("metodo")),
                                            str(corpo.get("caminho")), dados, corpo.get("cabecalhos"))
 
-    def nfse_ligar_pelo_servidor(self, quem, senha, sair=False):
+    def nfse_ligar_pelo_servidor(self, quem, senha, sair=False, senha2=""):
         """Num PC que não hospeda a tela (Bernardo, Cristian, PC do João): liga ou desliga a tela de emissão NO Servidor RA, que é
         onde ficam o certificado e a senha. A senha vai só dentro do pedido assinado e cifrado, sem log. -> (ok, motivo)."""
         c = nfse_ponte.configuracao(self.cfg)
@@ -356,7 +356,8 @@ class RedeMixin:
         host = next((p for p in self.pcs() if str(p.get("pc", "")).upper() == c["servidor_pc"] and p.get("rede")), None)
         if not host or not getattr(self, "segredo", None):
             return False, "O Servidor RA não está ligado ou não responde pela rede."
-        pedido = {"quem": quem, "pc": socket.gethostname(), "sair": bool(sair), "senha": "" if sair else str(senha or "")}
+        pedido = {"quem": quem, "pc": socket.gethostname(), "sair": bool(sair), "senha": "" if sair else str(senha or ""),
+                  "senha2": "" if sair else str(senha2 or "")}
         try:
             r = rede_local.perguntar(self.segredo, host["rede"], "nfse_ligar", pedido, tempo=nfse_ponte.PRAZO_PARA_LIGAR + 30)
         except urllib.error.HTTPError as e:
@@ -383,7 +384,7 @@ class RedeMixin:
             nfse_ponte.desligar()
             logger.info(f"🧾 Tela de emissão desligada por {quem} ({pc})")
             return {"ok": True, "motivo": ""}
-        ok, motivo = nfse_ponte.ligar(self.cfg, str(corpo.get("senha") or ""))
+        ok, motivo = nfse_ponte.ligar(self.cfg, str(corpo.get("senha") or ""), str(corpo.get("senha2") or ""))
         logger.info(f"🧾 Tela de emissão: ligar pedido por {quem} ({pc}) -> {'ligada' if ok else 'recusada'}")
         return {"ok": ok, "motivo": motivo}
 

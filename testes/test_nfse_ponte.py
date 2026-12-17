@@ -220,7 +220,7 @@ def test_operador_liga_a_tela_pelo_servidor_ra_e_a_senha_so_viaja_no_pedido_cifr
     assert e.nfse_ligar_pelo_servidor("Bernardo", senha, sair=True) == (True, "") and chamadas[1][2]["senha"] == ""
     # no Servidor RA: confere quem pede e liga; recusa PC trocado, demonstração e PC que não hospeda a tela
     ligou = []
-    monkeypatch.setattr(nfse_ponte, "ligar", lambda cfg, s: ligou.append(s) or (True, ""))
+    monkeypatch.setattr(nfse_ponte, "ligar", lambda cfg, s, s2="": ligou.append(s) or (True, ""))
     monkeypatch.setattr(nfse_ponte, "desligar", lambda: ligou.append("desligou"))
     cfg_s = _cfg(pcs_admin=[])
     cfg_s["nfse"]["pcs_emitem"] = {"DESKTOP-DO-BERNARDO": "Bernardo"}
@@ -418,7 +418,7 @@ def test_sem_pasta_e_certificado_configurados_a_aba_nao_pede_senha():
 
 def test_as_rotas_de_ligar_exigem_a_senha_da_sessao_e_o_joao_no_pc_dele(monkeypatch, tela):
     pedidos = []
-    monkeypatch.setattr(app_servidor.nfse_ponte, "ligar", lambda _cfg, senha: pedidos.append(senha) or (True, ""))
+    monkeypatch.setattr(app_servidor.nfse_ponte, "ligar", lambda _cfg, senha, senha2="": pedidos.append(senha) or (True, ""))
     cab = {"X-Token": "token-de-teste", "Content-Type": "application/json"}
     srv, porta = _painel(monkeypatch, tela)
     try:
@@ -615,3 +615,43 @@ def test_copiar_arquivo_para_a_area_de_transferencia_usa_o_windows_e_so_com_arqu
     assert nfse_ponte.copiar_arquivo_para_area(str(tmp_path / "nao_existe.pdf"), executar=falso) is False
     assert nfse_ponte.copiar_arquivo_para_area("", executar=falso) is False and len(chamadas) == 1
     assert nfse_ponte.copiar_arquivo_para_area(str(arquivo), executar=lambda *a, **k: type("R", (), {"returncode": 1})()) is False
+
+
+def test_segunda_senha_vai_so_pela_entrada_padrao_e_so_quando_digitada(monkeypatch, tmp_path):
+    """Braz (17/12/2026): certificado com outra senha. A segunda senha segue pela entrada, depois da chave, e liga --senhas-extras."""
+    import io
+
+    cfg = _cfg(pcs_admin=[])
+    cfg["nfse"].update(pasta=str(tmp_path), pfx="hotel.pfx", python="python-falso")
+    monkeypatch.setattr(nfse_ponte, "_porta_ocupada", lambda porta: False)
+    monkeypatch.setattr(nfse_ponte, "atualizar_projeto", lambda pasta: "")
+    monkeypatch.setattr(nfse_ponte, "_processo", None)
+
+    class Falso:
+        def __init__(self, comando, **_):
+            Falso.comando = comando
+            self.stdin = io.BytesIO()
+            self.stdin.close = lambda: None
+            Falso.entrada = self.stdin
+            self.stdout = io.StringIO('{"ok": true}\n')
+
+        def poll(self):
+            return None
+
+        def kill(self):
+            pass
+
+        def wait(self, timeout=None):
+            pass
+
+    monkeypatch.setattr(nfse_ponte.subprocess, "Popen", Falso)
+    assert nfse_ponte.ligar(cfg, "primeira-inventada", "segunda-inventada") == (True, "")
+    assert Falso.comando[-2:] == ["--senhas-extras", "1"] and not any("inventada" in a for a in Falso.comando)
+    linhas = Falso.entrada.getvalue().split(b"\n")
+    assert linhas[0] == b"primeira-inventada" and linhas[2] == b"segunda-inventada"
+    nfse_ponte.desligar()
+    monkeypatch.setattr(nfse_ponte, "_processo", None)
+    nfse_ponte._chave = ""
+    assert nfse_ponte.ligar(cfg, "so-uma-inventada") == (True, "")
+    assert "--senhas-extras" not in Falso.comando and Falso.entrada.getvalue().count(b"\n") == 2
+    assert nfse_ponte.ligar(cfg, "a", "b\nc") == (False, "A segunda senha não pode ter quebra de linha.")

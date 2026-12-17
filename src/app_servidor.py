@@ -1099,13 +1099,13 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                     if path.endswith("sair"):
                         ok, motivo = estado.nfse_ligar_pelo_servidor(nome_do_agente(), "", sair=True)
                     else:
-                        ok, motivo = estado.nfse_ligar_pelo_servidor(nome_do_agente(), str(corpo.get("senha") or ""))
+                        ok, motivo = estado.nfse_ligar_pelo_servidor(nome_do_agente(), str(corpo.get("senha") or ""), senha2=str(corpo.get("senha2") or ""))
                     return self._json({"ok": ok, "motivo": motivo})
                 if path.endswith("sair"):
                     nfse_ponte.desligar()
                     logger.info("🧾 Tela de emissão desligada pela aba Notas fiscais")
                     return self._json({"ok": True})
-                ok, motivo = nfse_ponte.ligar(cfg, str(corpo.get("senha") or ""))
+                ok, motivo = nfse_ponte.ligar(cfg, str(corpo.get("senha") or ""), str(corpo.get("senha2") or ""))
                 logger.info(f"🧾 Tela de emissão: ligar pela aba Notas fiscais -> {'ligada' if ok else 'recusada'}")
                 return self._json({"ok": ok, "motivo": motivo})
             if path == "/api/nfse/pendentes":    # pedidos do formulário do Cecomtur ainda sem NF (ADR-22); só o administrador, nos 2 PCs

@@ -192,14 +192,18 @@ def atualizar_projeto(pasta):
     return "A tela ligou, mas não consegui atualizar o projeto de NFS-e deste PC: ela está na versão anterior."
 
 
-def ligar(cfg, senha):
+def ligar(cfg, senha, senha2=""):
     """Roda o projeto de NFS-e sem janela e entrega a senha pela entrada padrão (nunca pela linha de comando, variável ou
-    arquivo). -> (ok, motivo). A senha nunca entra em log nem em mensagem."""
+    arquivo). -> (ok, motivo). A senha nunca entra em log nem em mensagem.
+    `senha2` (opcional): uma segunda senha, para hotéis cujo certificado tem outra senha (Braz, 17/12/2026); vai pelo mesmo caminho."""
     global _processo, _chave
     if not pode_ligar_aqui(cfg):
         return False, "Este PC não está configurado para ligar a tela de emissão."
     if not senha or "\n" in senha or "\r" in senha:
         return False, "Digite a senha do certificado."
+    senha2 = str(senha2 or "")
+    if "\n" in senha2 or "\r" in senha2:
+        return False, "A segunda senha não pode ter quebra de linha."
     c = configuracao(cfg)
     with _trava:
         if chave_da_tela():
@@ -212,11 +216,13 @@ def ligar(cfg, senha):
         aviso = atualizar_projeto(c["pasta"])
         comando = [c.get("python") or shutil.which("python") or "python", "-m", "nfse.tela", "--pelo-painel",
                    "--porta", str(c["porta"]), "--pfx", c["pfx"]]
+        if senha2:
+            comando += ["--senhas-extras", "1"]
         chave = secrets.token_urlsafe(24)
         try:
             p = subprocess.Popen(comando, cwd=c["pasta"], env=ambiente, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                  stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-            p.stdin.write(senha.encode("utf-8") + b"\n" + chave.encode("ascii") + b"\n")
+            p.stdin.write(senha.encode("utf-8") + b"\n" + chave.encode("ascii") + b"\n" + (senha2.encode("utf-8") + b"\n" if senha2 else b""))
             p.stdin.flush()
         except OSError:
             return False, "Não consegui abrir o projeto de NFS-e. Confira a pasta dele no config.local.json."

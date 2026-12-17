@@ -76,6 +76,7 @@ export default function Notas({ irPara, admin }) {
   const [tentativa, setTentativa] = useState(0);
   const [podeLigar, setPodeLigar] = useState(false);   // a tela é deste PC: mostra o campo de senha
   const [senha, setSenha] = useState("");
+  const [senha2, setSenha2] = useState("");   // opcional: hotel cujo certificado tem outra senha (Braz)
   const [ligando, setLigando] = useState(false);
   const [recusa, setRecusa] = useState("");
   const { recado } = useAvisos();
@@ -116,13 +117,14 @@ export default function Notas({ irPara, admin }) {
     setLigando(true);
     setRecusa("");
     try {
-      const r = await api("/api/nfse/entrar", { senha });
+      const r = await api("/api/nfse/entrar", { senha, senha2 });
       if (r?.ok) { if (r.motivo) recado(r.motivo); setTentativa((n) => n + 1); }
       else setRecusa(r?.motivo || "Não consegui ligar a tela.");
     } catch {
       setRecusa("O Painel deste PC não respondeu.");
     } finally {
       setSenha("");                                    // a senha não fica na tela
+      setSenha2("");
       setLigando(false);
     }
   }
@@ -164,6 +166,9 @@ export default function Notas({ irPara, admin }) {
             <label className="campo-rot" htmlFor="nfse-senha">Senha do certificado</label>
             <input id="nfse-senha" className="campo" type="password" autoComplete="off" autoFocus value={senha}
               onChange={(ev) => setSenha(ev.target.value)} aria-describedby="nfse-senha-ajuda" />
+            <label className="campo-rot" htmlFor="nfse-senha2">Segunda senha (só se algum hotel tiver outra senha)</label>
+            <input id="nfse-senha2" className="campo" type="password" autoComplete="off" value={senha2}
+              onChange={(ev) => setSenha2(ev.target.value)} />
             {recusa && <p role="alert" style={{ margin: 0, color: "var(--vermelho-texto)" }}>{recusa}</p>}
             <Botao tipo="principal" icone="cadeado" onClick={entrar} desligado={!senha || ligando}>{ligando ? "Entrando…" : "Entrar"}</Botao>
           </form>
