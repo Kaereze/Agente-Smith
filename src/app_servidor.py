@@ -836,6 +836,7 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
         agente=lambda: nome_do_agente(),
         marca_pagina=lambda: _marca_pagina(),
         e_admin=lambda: e_admin_aqui(estado.cfg, nome_do_agente(), liberado()),
+        pode_nfse=lambda: pode_nfse(),
         operadores_deste_pc=lambda recarregar=False: operadores_deste_pc(carregar_config() if recarregar else cfg, liberado()),
         ler_prefs=lambda: ler_prefs(),
         salvar_pref=lambda chave, valor: salvar_pref(chave, valor),
@@ -867,8 +868,9 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
         return corpo, pronto
 
     def pode_nfse():
-        """A tela de emissão de NFS-e é só do administrador no PC dele; modo casa e demonstração não valem (diferente das abas de admin)."""
-        return nfse_ponte.pode_usar(estado.cfg, nome_do_agente(), e_principal(estado.cfg), nfse_ponte.hospeda_aqui(estado.cfg), liberado())
+        """A tela de emissão de NFS-e é do administrador no PC dele e dos operadores de `nfse.pcs_emitem` nos PCs deles; modo casa e
+        demonstração não valem (diferente das abas de admin)."""
+        return nfse_ponte.pode_usar(estado.cfg, nome_do_agente(), e_principal(estado.cfg), nfse_ponte.hospeda_aqui(estado.cfg), liberado(), pc)
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):

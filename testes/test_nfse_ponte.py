@@ -7,6 +7,7 @@ import socket
 import sys
 import threading
 import urllib.error
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -98,6 +99,42 @@ def test_no_servidor_ra_o_pedido_da_rede_so_vale_do_joao_no_pc_principal_ou_no_p
     assert not nfse_ponte.pedido_permitido(cfg, "João", "DESKTOP-DA-CLARA", pcs)      # PC sem permissão de emitir
     assert not nfse_ponte.pedido_permitido(cfg, "Clara", "DESKTOP-DO-JOAO", pcs)      # outro usuário, mesmo no PC dele
     assert not nfse_ponte.pedido_permitido(cfg, None, None, pcs)
+
+
+def _cfg_operadores():
+    cfg = _cfg(pcs_admin=[])
+    cfg["nfse"]["pcs_emitem"] = {"desktop-do-bernardo": "Bernardo", "DESKTOP-DO-CRISTIAN": "Cristian"}
+    return cfg
+
+
+@pytest.mark.parametrize("nome,pc,esperado", [
+    ("Bernardo", "DESKTOP-DO-BERNARDO", True),     # o operador no PC dele
+    ("Cristian", "desktop-do-cristian", True),
+    ("Bernardo", "DESKTOP-DO-CRISTIAN", False),    # PC de um com o nome do outro
+    ("Cristian", "DESKTOP-DO-BERNARDO", False),
+    ("Clara", "DESKTOP-DO-BERNARDO", False),       # outro operador no PC liberado
+    ("Bernardo", "DESKTOP-DA-CLARA", False),       # PC que não está na lista
+    ("Bernardo", None, False),
+])
+def test_operadores_liberados_emitem_so_no_proprio_pc(nome, pc, esperado):
+    cfg = _cfg_operadores()
+    assert nfse_ponte.pode_usar(cfg, nome, False, False, False, pc) is esperado
+    assert nfse_ponte.pedido_permitido(cfg, nome, pc, []) is esperado
+    assert not nfse_ponte.pode_usar(cfg, nome, False, False, True, pc)        # modo casa/demonstração: nunca
+
+
+def test_sem_pcs_emitem_nada_muda_e_lista_torta_nao_derruba():
+    assert nfse_ponte.pcs_emitem(_cfg()) == {}
+    assert nfse_ponte.pcs_emitem({"nfse": {"pcs_emitem": ["DESKTOP-X"]}}) == {}
+    assert nfse_ponte.pcs_emitem({"nfse": {"pcs_emitem": {"": "A", "PC": ""}}}) == {}
+    assert not nfse_ponte.pode_usar(_cfg(), "Bernardo", False, False, False, "DESKTOP-DO-BERNARDO")
+
+
+def test_config_do_projeto_libera_bernardo_e_cristian():
+    cfg = json.loads((Path(__file__).resolve().parent.parent / "config.json").read_text(encoding="utf-8"))
+    assert nfse_ponte.pcs_emitem(cfg) == {"DESKTOP-DF2300B": "Bernardo", "DESKTOP-0EP6A0T": "Cristian"}
+    assert nfse_ponte.pode_usar(cfg, "Bernardo", False, False, False, "DESKTOP-DF2300B")
+    assert not nfse_ponte.pode_usar(cfg, "Clara", False, False, False, "DESKTOP-FA8HRTN")
 
 
 def test_so_os_enderecos_e_metodos_da_tela_de_emissao():

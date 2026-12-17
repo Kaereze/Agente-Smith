@@ -71,19 +71,37 @@ def admins(cfg):
     return list((cfg.get("painel", {}) or {}).get("admins") or ["João"])
 
 
-def pode_usar(cfg, nome, e_principal, e_servidor, bloqueado):
-    """Quem vê a tela de emissão: o administrador, só no PC principal (o do João) ou no Servidor RA (o que hospeda a tela).
-    Os PCs de `painel.pcs_admin` (ex.: o de casa) têm as abas de admin, mas não emitem (João, 14/12/2026).
-    `bloqueado` = modo casa ou demonstração (não valem aqui)."""
-    return bool(configuracao(cfg)) and not bloqueado and nome in admins(cfg) and bool(e_principal or e_servidor)
+def pcs_emitem(cfg):
+    """PCs de operadores (não administradores) que também conferem e emitem (João, 17/12/2026: Bernardo e Cristian).
+    `nfse.pcs_emitem` no config.json: {"NOME-DO-PC": "Operador"}. Cada PC vale só para o operador ao lado dele."""
+    c = ((cfg or {}).get("nfse") or {}).get("pcs_emitem") or {}
+    if not isinstance(c, dict):
+        return {}
+    return {str(pc).strip().upper(): str(quem).strip() for pc, quem in c.items()
+            if str(pc).strip() and not str(pc).startswith("_") and str(quem).strip()}
+
+
+def pode_usar(cfg, nome, e_principal, e_servidor, bloqueado, pc=None):
+    """Quem vê a tela de emissão: o administrador, só no PC principal (o do João) ou no Servidor RA (o que hospeda a tela); e o
+    operador de um PC listado em `nfse.pcs_emitem`, só nesse PC. Os PCs de `painel.pcs_admin` (ex.: o de casa) têm as abas de
+    admin, mas não emitem (João, 14/12/2026). `bloqueado` = modo casa ou demonstração (não valem aqui)."""
+    if not configuracao(cfg) or bloqueado:
+        return False
+    if nome in admins(cfg) and bool(e_principal or e_servidor):
+        return True
+    return bool(pc) and bool(nome) and pcs_emitem(cfg).get(str(pc).upper()) == nome
 
 
 def pedido_permitido(cfg, quem, pc, pcs):
-    """No Servidor RA: o pedido que chegou pela rede veio do administrador e de um PC de administrador?
-    `pcs` = linhas da aba PCs_Painel (papel "principal" = PC do João)."""
+    """No Servidor RA: o pedido que chegou pela rede veio do administrador e de um PC de administrador (ou do operador de um
+    PC de `nfse.pcs_emitem`)? `pcs` = linhas da aba PCs_Painel (papel "principal" = PC do João)."""
+    if not quem or not pc:
+        return False
     emitem = {str(p.get("pc", "")).upper() for p in pcs or [] if p.get("papel") == "principal"}
     emitem.add((configuracao(cfg) or {}).get("servidor_pc") or "")
-    return quem in admins(cfg) and bool(pc) and str(pc).upper() in emitem
+    if quem in admins(cfg) and str(pc).upper() in emitem:
+        return True
+    return pcs_emitem(cfg).get(str(pc).upper()) == quem
 
 
 def caminho_ok(metodo, caminho):

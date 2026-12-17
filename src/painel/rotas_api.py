@@ -44,7 +44,7 @@ def _estado(c, q):
         "caixa_pcs": e.resumo_caixa(), "saude": e.problemas_de_saude(),
         "hoteis": e.hoteis_por_agente(), "ligacoes": e.resumo_ligacoes(),
         "demo": bool(getattr(e, "demo", False)), "pagina": c.marca_pagina(), "so_ver": bool(getattr(e, "so_ver", False)),
-        "admin": c.e_admin(), "tema": c.ler_prefs().get("tema", ""),
+        "admin": c.e_admin(), "nfse": bool(getattr(c, "pode_nfse", lambda: False)()), "tema": c.ler_prefs().get("tema", ""),
     }
 
 

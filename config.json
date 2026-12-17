@@ -71,7 +71,7 @@
   "agente_principal": "João",
   "_ajuda_agentes": "E-mail por agente (só se destino_envio = agente)",
   "_ajuda_nomes_dos_pcs": "Nome do operador de um PC, pelo nome do computador. Vale mais que a detecção pelas contas e que a escolha na tela (o PC da Clara tem caixas de Bernardo e era detectado como Bernardo)",
-  "nomes_dos_pcs": {"DESKTOP-FA8HRTN": "Clara", "DESKTOP-DF2300B": "Bernardo", "DESKTOP-7M6539V": "Servidor RA", "DESKTOP-9IHBG3A": "Camila"},
+  "nomes_dos_pcs": {"DESKTOP-FA8HRTN": "Clara", "DESKTOP-DF2300B": "Bernardo", "DESKTOP-7M6539V": "Servidor RA", "DESKTOP-9IHBG3A": "Camila", "DESKTOP-0EP6A0T": "Cristian"},
   "agentes": {
     "João": "",
     "Cristian": "notafiscal@redeandradedunashotel.com.br",
@@ -180,6 +180,8 @@
   "_ajuda_nfse": "Tela de emissão de NFS-e na página Notas fiscais (12/12/2026): roda só no PC servidor_pc (Servidor RA), onde ficam o certificado e a senha; o Painel do João a abre pela rede dos PCs. Sem esta chave a página fica como antes.",
   "nfse": {
     "servidor_pc": "DESKTOP-7M6539V",
-    "porta": 8780
+    "porta": 8780,
+    "_ajuda_pcs_emitem": "PCs de operadores que também conferem e emitem (17/12/2026): {nome do computador: operador}. Cada PC vale só para o operador ao lado. A emissão passa sempre pelo Servidor RA.",
+    "pcs_emitem": {"DESKTOP-DF2300B": "Bernardo", "DESKTOP-0EP6A0T": "Cristian"}
   }
 }
