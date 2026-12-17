@@ -11,6 +11,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicado]
 ### Mudou
+- Cada emissão leva o identificador do pedido (e da nota dentro dele). O projeto NFS-e liga a nota ao pedido e recusa uma segunda emissão do mesmo identificador (só volta a valer se a nota for cancelada). Precisa do projeto NFS-e atualizado.
 - Ao clicar em **Conferir** num pedido do formulário, o e-mail dele fica marcado como **lido** na Caixa de Entrada do hotel (o PC dono da caixa marca no Outlook), para ver o que já foi aberto.
 
 ## [2026.12.16.5] — 2026-12-16 (Hotel também em Pendentes)

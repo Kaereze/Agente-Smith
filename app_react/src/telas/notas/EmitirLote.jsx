@@ -85,7 +85,7 @@ export default function EmitirLote({ base, chaves, aoFechar, aoDesligar }) {
     setFase("emitindo");
     for (const n of emitiveis) {
       alteraNota(n.chave, { estado: "enviando" });
-      const r = await emitir(n.corpo);
+      const r = await emitir({ ...n.corpo, pedido_id: n.chave });
       if (r.emitida) {
         if (r.chave) guardarNome(r.chave, n.titular, n.estada, n.envio);
         alteraNota(n.chave, { estado: "emitida", dps: r.n_dps, chave_nfse: r.chave, valor: r.valor ?? n.valor });

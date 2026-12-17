@@ -169,3 +169,9 @@ def test_conferir_marca_o_email_do_formulario_como_lido():
     fonte = (Path(__file__).resolve().parents[1] / "app_react" / "src" / "telas" / "notas" / "Pendentes.jsx").read_text(encoding="utf-8")
     assert '"/api/correio/evento", { ids, acao: "LIDO" }' in fonte
     assert "marcarEmailsComoLidos(p);" in fonte.split("export function abrirPedido")[1][:200]
+
+
+def test_emissao_leva_o_identificador_do_pedido():
+    pasta = Path(__file__).resolve().parents[1] / "app_react" / "src" / "telas" / "notas"
+    assert "pedido_id: idDoPedido" in (pasta / "Emitir.jsx").read_text(encoding="utf-8")
+    assert "pedido_id: n.chave" in (pasta / "EmitirLote.jsx").read_text(encoding="utf-8")
