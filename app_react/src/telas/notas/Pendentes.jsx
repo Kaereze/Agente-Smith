@@ -57,7 +57,16 @@ export function useExcluirPedido() {
   }, [desfazer, recado]);
 }
 
+// Abriu para conferir: o e-mail do formulário fica "lido" na Caixa de Entrada do hotel (o PC dono da caixa marca no Outlook), para o João
+// ver ali o que já foi aberto. Só muda a marca de lido; se já estava lido, não faz nada.
+function marcarEmailsComoLidos(p) {
+  const ids = (p?.na_caixa?.emails || []).map((m) => m.id).filter(Boolean);
+  if (!ids.length || p.na_caixa.lido) return;
+  Promise.resolve(api("/api/correio/evento", { ids, acao: "LIDO" })).catch(() => {});
+}
+
 export function abrirPedido(p, { emitir = false } = {}) {
+  marcarEmailsComoLidos(p);
   const e = ler();
   guardar("Pedido aberto");
   const rascunhos = e.ativo && e.ativo !== p.chave ? rascunhosCom(e) : e.rascunhos;   // o pedido que estava aberto não perde o andamento
