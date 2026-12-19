@@ -14,7 +14,7 @@ tags: [cerebro/documentos, auditoria, desempenho]
 
 ## Em 1 minuto
 
-**Nota geral: 8,3 / 10** (era 6,6 em 24/10, 6,8 em 27/10 e 8,1 em 07/11).
+**Nota geral em 19/12: 7,5 / 10** (era 8,3 em 07/12, 8,1 em 07/11, 6,8 em 27/10 e 6,6 em 24/10). O texto abaixo até "Plano passo a passo" é o retrato de 07/12; a tabela de notas e a seção "Atualização de 19/12" têm o retrato novo.
 
 - **O que está bom:** a tela inteira é React, num desenho só (vidro verde e creme), com 1.048 testes passando e nenhum
   erro de checagem (ruff). Os PCs estão todos na mesma versão (`2026.12.07.6`, igual à `main`). A tela responde rápido:
@@ -39,18 +39,22 @@ tags: [cerebro/documentos, auditoria, desempenho]
 
 ## Notas por área
 
-| Área | 24/10 | 07/11 | Hoje | Por quê |
-|---|---|---|---|---|
-| Dados chegando (cópia, espelho, envio) | 8,5 | 8,5 | **8,5** | Os 4 PCs no servidor central desde 26/11; planilha de divisão manda nos hotéis desde 05/12. Falta conferir a volta no escritório depois das últimas mudanças |
-| Velocidade da tela | 6 | 8 | **8,5** | Tela em React, respostas em 0,05 a 0,1 s, "só o que mudou". Pacote da tela com 395 KB (130 KB comprimido): dá para abrir mais leve |
-| Velocidade do servidor (volta, relatórios) | 5 | 7 | **6,5** | Volta média de 8,5 s, picos de 38 a 68 s pelo Google; relatório da Gerência até 112 s na primeira vez |
-| Erros e avisos | 6 | 7 | **6** | Muito barulho: 10.596 avisos em 7 dias no PC de casa, quase todos do Outlook ausente. Agora dá para ver tudo no Registro de tudo |
-| Telas e design (UX) | 6 | 8,5 | **9** | Um desenho só, claro e escuro, Nielsen e leis de UX aplicados, letra mínima de 12 px testada, sem texto cortado |
-| Entender o sistema (guia, ajuda) | 8 | 8 | **8,5** | Guia refeito hoje tela por tela; a Ajuda (tecla ?) tem os atalhos. Falta ajuda dentro de cada tela |
-| Código e organização | 5 | 8,5 | **8** | Organizado por pastas, testes por área. Mas 4 arquivos grandes demais e restos de nomes antigos |
-| Testes | 8 | 9 | **9,5** | 1.048 testes em 2 min, telas testadas no navegador (modo demonstração) |
-| Segurança e LGPD | 6 | 8 | **8** | Abas de admin só para o administrador; e-mail de hóspede mascarado no log. Rede entre PCs sem cifra (só assinada) |
-| Entrega nos PCs | 7 | 8 | **9** | Atualização por etiqueta, todos os PCs na última versão |
+| Área | 24/10 | 07/11 | 07/12 | 19/12 | Por quê (19/12) |
+|---|---|---|---|---|---|
+| Dados chegando (cópia, espelho, envio) | 8,5 | 8,5 | 8,5 | **8,5** | Sem mudança; não medi de novo a volta no escritório (passo 3) |
+| Velocidade da tela | 6 | 8 | 8,5 | **8,5** | Sem mudança; pacote ainda ~395 KB (passos 7 e 8 abertos) |
+| Velocidade do servidor (volta, relatórios) | 5 | 7 | 6,5 | **6,5** | Relatório sem espera (passo 5) feito, mas **não medido** no PC principal; volta pelo Google segue lenta |
+| Erros e avisos | 6 | 7 | 6 | **6,5** | Passos 1 e 2 feitos (menos ruído), mas ainda sem contagem nova do Registro de tudo |
+| Telas e design (UX) | 6 | 8,5 | 9 | **8,5** | Tela de Notas fiscais nova e ainda sem uso real; botão Entrar ficava mudo com senha autopreenchida; texto "movido para NF enviada" desatualizado |
+| Entender o sistema (guia, ajuda) | 8 | 8 | 8,5 | **8** | Guia é de 07/12, anterior à emissão e ao NFS-e dentro do Painel; "?" por tela ainda falta |
+| Código e organização | 5 | 8,5 | 8 | **7** | `app_servidor.py` melhorou (1.411 → 752), mas `envio_nf.py` (1.303), `conferente.py` (937) e `espelho_emails.py` (866) cresceram; `except Exception` largo em vários pontos |
+| Testes | 8 | 9 | 9,5 | **9** | 1.245 testes e ruff limpo; um teste instável corrigido e outro parecido ainda aparece; CI não roda os testes de `nfse_automatico/` |
+| Segurança e LGPD | 6 | 8 | 8 | **7,5** | Senha do certificado só na memória e cifrada na rede; rede entre PCs ainda sem cifra; emissão real depende de cada hotel |
+| Entrega nos PCs | 7 | 8 | 9 | **8** | `main` à frente da última etiqueta (`2026.12.16.5`); Servidor RA atualiza sem etiqueta; NFS-e fora do git no Servidor RA |
+
+Média simples de 19/12: **7,8**. A nota geral da auditoria, **7,5**, é mais dura que a média porque pesa os pontos que
+ainda não foram medidos ou testados em uso real. Notas desta coluna são julgamento meu a partir do que está no código e
+nos testes; só as de testes, tamanho de arquivo e etiqueta foram medidas hoje.
 
 ## O que encontrei, área por área
 
@@ -174,6 +178,33 @@ antes (mexem nos 4 PCs, na rede ou em produção).
   (cópia vencida responde na hora e relê por trás); faltando um agente, relê por trás e a tela pede de novo em 15 s. A Gerência
   mostra "lidos há N min" / "atualizando os números…".
 - Chega aos PCs na próxima entrega (juntar `Home` na `main` + etiqueta, com o OK do João).
+
+## Atualização de 19/12/2026 (passo 13 e arrumações)
+
+Nota da auditoria seguinte (dezembro): **7,5 / 10**, mais dura que a de 07/12 (8,3) porque olhou o código por dentro, não só
+as telas. Desde então:
+
+- ✅ **Passo 13 em andamento: `app_servidor.py` caiu de 1.411 para 752 linhas**, sem mudar o que faz. Saíram, um por vez e com
+  os testes rodando: arquivos da tela (`painel/tela_estatica.py`), identidade do PC (`identidade_pc.py`), cache em disco
+  (`cache_estado.py`), laço de fundo (`laco_fundo.py`), rotas de NFS-e (`rotas_nfse.py`) e quatro blocos do `Estado`
+  (`estado_relatorio.py`, `estado_cadastro.py`, `estado_pedidos.py`, `estado_painel.py`). No `do_GET`, 6 cópias do mesmo
+  bloco viraram um método só (`_bytes`).
+- **Falta no passo 13:** `Estado.atualizar`, `_abas` e o cache (o miolo da volta; só mexer com teste real no Servidor RA,
+  fora do horário de trabalho), `envio_nf.py` (1.303 linhas), `conferente.py` (937), `espelho_emails.py` (866) e
+  `CaixaEntrada.jsx` (486).
+- ✅ **Teste instável corrigido** (`0a51d0e`): o servidor lê o corpo pequeno antes de recusar com 403, o que fazia o teste de
+  token falhar às vezes no Windows. Ainda há um parecido no teste da tela do NFS-e (`test_sem_o_codigo_da_pagina…`), visto 1 vez.
+- ✅ **Projeto NFS-E AUTOMATIC dentro do Painel** (`nfse_automatico/`, `eb69a61`): a emissão passou a usar essa pasta no
+  Servidor RA; o teste de segredos libera só o certificado público da cadeia TLS (`f26b1a2`). O CI ainda **não** roda os
+  testes dessa pasta.
+- ✅ **Notas fiscais deixou de ser página reservada** (passo 10): a emissão roda pelo Painel; Casa Blanca ficou sem inscrição
+  municipal depois da recusa E0120 do governo (`3a69fd9`). Falta confirmar com uma emissão real.
+- ✅ **Outlook:** "Concluir" e "Tirar da caixa de entrada" não movem mais o e-mail para "NF enviada" (`f2eb2a8`, chave
+  `MOVER_NO_OUTLOOK`). A mensagem da tela ainda diz "movido para NF enviada" (precisa refazer a tela).
+- ✅ **Script de reinício** não dá mais falso alarme no Servidor RA (`0ac55d4`).
+- **Testes:** 1.245 passando (eram 1.048); ruff sem erro. **Última etiqueta:** `2026.12.16.5`; a `main` está à frente dela.
+- **Ainda aberto do plano original:** passos 3, 4, 6, 7, 8, 9, 11, 12, 14, 15, 17 e 18. O passo 16 (nomes `tela.k_*`) segue em
+  `src/sistema/ajustes_tabela.py`. Os atalhos 🔒 continuam precisando do OK do João.
 
 ## Ordem que eu sugiro
 1, 2 e 5 primeiro (menos erros e o relatório sem espera, risco baixo), depois 3 (medir no escritório), 7 e 8 (tela mais
