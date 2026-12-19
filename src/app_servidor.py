@@ -33,7 +33,6 @@ from painel import atividade
 from painel import leitura_incremental
 import atualizador
 import avisos_windows
-from notas import canceladas
 from emails import ligacoes
 from central import cota_google
 from emails import envio_nf
@@ -43,8 +42,6 @@ from rede import rede_pcs
 from painel import envio_automatico
 from painel import notas_dropbox
 from painel import relatorio_semana
-from central import fiscal_intelligence
-from painel import painel_metricas as metricas
 from painel import agentes_smith, registros
 from painel import nfse_ponte, rotas_nfse
 from painel import rotas_api
@@ -61,6 +58,7 @@ from painel.app_envio import Envio
 from painel.estado_sistema import DROPBOX_OLHAR_SEGUNDOS, REINICIO_PENDENTE_MIN, SistemaMixin   # noqa: F401
 from painel.estado_cadastro import CadastroMixin
 from painel.estado_envio import EnvioMixin
+from painel.estado_painel import PainelMixin
 from painel.estado_pedidos import PedidosMixin
 from painel.estado_relatorio import RELER_SE_FALTA_S, RelatorioMixin   # noqa: F401  (RELER_SE_FALTA_S: testes)
 from painel.estado_rede import RedeMixin, VERIFICAR_ATUALIZACAO_MINUTOS, TELAS, SEM_REDE_SEGUNDOS, JANELA_ABERTA_SEGUNDOS, ATIVIDADE_CACHE_SEGUNDOS   # noqa: F401
@@ -69,7 +67,7 @@ from sistema import armazem
 from config import PASTA_LOGS, caminho_chave_google, carregar_config, e_principal, sem_outlook
 from sistema import limpeza
 from sistema.log_util import configurar_logging
-from central.sheets import (STATUS_ROTULO_A1, escrever_linhas_status, nome_do_hotel_pela_aba)
+from central.sheets import (escrever_linhas_status, nome_do_hotel_pela_aba)
 from central.tratamento import normalizar
 import ajustes
 
@@ -85,8 +83,6 @@ class ServidorPainel(ThreadingHTTPServer):
 
 
 CORPO_MAXIMO_BYTES = 64 * 1024 * 1024   # 64 MB: cabe o maior anexo (em base64) e nada além disso
-CAMINHO_CANCELADAS = armazem.caminho("canceladas.json")
-CANCELADAS_MINUTOS = ajustes.valor("google.canceladas_minutos")
 CAMINHO_VERSAO = armazem.caminho("versao_rodando.txt")
 SALVAR_CACHE_SEGUNDOS = ajustes.valor("limpeza.salvar_cache_segundos")
 ETAPAS_DA_VOLTA = ("painel.atualizar", "painel.canceladas", "painel.salvar_cache")
@@ -95,7 +91,7 @@ HOTEIS_SEGUNDOS = ajustes.valor("google.reler_hoteis_segundos")   # abas dos hot
 TRATAMENTO_COMPLETO_SEGUNDOS = ajustes.valor("google.reler_tratamento_inteiro_segundos")   # Tratamento: a cada 15 s só as linhas novas; inteira a cada 10 min (garantia)
 JANELA_PAINEL_DIAS = ajustes.valor("limpeza.painel_janela_dias")
 
-class Estado(CorreioMixin, RedeMixin, EnvioMixin, RelatorioMixin, CadastroMixin, PedidosMixin, SistemaMixin):
+class Estado(CorreioMixin, RedeMixin, EnvioMixin, RelatorioMixin, CadastroMixin, PedidosMixin, PainelMixin, SistemaMixin):
     """Cache em memória da Central. Uma leitura (batch) por atualização, pra caber na cota da API."""
 
     def _caminho_versao(self):
@@ -322,94 +318,6 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, RelatorioMixin, CadastroMixin,
         self.solicitacoes, self.estados, self.status = c["solicitacoes"], c["estados"], c["status"]
         self.atualizado_em, self.fi, self.cadastro, self.abas_hotel = c["atualizado_em"], c["fi"], c["cadastro"], c["abas_hotel"]
         return True
-
-    def atualizar_fi(self, forcar=False):
-        """Fiscal Intelligence: o Mail Analytics grava 1x por dia, então reler a cada poucos minutos sobra."""
-        if not self.fi_id or (not forcar and self.relogio() - self.fi_lido < self.fi_minutos * 60):
-            return
-        try:
-            fi = fiscal_intelligence.ler(self.backend, self.fi_id, self.cadastro, self.desde, ignorar_hoteis=self.ignorar,
-                                         lacunas_conhecidas=self.cfg.get("painel", {}).get("lacunas_conhecidas", {}),
-                                         somam_fim_de_semana=self.cfg.get("painel", {}).get("somam_fim_de_semana"))
-            with self.lock:
-                self.fi, self.fi_erro = fi, ""
-        except Exception as e:
-            logger.warning(f"⚠️ Não consegui ler o Fiscal Intelligence ({e})")
-            self.fi_erro = str(e)[:200]
-        self.fi_lido = self.relogio()
-
-    def atualizar_canceladas(self):
-        """Arquivos (CANCELADA)/(SUBSTITUIDA) do Dropbox: a 1ª leitura dos PDFs leva minutos, então roda
-        numa thread e as telas usam a última lista pronta."""
-        if self.lendo_canceladas or self.relogio() - self.canceladas_lidas < CANCELADAS_MINUTOS * 60:
-            return
-        self.lendo_canceladas = True
-
-        def ler():
-            try:
-                pastas = (self.cfg.get("dropbox_notas") or {}).get("pastas", [])
-                cache = canceladas.ler_cache(CAMINHO_CANCELADAS)
-                arquivos = canceladas.varrer(pastas, cache)
-                canceladas.salvar_cache(CAMINHO_CANCELADAS, cache)
-                with self.lock:
-                    nomes, sols = list(self.cadastro.nomes()), list(self.solicitacoes)
-                canceladas.atribuir_hoteis(arquivos, nomes, sols, self.cfg.get("apelidos_hoteis", {}),
-                                           self.cfg.get("painel", {}).get("cnpj_hoteis", {}))
-                with self.lock:
-                    self.canceladas = arquivos
-            except Exception:
-                logger.exception("canceladas/substituídas do Dropbox")
-            finally:
-                self.canceladas_lidas, self.lendo_canceladas = self.relogio(), False
-
-        threading.Thread(target=ler, daemon=True).start()
-
-    def _periodo(self, ini, fim):
-        hoje = datetime.date.today()
-        ini = max(datetime.date.fromisoformat(ini) if ini else hoje.replace(day=1), self.desde)
-        fim = min(datetime.date.fromisoformat(fim) if fim else hoje, hoje)
-        return ini, max(fim, ini)
-
-    def _ignorados(self):
-        return {self.cadastro.canonico(h) or h for h in self.ignorar}
-
-    def hoteis_por_agente(self):
-        """[{hotel, agente}] do Cadastro_Hoteis (sem os ignorados): filtros de hotel e agente da caixa."""
-        ign = self._ignorados()
-        return [{"hotel": h, "agente": self.cadastro.dados(h).get("agente", ""),
-                 "email": str(self.cadastro.dados(h).get("email", "")).strip().lower()}   # caixa do hotel (pastas dos e-mails)
-                for h in self.cadastro.nomes() if h not in ign]
-
-    def _fila_do_painel(self):
-        ign = self._ignorados()
-        return [s for s in self.fila(desde=self.desde.isoformat()) if s["hotel"] not in ign]
-
-    def painel(self, ini, fim):
-        ini, fim = self._periodo(ini, fim)
-        hoje = datetime.date.today()
-        fila = self._fila_do_painel()
-        fi = self.fi or {"metricas": [], "fins_de_semana": {}, "saude": {}, "avisos": []}
-        return {"ini": ini.isoformat(), "fim": fim.isoformat(), "desde": self.desde.isoformat(),
-                "visao": metricas.visao_geral(fi["metricas"], fila, ini, fim, hoje, fi["fins_de_semana"], self.canceladas),
-                "hoteis": metricas.tabela_hoteis(fi["metricas"], fila, ini, fim, hoje, self.cadastro, self._ignorados(),
-                                                 self.canceladas),
-                "saude": fi["saude"], "avisos": fi["avisos"], "fi_erro": self.fi_erro,
-                "fi_lido_em": fi["lido_em"].isoformat(timespec="seconds") if fi.get("lido_em") else ""}
-
-    def hotel(self, nome, ini, fim):
-        ini, fim = self._periodo(ini, fim)
-        fi = self.fi or {"metricas": [], "fins_de_semana": {}}
-        return metricas.ficha_hotel(nome, fi["metricas"], self._fila_do_painel(), ini, fim,
-                                    datetime.date.today(), fi["fins_de_semana"], self.cadastro, self.canceladas)
-
-    def resumo_status(self):
-        s = self.status
-        return {"ligado": normalizar(s.get(STATUS_ROTULO_A1, "")) in ("true", "verdadeiro"),
-                "ultima_execucao": s.get("Última execução com sucesso", ""),
-                "resumo": s.get("Resumo da última execução", ""),
-                "online": s.get("Robô online (último sinal)", ""),
-                "comando": s.get("Comando", ""), "resposta": s.get("Resposta do robô", "")}
-
 
 def _cronometrado(metodo, verbo):
     """Embrulha do_GET/do_POST: registra quanto a resposta demorou (desempenho.py). Não muda nada do que o método faz."""

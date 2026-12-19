@@ -24,8 +24,8 @@ pytestmark = pytest.mark.skipif(not (app_servidor.PASTA_UI / "v2" / "index.html"
 def painel_demo(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("react_correio")
     mp = pytest.MonkeyPatch()
-    for nome, arq in (("CAMINHO_CANCELADAS", "canceladas.json"),):
-        mp.setattr(app_servidor, nome, tmp / arq)
+    from painel import estado_painel
+    mp.setattr(estado_painel, "CAMINHO_CANCELADAS", tmp / "canceladas.json")
     from painel import identidade_pc
     mp.setattr(identidade_pc, "CAMINHO_PREFS", tmp / "app.json")
     from painel import cache_estado
