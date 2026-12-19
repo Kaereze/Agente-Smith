@@ -34,15 +34,19 @@ try {
         Start-Process -FilePath $pythonw -ArgumentList "`"$pasta\src\conferente.py`"" -WorkingDirectory $pasta
         Start-Process -FilePath $pythonw -ArgumentList "`"$pasta\src\app_servidor.py`" --sem-janela" -WorkingDirectory $pasta
     }
+    # 19/12/2026: so espera o que este PC deveria ter. O Servidor RA nao tem a tarefa do conferente (Outlook do chefe: nunca roda ali),
+    # e o "INCOMPLETO" de sempre escondia um problema de verdade quando ele aparecesse.
+    $esperados = if ($tarefas) { @($tarefas | ForEach-Object { if ($_ -eq "SolicitacoesNF_Conferente") { 'conferente' } else { 'painel' } } | Sort-Object -Unique) } else { @('conferente', 'painel') }
     $vivos = @()
-    for ($i = 0; $i -lt 15 -and $vivos.Count -lt 2; $i++) {
+    for ($i = 0; $i -lt 15 -and @($esperados | Where-Object { $vivos -notcontains $_ }).Count -gt 0; $i++) {
         Start-Sleep -Seconds 2
         $vivos = @(Processos | ForEach-Object { if ($_.CommandLine -match 'conferente\.py') { 'conferente' } else { 'painel' } } | Sort-Object -Unique)
     }
-    if ($vivos.Count -ge 2) {
-        Registrar "reiniciado na versao $(Versao) (conferente e Painel no ar)"
+    $faltam = @($esperados | Where-Object { $vivos -notcontains $_ })
+    if ($faltam.Count -eq 0) {
+        Registrar "reiniciado na versao $(Versao) (no ar: $($vivos -join ' e '))"
     } else {
-        Registrar "reinicio INCOMPLETO na versao $(Versao): no ar so [$($vivos -join ', ')] - a repeticao de 10 min da tarefa tenta de novo"
+        Registrar "reinicio INCOMPLETO na versao $(Versao): faltam [$($faltam -join ', ')], no ar [$($vivos -join ', ')] - a repeticao de 10 min da tarefa tenta de novo"
     }
 } catch {
     Registrar "reinicio FALHOU: $($_.Exception.Message)"
