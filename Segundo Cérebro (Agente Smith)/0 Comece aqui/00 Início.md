@@ -16,6 +16,7 @@ r# Segundo Cérebro — Projeto Notas Fiscais
 3. [[O que não mexer]] e [[Credenciais]] → proibições e onde ficam as chaves (nunca o valor).
 4. [[Onde mexer]] → a tarefa aponta o arquivo e a função. **Só então** abrir o código.
 5. Ao terminar: [[Como entregar]] e atualizar o cofre ([[Como usar este cérebro]]).
+6. Emissão de NFS-e (projeto separado): documentos dele em [[00 Início (NFS-e)]].
 
 ## Onde paramos (12/12/2026)
 - **12/12, mudança de PC:** o João passou a programar pelo **Servidor RA**. Painel enviado ao GitHub e pedido de atualização para lá; o projeto NFS-e de lá precisa de `git pull`. Ver [[2026-12-12]].

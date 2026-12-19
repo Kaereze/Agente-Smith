@@ -1,0 +1,423 @@
+E0004 [n1] NFSe/infNFSe/DPS/infDPS/id
+    REGRA: O identificador da DPS é formado conforme a concatenação dos seguintes campos: "DPS" + Cód.Mun.Emi. + Tipo de Inscrição Federal + Inscrição Federal + Série DPS + Núm. DPS  Campo identificador da DPS inválido. Identificador da DPS difere da concatenação dos campos correspondentes. "DPS" + Cód.Mun.Emi. + Tipo de Inscrição Federal + Inscrição Federal + Série DPS + Núm. DPS   Verificar se tipo de inscrição e inscrição, i
+    MSG: Conteúdo do identificador informado na DPS difere da concatenação dos campos correspondentes.  (Obrig./Rej.)
+E0006 [n1] NFSe/infNFSe/DPS/infDPS/tpAmb
+    REGRA: Ambiente informado diverge do ambiente de recebimento para o qual o emitente enviou a DPS.
+    MSG: Ambiente informado diverge do ambiente de recebimento para o qual o emitente enviou a DPS.  (Obrig./Rej.)
+E0008 [n1] NFSe/infNFSe/DPS/infDPS/dhEmi
+    REGRA: A data de emissão da DPS deve ser anterior ou igual à data e hora do seu processamento (dhProc) pelo Sistema Nacional NFS-e.
+    MSG: A data e hora de emissão da DPS deve ser anterior ou igual à data do seu processamento (dhProc) pelo Sistema Nacional NFS-e.  (Obrig./Rej.)
+E0010 [n1] NFSe/infNFSe/DPS/infDPS/serie
+    REGRA: A série informada na DPS não pertence à faixa definida para o tipo de emissor utilizado para a sua emissão.
+    MSG: A série informada na DPS não pertence à faixa definida para o tipo de emissor utilizado para a sua emissão.  (Obrig./Rej.)
+E0015 [n1] NFSe/infNFSe/DPS/infDPS/dCompet
+    REGRA: A data de competência informada na DPS deve ser anterior ou igual à data de emissão (dhEmi) da DPS.
+    MSG: A data de competência informada na DPS não pode ser posterior à data de emissão (dhEmi) da DPS.  (Obrig./Rej.)
+E0027 [n1] NFSe/infNFSe/DPS/infDPS/tpEmit
+    REGRA: Se as seguintes condições ocorrerem:  1) o prestador for identificado por NIF ou cNaoNIF (o endereço do prestador é no exterior); 2) o local da prestação no território brasileiro (cLocPrestacao é preenchido);  então obrigatoriamente o emitente é o tomador/adquirente ou intermediário (tpEmit = 2 ou 3).
+    MSG: Em caso de importação de serviço o emitente da DPS deve ser obrigatoriamente o tomador/adquirente ou intermediário.  (Obrig./Rej.)
+E0029 [n1] NFSe/infNFSe/DPS/infDPS/cMotivoEmisTI
+    REGRA: Se o emitente for o prestador de serviço (tpEmit = 1), então este campo não deve ser preenchido.
+    MSG: O motivo da emissão não pode ser preenchido se o emitente for o prestador de serviço.  (Obrig./Rej.)
+E0037 [n1] NFSe/infNFSe/DPS/infDPS/cLocEmi
+    REGRA: O código do município emissor informado na DPS deve existir no cadastro de convênio municipal do sistema nacional.  Exceto quando o emitente da DPS for MEI na data de competência da emissão da NFS-e.
+    MSG: O código do município emissor informado na DPS é inexistente no cadastro de convênio municipal do sistema nacional.  (Obrig./Rej.)
+E0042 [n1] NFSe/infNFSe/DPS/infDPS/substchSubstda
+    REGRA: Chave de NFS-e a ser substituída é inválida.  1 - Verificar DV da chave de NFS-e a ser substituída informada nesta DPS; 2 - Verificar a correspondência exata dos campos (Cód.Mun. / Tipo de Inscrição / Inscrição) da chave de NFS-e a ser substituída informada e o id desta DPS;
+    MSG: Chave de NFS-e a ser substituída é inválida.  (Obrig./Rej.)
+E0078 [n1] NFSe/infNFSe/DPS/infDPS/substxMotivo
+    REGRA: Quando o campo cMotivo = 99, o campo xMotivo deve informado obrigatoriamente.
+    MSG: Quando o campo cMotivo = 99, o campo xMotivo deve informado obrigatoriamente.  (Obrig./Rej.)
+E0080 [n1] NFSe/infNFSe/DPS/infDPS/prest/CNPJ
+    REGRA: CNPJ informado na DPS é inválido (verificar DV).
+    MSG: CNPJ do prestador informado na DPS é inválido.  (Obrig./Rej.)
+E0096 [n1] NFSe/infNFSe/DPS/infDPS/prest/CPF
+    REGRA: CPF informado na DPS é inválido (verificar DV).
+    MSG: CPF do prestador informado na DPS é inválido.  (Obrig./Rej.)
+E0112 [n1] NFSe/infNFSe/DPS/infDPS/prest/NIF
+    REGRA: Se o emitente for o prestador de serviço (tpEmit = 1), então NIF do prestador não pode ser informado.
+    MSG: O prestador de serviço, quando emitente da DPS, não pode ser identificado pelo NIF.  (Obrig./Rej.)
+E0116 [n2] NFSe/infNFSe/DPS/infDPS/prest/IM
+    REGRA: Se o emitente for o prestador de serviço (tpEmit = 1) e, se houver registro complementar do contribuinte no CNC do município correspondente ao município emissor da DPS, então a IM deve ser informada na DPS.  Utilizar o identificador federal (CNPJ ou CPF) do prestador de serviço e o codigo do município emissor (cLocEmi), ambos informados na DPS, para identificar as ocorrências no CNC NFS-e. Se houver pelo menos uma oc
+    MSG: A IM deve ser informada para o emitente prestador do serviço na DPS, conforme informações complementares registradas no CNC NFS-e do município emissor informado na DPS.  (Obrig./Rej.)
+E0121 [n2] NFSe/infNFSe/DPS/infDPS/prest/xNome
+    REGRA: Se o emitente da DPS for o prestador de serviço (tpEmit = 1), então o nome ou razão social não pode ser informado.
+    MSG: O nome ou razão social do prestador não pode ser informado quando o emitente da DPS for o próprio prestador.  (Obrig./Rej.)
+E0129 [n1] NFSe/infNFSe/DPS/infDPS/prest/end
+    REGRA: Se o emitente da DPS for o tomador ou intermediário (tpEmit = 2 ou 3 respectivamente), então o grupo de informações do endereço do prestador de serviço deve ser informado na DPS obrigatoriamente.
+    MSG: O endereço do prestador deve ser informado na DPS quando o prestador não for o emitente da DPS.  (Obrig./Rej.)
+E0124 [n1] NFSe/infNFSe/DPS/infDPS/prest/endNac
+    REGRA: Se o emitente da NFS-e for o tomador ou intermedirio (tpEmit = 2 ou 3), então o grupo de informações de endereço nacional do prestador do serviço não pode ser informado.
+    MSG: O grupo de informações de endereço nacional não pode ser informado quando o emitente da NFS-e for o tomador/adquirente ou intermediário do serviço (tpEmit = 2 ou 3).  (Obrig./Rej.)
+E0130 [n1] NFSe/infNFSe/DPS/infDPS/prest/end/endNac/cMun
+    REGRA: O código do município para o endereço do prestador do serviço não existe, conforme TAB.MUN_IBGE do ANEXO_A-MUNICIPIO_IBGE-PAISES_ISO2-SNNFSe.
+    MSG: O código do município para o endereço do prestador do serviço não existe conforme tabela de município do IBGE.  (Obrig./Rej.)
+E0138 [n1] NFSe/infNFSe/DPS/infDPS/prest/end/endNac/CEP
+    REGRA: O CEP informado deve existir e pertencer ao município correspondente ao código do município informado para o endereço do prestador do serviço.
+    MSG: O CEP informado para o endereço nacional do prestador do serviço não existente ou não pertence ao município informado na DPS. Informe um CEP existente e que pertença ao município informado para o ende  (Obrig./Rej.)
+E0142 [n1] NFSe/infNFSe/DPS/infDPS/prest/end/endExt
+    REGRA: Se o emitente da NFS-e for o tomador ou intermedirio (tpEmit = 2 ou 3), então o grupo de informações de endereço no exterior do prestador do serviço deve ser informado obrigatoriamente.
+    MSG: O grupo de informações de endereço no exterior deve ser informado obrigatoriamente quando o emitente da NFS-e for o tomador/adquirente ou intermediário do serviço (tpEmit = 2 ou 3).  (Obrig./Rej.)
+E0146 [n1] NFSe/infNFSe/DPS/infDPS/prest/end/endExt/cPais
+    REGRA: O código de país informado para o endereço no exterior do prestador do serviço deve existir e ser diferente de Brasil (BR), conforme a tabela ISO2.
+    MSG: O código de país informado para o endereço no exterior do prestador do serviço não existe ou é igual ao código do Brasil. Informe um código de país existente e diferente do codigo do Brasil (BR) para   (Obrig./Rej.)
+E0148 [n2] NFSe/infNFSe/DPS/infDPS/prest/email
+    REGRA: Email deve ser informado conforme estrutura (conter @, ponto etc.).
+    MSG: Email inválido.  (Obrig./Rej.)
+E0160 [n2] NFSe/infNFSe/DPS/infDPS/prest/regTrib/opSimpNac
+    REGRA: Opção de situação perante o Simples Nacional do prestador, informada na DPS, não está de acordo com o cadastro Simples Nacional na data de competência informada na DPS. Se CNPJ do prestador não consta no cadastro então opSimpNac é igual a 1;
+    MSG: No mês de competência da NFS-e, a opção de situação perante o Simples Nacional, do prestador, informada na DPS não está de acordo com o cadastro Simples Nacional.  (Obrig./Rej.)
+E0162 [n2] NFSe/infNFSe/DPS/infDPS/prest/regTrib/regApTribSN
+    REGRA: O regime de apuração dos tributos para o optante do Simples Nacional (ME/EPP) não pode ser preenchido quando o prestador de serviço não for optante do simples nacional ou for MEI, ou seja, o campo opSimpNac = 1 ou 2.
+    MSG: Não é permitido ao não optante do Simples Nacional e o MEI preencherem o campo de indicação do regime de apuração dos tributos apurados.  (Obrig./Rej.)
+E0172 [n2] NFSe/infNFSe/DPS/infDPS/prest/regTrib/regEspTrib
+    REGRA: Não é permitido informar Regime Especial de Tributação, ou seja, regEspTrib deve ser igual a 0 (Nenhum), quando o serviço prestado for imune, exportação de serviço ou não incidência do ISSQN sobre o serviço prestado, ou seja, o campo referente à tributação do ISSQN (tribISSQN) é igual a "2 - Imunidade, "3 - Exportação de Serviço" ou "4 - Não Incidência",  (tribISSQN = 2, 3 ou 4).
+    MSG: O Regime Especial de Tributação deve ser "Nenhum" (regEspTrib = 0) quando o serviço prestado for diferente de Tributável (tribISSQN = 1), ou seja, tribISSQN = 2, 3 ou 4.  (Obrig./Rej.)
+E0188 [n1] NFSe/infNFSe/DPS/infDPS/toma/CNPJ
+    REGRA: CNPJ informado na DPS é inválido (verificar DV).
+    MSG: CNPJ do tomador informado na DPS é inválido.  (Obrig./Rej.)
+E0222 [n2] NFSe/infNFSe/DPS/infDPS/toma/NIF
+    REGRA: Se o emitente for o tomador de serviço (tpEmit = 2), então NIF do tomador não pode ser informado.
+    MSG: O tomador de serviço, quando emitente da DPS, não pode ser identificado pelo NIF.  (Obrig./Rej.)
+E0228 [n2] NFSe/infNFSe/DPS/infDPS/toma/IM
+    REGRA: Se o emitente for o tomador de serviço (tpEmit = 2) e, se houver registro complementar do contribuinte no CNC do município correspondente ao município emissor da DPS, então a IM deve ser informada na DPS.  Utilizar o identificador federal (CNPJ ou CPF) do tomador de serviço e o codigo do município emissor (cLocEmi), ambos informados na DPS, para identificar as ocorrências no CNC NFS-e. Se houver pelo menos uma ocorrê
+    MSG: A IM deve ser informada para o emitente tomador do serviço na DPS, conforme informações complementares registradas no CNC NFS-e do município emissor informado na DPS.  (Obrig./Rej.)
+E0225 [n2] NFSe/infNFSe/DPS/infDPS/toma/xNome
+    REGRA: Se o emitente da DPS for o tomador/adquirente de serviço (tpEmit = 2), então o nome ou razão social não pode ser informado.
+    MSG: O nome ou razão social do tomador/adquirente não pode ser informado quando o emitente da DPS for o próprio tomador/adquirente.  (Obrig./Rej.)
+E0236 [n1] NFSe/infNFSe/DPS/infDPS/toma/end
+    REGRA: Se o emitente da DPS é o tomador do serviço (tpEmit = 2), então o grupo de informações do endereço nacional do tomador não deve ser informado na DPS.
+    MSG: O endereço nacional do tomador do serviço não deve ser informado na DPS quando o próprio tomador do serviço for o emitente da DPS.  (Obrig./Rej.)
+E0238 [n1] NFSe/infNFSe/DPS/infDPS/toma/end/endNac/cMun
+    REGRA: O código do município informado para o endereço do tomador do serviço não existe, conforme tabela de municípios do IBGE.
+    MSG: O código do município informado na DPS para o endereço do tomador do serviço não existe conforme tabela de município do IBGE.  (Obrig./Rej.)
+E0653 [n1] NFSe/infNFSe/DPS/infDPS/toma/end/endNac/CEP
+    REGRA: O CEP informado deve existir e pertencer ao município correspondente ao código do município informado para o endereço do tomador do serviço.
+    MSG: O CEP informado para o endereço nacional do tomador do serviço não existe ou não pertence ao município do endereço do tomador.  (Obrig./Rej.)
+E0242 [n1] NFSe/infNFSe/DPS/infDPS/toma/end/endExt
+    REGRA: Se o NIF ou cNaoNIF do tomador de serviço foi informado, então o grupo de informações de endereço no exterior do tomador do serviço deve ser informado obrigatoriamente.
+    MSG: O grupo de informações de endereço no exterior deve ser informado obrigatoriamente quando o tomador for identificado por NIF ou não NIF.  (Obrig./Rej.)
+E0246 [n1] NFSe/infNFSe/DPS/infDPS/toma/end/endExt/cPais
+    REGRA: O código de país informado para o endereço no exterior do tomador do serviço deve existir e ser diferente de Brasil (BR), conforme a tabela ISO2.  Obs 1: Se o código de país informado para o endereço no exterior do tomador do serviço não possui a informação no sistema próprio, então campo cPais deve ser preenchido com "ZZ".  Obs 2: O código de país informado para o endereço no exterior do tomador do serviço não possu
+    MSG: O código de país informado para o endereço no exterior do tomador do serviço não existe ou é igual ao código do Brasil. Informe um código de país existente e diferente do codigo do Brasil (BR) para o   (Obrig./Rej.)
+E0247 [n2] NFSe/infNFSe/DPS/infDPS/toma/email
+    REGRA: Email deve ser informado conforme estrutura (conter @, ponto etc.).
+    MSG: Email inválido.  (Obrig./Rej.)
+E0248 [n1] NFSe/infNFSe/DPS/infDPS/interm/CNPJ
+    REGRA: CNPJ informado na DPS é inválido (verificar DV).
+    MSG: CNPJ do intermediário informado na DPS é inválido.  (Obrig./Rej.)
+E0280 [n2] NFSe/infNFSe/DPS/infDPS/interm/NIF
+    REGRA: Se o campo tpEmit for ígual a 3, então NIF do intermediário não pode ser informado.
+    MSG: O intermediário de serviço, quando emitente da DPS, não pode ser identificado pelo NIF.  (Obrig./Rej.)
+E0287 [n2] NFSe/infNFSe/DPS/infDPS/interm/IM
+    REGRA: Se o emitente for o intermediário de serviço (tpEmit = 3) e, se houver registro complementar do contribuinte no CNC do município correspondente ao município emissor da DPS, então a IM deve ser informada na DPS.  Utilizar o identificador federal (CNPJ ou CPF) do prestador de serviço e o codigo do município emissor (cLocEmi), ambos informados na DPS, para identificar as ocorrências no CNC NFS-e. Se houver pelo menos um
+    MSG: A IM não foi informada para o emitente intermediário do serviço na DPS.  (Obrig./Rej.)
+E0292 [n1] NFSe/infNFSe/DPS/infDPS/interm/xNome
+    REGRA: Se NIF for preenchido então o campo xNome deve ser preenchido obrigatoriamente.
+    MSG: O nome intermediário deve ser preenchido obrigatoriamente quando o NIF do intermediário for preenchido.  (Obrig./Rej.)
+E0291 [n1] NFSe/infNFSe/DPS/infDPS/interm/end
+    REGRA: Se o emitente da DPS é o intermediário do serviço (tpEmit = 3), então o grupo de informações do endereço nacional do intermediário não deve ser informado na DPS.
+    MSG: O endereço nacional do intermediário do serviço não deve ser informado na DPS quando o próprio tomador do serviço for o emitente da DPS.  (Obrig./Rej.)
+E0294 [n1] NFSe/infNFSe/DPS/infDPS/interm/end/endNac/cMun
+    REGRA: O código do município informado para o endereço do intermediário do serviço não existe, conforme tabela de municípios do IBGE.
+    MSG: O código do município informado na DPS para o endereço do intermediário do serviço não existe conforme tabela de município do IBGE.  (Obrig./Rej.)
+E0296 [n1] NFSe/infNFSe/DPS/infDPS/interm/end/endNac/CEP
+    REGRA: O CEP informado deve existir e pertencer ao município correspondente ao código do município informado para o endereço do intermediário do serviço.
+    MSG: O CEP informado para o endereço nacional do intermediário do serviço não existe ou não pertence ao município do endereço do intermediário.  (Obrig./Rej.)
+E0298 [n1] NFSe/infNFSe/DPS/infDPS/interm/end/endExt
+    REGRA: Se o NIF do intermediário de serviço foi informado e o emitente da DPS for identificado por CNPJ, então o grupo de informações de endereço no exterior do tomador do serviço deve ser informado obrigatoriamente.
+    MSG: O grupo de informações de endereço no exterior deve ser informado obrigatoriamente quando o intermediário for identificado pelo NIF e o emitente por CNPJ.  (Obrig./Rej.)
+E0299 [n1] NFSe/infNFSe/DPS/infDPS/interm/end/endExt/cPais
+    REGRA: O código de país informado para o endereço no exterior do intermediário do serviço deve existir e ser diferente de Brasil (BR), conforme a tabela ISO2.
+    MSG: O código de país informado para o endereço no exterior do intermediário do serviço não existe ou é igual ao código do Brasil. Informe um código de país existente e diferente do codigo do Brasil (BR) p  (Obrig./Rej.)
+E0300 [n2] NFSe/infNFSe/DPS/infDPS/interm/email
+    REGRA: Email deve ser informado conforme estrutura (conter @, ponto etc.).
+    MSG: Email inválido.  (Obrig./Rej.)
+E0302 [n1] NFSe/infNFSe/DPS/infDPS/serv/locPrest/cLocPrestacao
+    REGRA: Se informado, o código do município deve existir na tabela de municípios do IBGE ou possuir a codificação 0000000, que representa "Águas Marítimas".
+    MSG: O código do local da prestação do serviço não existe conforme a tabela de municípios IBGE disponibilizada no ANEXO_A-MUNICIPIO_IBGE-PAISES_ISO2-SNNFSe.  (Obrig./Rej.)
+E0304 [n1] NFSe/infNFSe/DPS/infDPS/serv/locPrest/cPaisPrestacao
+    REGRA: Se informado, o código do país deve existir na tabela de país ISO2 e ser diferente de Brasil (BR).
+    MSG: Informe um código de país existente e diferente de Brasil (BR), conforme tabela de país do ANEXO_A-MUNICIPIO_IBGE-PAISES_ISO2-SNNFSe-ESPEC.  (Obrig./Rej.)
+E0310 [n1] NFSe/infNFSe/DPS/infDPS/serv/cServ/cTribNac
+    REGRA: Verificar se o código de tributação nacional informado existe conforme a lista de serviços nacional do Sistema Nacional NFS-e.
+    MSG: O código de tributação nacional informado não existe conforme a lista de serviços nacional do Sistema Nacional NFS-e.  (Obrig./Rej.)
+E0313 [n3] NFSe/infNFSe/DPS/infDPS/serv/cServ/cTribMun
+    REGRA: Náo é permitido informar o código de tributação municipal quando o emitente da DPS for MEI na data de competência da emissão da NFS-e.
+    MSG: Náo é permitido informar o código de tributação municipal quando o emitente da DPS for MEI na data de competência da emissão da NFS-e.  (Obrig./Rej.)
+E0316 [n2] NFSe/infNFSe/DPS/infDPS/serv/cServ/cNBS
+    REGRA: O código da lista NBS informado na DPS não existe, conforme tabela NBS do ANEXO_B-NBS2-LISTA_SERVICO_NACIONAL-SNNFSe do Manual Integrado do Sistema Nacional NFS-e.
+    MSG: Código da lista NBS informado inexistente tabela de NBS do sistema.  (Obrig./Rej.)
+E0330 [n1] NFSe/infNFSe/DPS/infDPS/serv/comExt
+    REGRA: EXPORTAÇÃO DE SERVIÇO  Se o emitente for o prestador (tpEmit = 1), e qualquer um dos campos abaixo for informado na DPS   País no exterior do endereço do tomador do serviço, País no exterior do endereço do intermediário do serviço ou cPaisPrestacao é informado ou  tribISSQN for Exportação de serviço (tribISSQN = 3),  então o grupo de informações de comércio exterior devem ser informado.
+    MSG: É obrigatório prestar informações de comércio exterior para as situações de exportação de serviços.  (Obrig./Rej.)
+E0333 [n2] NFSe/infNFSe/DPS/infDPS/serv/comExt/mdPrestacao
+    REGRA: Se o valor do campo mdPrestacao for 0, então a DPS deve ser rejeitada.
+    MSG: Valor 0 para o modo de prestação não é permitido na Sefin do Sistema Nacional NFS-e.  (Obrig./Rej.)
+E0341 [n2] NFSe/infNFSe/DPS/infDPS/serv/comExt/mecAFComexP
+    REGRA: Se o valor do campo mecAFComexP for 0, então a DPS deve ser rejeitada.
+    MSG: Valor 0 para o Mecanismo de apoio/fomento ao Comércio Exterior utilizado pelo prestador do serviço não é permitido na Sefin do Sistema Nacional NFS-e.  (Obrig./Rej.)
+E0343 [n2] NFSe/infNFSe/DPS/infDPS/serv/comExt/mecAFComexT
+    REGRA: Se o valor do campo mecAFComexT for 0, então a DPS deve ser rejeitada.
+    MSG: Valor 0 para o Mecanismo de apoio/fomento ao Comércio Exterior utilizado pelo tomador do serviço não é permitido na Sefin do Sistema Nacional NFS-e.  (Obrig./Rej.)
+E0345 [n2] NFSe/infNFSe/DPS/infDPS/serv/comExt/movTempBens
+    REGRA: Se o valor do campo movTempBens for 0, então a DPS deve ser rejeitada.
+    MSG: Valor 0 para o Vínculo da Operação à Movimentação Temporária de Bens não é permitido na Sefin do Sistema Nacional NFS-e.  (Obrig./Rej.)
+E0352 [n2] NFSe/infNFSe/DPS/infDPS/serv/comExt/nDI
+    REGRA: Se movTempBens = 2, então o preenchimento de nDI é obrigatório
+    MSG: O preenchimento do campo nDI (Número da Declaração de Importação) é obrigatório quando o campo (movTempBens) Vínculo da Operação à Movimentação Temporária de Bens for igual a 2.  (Obrig./Rej.)
+E0370 [n1] NFSe/infNFSe/DPS/infDPS/servobra
+    REGRA: Se o código de tributação nacional pertencer a um dos subitens, 07.02.01, 07.02.02, 07.04.01, 07.05,01, 07.05.02, 07.06.01, 07.06.02, 07.07.01, 07.08.01, 07.17.01, 07.19.01, 14.14.03 e 14.14.04 da lista de serviços, então o grupo de informações de obra é obrigatório.
+    MSG: O grupo de informações de obra é obrigatório quando o código de tributação nacional pertencer a um dos subitens 07.02.01, 07.02.02, 07.04.01, 07.05,01, 07.05.02, 07.06.01, 07.06.02, 07.07.01, 07.08.01  (Obrig./Rej.)
+E0373 [n-] NFSe/infNFSe/DPS/infDPS/serv/obra/cCIB
+    REGRA: Código do Cadastro Imobiliário Brasileito - CIB deve ser um código válido - 7 caracteres + DV
+    MSG: Código CIB inválido.  (Obrig./Rej.)
+E0380 [n1] NFSe/infNFSe/DPS/infDPS/serv/obra/end/CEP
+    REGRA: O CEP a ser informa para endereço da obra deve pertencer ao município que foi informado como local da prestação do serviço.
+    MSG: Informe um CEP correspondente ao município do local da prestação do serviço informado nesta DPS para indicar corretamente o endereço da obra.  (Obrig./Rej.)
+E0384 [n1] NFSe/infNFSe/DPS/infDPS/serv/obra/end/endExt
+    REGRA: Se o pais local da prestação do serviço de obra foi informado (cPaisPrestacao foi informado), então o grupo de informações de endereço no exterior deve ser informado.
+    MSG: O grupo de informações de endereço da atividade de obra ocorrido no exterior deve ser informado quando o país do local da prestação for informado na DPS.  (Obrig./Rej.)
+E0390 [n1] NFSe/infNFSe/DPS/infDPS/serv/atvEvento
+    REGRA: Se o código de tributação nacional pertencer ao item 12 da lista de serviços, então o grupo de informações de Atividade/Evento é obrigatório.
+    MSG: O grupo de informações de Atividade/Evento é obrigatório quando o código de tributação nacional pertencer ao item 12 da lista de serviços.  (Obrig./Rej.)
+E0398 [n1] NFSe/infNFSe/DPS/infDPS/serv/atvEvento/end/CEP
+    REGRA: Se o município local da prestação da atividade de evento foi informado (cMunPrestacao foi informado), então o CEP deve ser informado e pertencer a este município.
+    MSG: Informe um CEP correspondente ao município do local da prestação do serviço informado nesta DPS para indicar corretamente o endereço da atividade ou evento.  (Obrig./Rej.)
+E0402 [n1] NFSe/infNFSe/DPS/infDPS/serv/atvEvento/end/endExt
+    REGRA: Se o pais da prestação da atividade de evento foi informado (cPaisPrestacao foi informado), então o grupo de informações do endereço no exterior deve ser informado.
+    MSG: O grupo de informações de endereço da atividade de evento ocorrido no exterior deve ser informado quando o país do local da prestação for informado na DPS.  (Obrig./Rej.)
+E0420 [n1] NFSe/infNFSe/DPS/infDPS/serv/docRef
+    REGRA: Quando o emitente da DPS for o tomador ou o intermediário do serviço (tpEmit = 2  ou 3, respectivamente) este campo deve ser obrigatoriamente informado.
+    MSG: O documento de referência deve ser obrigatoriamente informado quando o emitente da DPS for o tomador ou intermediário do serviço.  (Obrig./Rej.)
+E0423 [n1] NFSe/infNFSe/DPS/infDPS/valores/vServPrest/vReceb
+    REGRA: O valor recebido deve ser informado na DPS quando o intermediário do serviço for o emitente da DPS (tpEmit = 3).
+    MSG: O valor recebido deve ser informado na DPS quando o intermediário do serviço for o emitente da DPS.  (Obrig./Rej.)
+E0431 [n2] NFSe/infNFSe/DPS/infDPS/valores/vDescCondIncond/vDescIncond
+    REGRA: Verificar o valor do desconto incondicionado informado na DPS que deve ser menor que o valor do serviço e maior que zero.
+    MSG: O valor do desconto incondicionado informado na DPS deve ser menor que o valor do serviço e maior que zero.  (Obrig./Rej.)
+E0432 [n2] NFSe/infNFSe/DPS/infDPS/valores/vDescCondIncond/vDescCond
+    REGRA: Verificar se o valor do desconto condicionado informado na DPS deve ser menor que o valor do serviço e maior que zero.
+    MSG: O valor do desconto condicionado informado na DPS deve ser menor que o valor do serviço e maior que zero.  (Obrig./Rej.)
+E0435 [n2] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC
+    REGRA: Não é permitido o preenchimento dos campos do grupo de informações relativas à ajuste de BC para o ISSQN quando ocorrer "Imunidade" (tribISSQN = 2), "Exportação de serviço" (tribISSQN = 3) ou "Não incidência" (tribISSQN = 4), ou seja, tribISSQN tem que ser igual a 1 (tribISSQN = 1).  Exceto quando houver qualquer ajuste de BC por documentos dos tipos:  101 – Repasse de remuneração por intermediação de imóveis a demai
+    MSG: Não é permitido o preenchimento dos campos do grupo de informações relativas à ajuste de BC do ISSQN quando ocorrer Imunidade, Exportação do serviço ou Não incidência, exceto quando houver qualquer aj  (Obrig./Rej.)
+E0453 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/pAjusteBCISSQN
+    REGRA: Se informado, o valor percentual para ajuste da Base de Cálculo do ISSQN deve ser maior que 0 e menor ou igual a 100%.
+    MSG: O valor percentual para ajuste da Base de Cálculo do ISSQN deve ser maior que 0 e menor ou igual a 100%.  (Obrig./Rej.)
+E0447 [n2] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/vAjusteBCISSQN
+    REGRA: O valor de ajuste da Base de Cálculo do ISSQN informado na DPS não pode reduzir o valor da BC de forma que resulte no valor do ISSQN a uma alíquota efetiva menor que 2%, exceto para os códigos relativos aos serviços: 042201, 042301, 050901, 070201, 070202, 070501 , 070502, 090201, 090202, 100101, 100102, 100103, 100104, 100105, 100201, 100202, 100301, 100401, 100402, 100403, 100501, 100502, 100601, 100701, 100801, 10
+    MSG: O valor de ajuste da Base de Cálculo do ISSQN informado na DPS não pode reduzir o valor da BC de forma que resulte no valor do ISSQN a uma alíquota efetiva menor que 2%, exceto para os códigos relativ  (Obrig./Rej.)
+E0437 [n2] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos
+    REGRA: Não é permitido o preenchimento dos campos do grupo de informações relativas à ajuste de BC por documentos quando o código da situação tributária (CST) e o código de classificação tributária (cClasTrib) indicar que não há tributação do IBS/CBS (ind_IBSCBS = 0), conforme resultado da consulta à calculadora do IBS/CBS.  Exceto quando:  1) O emitente indicar uma operação tributável para o ISSQN (tirbISSQN = 1); e 2) O p
+    MSG: "Não é permitido o preenchimento dos campos do grupo de informações relativas à ajuste de BC por documentos quando o código da situação tributária (CST) e o código de classificação tributária (cClasTr  (Obrig./Rej.)
+E0462 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos/docAjusteBC/tpAjusteBC
+    REGRA: Se na DPS já foi informado ajuste na base de cálculo do ISSQN por percentual (pAjusteBCISSQN) ou por valor (vAjusteBCISSQN), não se permite ajuste na base de cálculo do ISSQN por documentos se o tipo de ajuste (tpAjusteBC) informado for 2, 5, 6, 7, 8, 9 ou 99.
+    MSG: Quando já informado ajuste de BC por percentual ou por valor, não é possivel informar ajuste de base de cálculo do ISSQN por documentos para os tipos: 2 – Materiais, 5 – Repasse consorciado, 6 – Repas  (Obrig./Rej.)
+E0464 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos/docAjusteBC/xTpAjusteBC
+    REGRA: Não é permitido informar a descrição do ajuste de base de cálculo (xTpAjusteBC) quando o tipo de ajuste de base de cálculo for diferente dos códigos 99 ou 199 (tpAjusteBC = 99 ou 199).
+    MSG: Não é permitido informar a descrição do ajuste de base de cálculo (xTpAjusteBC) quando o tipo de ajuste de base de cálculo for diferente dos códigos 99 ou 199 (tpAjusteBC != 99 ou 199).  (Obrig./Rej.)
+E0472 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos/docAjusteBC/dtEmiDoc
+    REGRA: Data de emissão do documento tem que ser igual ou posterior à data de competência (dtCompDoc)
+    MSG: Data de emissão do documento tem que ser igual ou posterior à data de competência (dtCompDoc)  (Obrig./Rej.)
+E0474 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos/docAjusteBC/dtCompDoc
+    REGRA: Data de competência do documento tem que ser igual ou anterior à data de emissão (dtEmiDoc)
+    MSG: Data de competência do documento tem que ser igual ou anterior à data de emissão (dtEmiDoc)  (Obrig./Rej.)
+E0467 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos/docAjusteBC/vAjusteAplic
+    REGRA: O valor do ajuste aplicado deve ser menor ou igual ao valor do serviço prestado.
+    MSG: O valor de ajuste informado na DPS não pode ser superior ao valor do serviço prestado.  (Obrig./Rej.)
+E0470 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos/docAjusteBC/dFeNacional/xTipoChaveDFe
+    REGRA: É obrigatório o preenchimento da descriçãõ do documento fiscal eletrônico nacional, quando o tipo de Df-e for 99 - Outro Documento Fiscal Eletrônico Nacional.
+    MSG: É obrigatório o preenchimento da descriçãõ do documento fiscal eletrônico nacional, quando o tipo de Df-e for 99 - Outro Documento Fiscal Eletrônico Nacional.  (Obrig./Rej.)
+E0460 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos/docAjusteBC/dFeNacional/chaveDFe
+    REGRA: A chave do Documento Fiscal eletrônico - DF-e deve estar no formato DF-e indicado no tipo. Verificar tamanho: NFSe - 50 dígitos e NFe e CTe - 44 dígitos
+    MSG: Chave DF-e incorreta.  (Obrig./Rej.)
+E0476 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos/docAjusteBC/docFiscalOutro
+    REGRA: Outros documentos fiscais só podem ser informados se a data de competência do documento (dtCompDoc) for anterior a 01/01/2026.
+    MSG: Outros documentos ficais não podem ser informados quando a data de competência do documento for posterior a 31 de dezembro de 2025.  (Obrig./Rej.)
+E0466 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos/docAjusteBC/docFiscalOutro/cMunDocFiscal
+    REGRA: O código deve existir conforme tabela de município do IBGE.
+    MSG: O código do município emissor do documento fiscal para fins de reembolso, repasse e ressarcimento que não está no repositório nacional está incorreto.  (Obrig./Rej.)
+E0479 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos/docAjusteBC/docOutro
+    REGRA: Para os tipos de ajuste (tpAjusteBC) =  101, 103, 104 ou 199, deve ser informado um documento fiscal.
+    MSG: Para o tipo de ajuste informado, deve-se informar um documento fiscal.  (Obrig./Rej.)
+E0478 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos/docAjusteBC/fornec/CNPJ
+    REGRA: CNPJ informado na DPS é inválido (verificar DV).
+    MSG: CNPJ do fornecedor de reembolso, repasse e ressarcimento informado na DPS é inválido.  (Obrig./Rej.)
+E0484 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos/docAjusteBC/fornec/CPF
+    REGRA: CPF informado na DPS é inválido (verificar DV).
+    MSG: CPF do fornecedor de reembolso, repasse e ressarcimento informado informado na DPS é inválido.  (Obrig./Rej.)
+E0492 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos/docAjusteBC/fornec/end/endNac
+    REGRA: Se CNPJ ou CPF do fornecedor for informado, então o grupo de informaçoes de endereço nacional do fornecedor deve ser informado obrigatoriamente.
+    MSG: O grupo de informações de endereço nacional deve ser informado obrigatoriamente quando o fornecedor for identificado pelo CPF ou CNPJ.  (Obrig./Rej.)
+E0494 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos/docAjusteBC/fornec/end/endNac/cMun
+    REGRA: O código do município informado para o endereço do fornecedor não existe, conforme tabela de municípios do IBGE.
+    MSG: O código do município informado na DPS para o endereço do fornecedor do serviço não existe conforme tabela de município do IBGE.  (Obrig./Rej.)
+E0496 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos/docAjusteBC/fornec/end/endNac/CEP
+    REGRA: O CEP informado deve existir e pertencer ao município correspondente ao código do município informado para o endereço do fornecedor.
+    MSG: O CEP informado para o endereço nacional do fornecedor não existe ou não pertence ao município do endereço do fornecedor.  (Obrig./Rej.)
+E0498 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos/docAjusteBC/fornec/end/endExt
+    REGRA: Se o NIF do fornecedor foi informado, então o grupo de informações de endereço no exterior do fornecedor deve ser informado obrigatoriamente.
+    MSG: O grupo de informações de endereço no exterior deve ser informado obrigatoriamente quando o fornecedor for identificado pelo NIF.  (Obrig./Rej.)
+E0499 [n1] NFSe/infNFSe/DPS/infDPS/valores/vAjusteBC/documentos/docAjusteBC/fornec/end/endExt/cPais
+    REGRA: O código de país informado para o endereço no exterior do fornecedor deve existir e ser diferente de Brasil (BR), conforme a tabela ISO2.
+    MSG: O código de país informado para o endereço no exterior do fornecedor não existe ou é igual ao código do Brasil. Informe um código de país existente e diferente do codigo do Brasil (BR) para o endereço  (Obrig./Rej.)
+E0529 [n2] NFSe/infNFSe/DPS/infDPS/valores/trib/tribMun/tribISSQN
+    REGRA: Quando o emitente da NFS-e for o prestador de serviço (tpEmit = 1), não é permitido ao emitente informar se tratar de uma situação de exportação de serviço (tribISSQN = 3) para os cenários 6, 10, 34, 38, 66, 80, conforme a planilha "EXPORTACAO_EMISSÃO_NFS-e".
+    MSG: O sistema considera este cenário para a prestação de serviço informada na DPS uma operação tributável. Não é permitido ao emitente da DPS informar que a prestação de serviço se trata de uma exportação  (Obrig./Rej.)
+E0590 [n2] NFSe/infNFSe/DPS/infDPS/valores/trib/tribMun/cPaisResult
+    REGRA: Se, a tributação do ISSQN é igual à Exportação de serviço (tribISSQN = 3) e Local da Prestação do Serviço é no Brasil e o Serviço prestado tem incidência no Local do Estabelecimento do Prestador, conforme LC 116/03, ou Se, a tributação do ISSQN é igual à Exportação de serviço (tribISSQN = 3) e Local da Prestação do Serviço é no Brasil e o Serviço prestado tem incidência no Local do Estabelecimento do Tomador, conform
+    MSG: É obrigatório informar o código do país onde ocorreu o resultado do serviço prestado para os cenários 2, 30, 58, 62, 72, 76, conforme a planilha "EXPORTACAO_EMISSÃO_NFS-e".  (Obrig./Rej.)
+E0592 [n2] NFSe/infNFSe/DPS/infDPS/valores/trib/tribMun/tpImunidade
+    REGRA: 1301
+    MSG: O tipo de imunidade é obrigatório e deve ser informado somente quando o campo referente à tributação do ISSQN for igual a "2 - Imunidade".  (Obrig./Rej.)
+E0585 [n2] NFSe/infNFSe/DPS/infDPS/valores/trib/tribMun/exigSusp
+    REGRA: Não é permitido informar suspensão da exigibilidade do ISSQN por decisão judicial ou administrativa, quando o serviço prestado for imune, exportação de serviço ou não incidência do ISSQN sobre o serviço prestado, ou seja, o campo referente à tributação do ISSQN (tribISSQN) é igual a "2 - Imunidade, "3 - Exportação de Serviço" ou "4 - Não Incidência", (tribISSQN = 2, 3 ou 4).
+    MSG: Somente é permitido informar suspensão de exigibilidade quando a opção da tributação do ISSQN for uma operação tributável  (tribISSQN = 1).  (Obrig./Rej.)
+E0580 [n2] NFSe/infNFSe/DPS/infDPS/valores/trib/tribMun/tpRetISSQN
+    REGRA: Não é permitido haver retenção do ISSQN (tpRetISSQN = 2 ou 3) quando o serviço prestado for imune, exportação de serviço ou não incidência do ISSQN sobre o serviço prestado, ou seja, o campo tpRetISSQN = 1 quando o campo referente à tributação do ISSQN (tribISSQN) é igual a "2 - Imunidade, "3 - Exportação de Serviço" ou "4 - Não Incidência", (tribISSQN = 2, 3 ou 4).
+    MSG: Não é permitido haver retenção quando o campo referente à tributação do ISSQN indicar imunidade, exportação ou não incidência.  (Obrig./Rej.)
+E0595 [n2] NFSe/infNFSe/DPS/infDPS/valores/trib/tribMun/pAliq
+    REGRA: Não é permitido informar alíquota superior a 5%.
+    MSG: Não é permitido informar alíquota superior a 5%.  (Obrig./Rej.)
+E0676 [n1] NFSe/infNFSe/DPS/infDPS/valores/trib/tribFed
+    REGRA: Não é permitido o preenchimento das informações relativas aos tributos federais quando o emitente for identificado como MEI na data de competência informada na DPS.
+    MSG: Não é permitido o preenchimento das informações relativas aos tributos federais quando o emitente for identificado como MEI na data de competência informada na DPS.  (Obrig./Obrig.)
+E0677 [n1] NFSe/infNFSe/DPS/infDPS/valores/trib/tribFed/piscofins/vBCPisCofins
+    REGRA: O valor da BC para Pis/Cofins deve ser menor ou igual ao valor do serviço informado na DPS.
+    MSG: O valor da BC para Pis/Cofins deve ser menor ou igual ao valor do serviço informado na DPS.  (Obrig./Obrig.)
+E0686 [n1] NFSe/infNFSe/DPS/infDPS/valores/trib/tribFed/piscofins/pAliqPis
+    REGRA: Se a alíquota do Pis (pAliqPis) for informada, então deve ser igual ou maior que 0 e menor ou igual a 100%.
+    MSG: A alíquota do Pis deve ser igual ou maior que 0 e menor ou igual a 100%.  (Obrig./Rej.)
+E0692 [n1] NFSe/infNFSe/DPS/infDPS/valores/trib/tribFed/piscofins/pAliqCofins
+    REGRA: Se a alíquota do Cofins (pAliqCofins) for informada, então deve ser igual ou maior que 0 e menor ou igual a 100%.
+    MSG: A alíquota do Cofins deve ser igual ou maior que 0 e menor ou igual a 100%.  (Obrig./Rej.)
+E0694 [n1] NFSe/infNFSe/DPS/infDPS/valores/trib/tribFed/piscofins/vPis
+    REGRA: Se o valor da alíquota do Pis (pAliqPis) for informado, então o valor do Pis informado na DPS deve ser igual ao valor da base de cálculo do Pis/Cofins x alíquota do Pis, que foram informados na DPS.
+    MSG: O valor do Pis informado não corresponde ao resultado da BC Pis/Cofins x Alíquota Pis, que foram informados na DPS.  (Obrig./Rej.)
+E0696 [n1] NFSe/infNFSe/DPS/infDPS/valores/trib/tribFed/piscofins/vCofins
+    REGRA: Se o valor da alíquota do Cofins (pAliqCofins) for informado, então o valor Cofins informado na DPS deve ser igual ao valor da base de cálculo do Pis/Cofins x alíquota do Cofins , que foram informados na DPS.
+    MSG: O valor do Cofins informado não corresponde ao resultado da BC Pis/Cofins x Alíquota Cofins, que foram informados na DPS.  (Obrig./Rej.)
+E0699 [n1] NFSe/infNFSe/DPS/infDPS/valores/trib/tribFed/vRetCP
+    REGRA: Se o valor do tributo CP for informado, então deve ser maior que zero e menor que o valor do serviço informado na DPS.
+    MSG: O valor do tributo CP deve ser maior que zero e menor que o valor do serviço informado na DPS.  (Obrig./Rej.)
+E0700 [n1] NFSe/infNFSe/DPS/infDPS/valores/trib/tribFed/vRetIRRF
+    REGRA: Se o valor do tributo IRRF for informado, então deve ser maior que zero e menor que o valor do serviço informado na DPS.
+    MSG: O valor do tributo IRRF deve ser maior que zero e menor que o valor do serviço informado na DPS.  (Obrig./Rej.)
+E0720 [n1] NFSe/infNFSe/DPS/infDPS/valores/trib/tribFed/vRetCSLL
+    REGRA: Se o tipo de retenção do PIS/COFINS/CSLL for igual a "0 - PIS/COFINS/CSLL Não Retidos", então não é permitido informar o campo vRetCSLL.
+    MSG: Se o tipo de retenção do PIS/COFINS for igual a "0 - PIS/COFINS/CSLL Não Retidos", então não é permitido informar o campo vRetCSLL.  (Obrig./Rej.)
+E0702 [n1] NFSe/infNFSe/DPS/infDPS/valores/trib/totalTrib/vTotTribvTotTribFed
+    REGRA: Se valor for informado, então deve ser igual ou maior que 0 e menor ou igual o valor do serviço.
+    MSG: Se o valor for informado, então deve ser igual ou maior que 0 e menor ou igual o valor do serviço.  (Obrig./Rej.)
+E0703 [n1] NFSe/infNFSe/DPS/infDPS/valores/trib/totalTrib/vTotTribvTotTribEst
+    REGRA: Se valor for informado, então deve ser igual ou maior que 0 e menor ou igual o valor do serviço.
+    MSG: Se o valor for informado, então deve ser igual ou maior que 0 e menor ou igual o valor do serviço.  (Obrig./Rej.)
+E0704 [n1] NFSe/infNFSe/DPS/infDPS/valores/trib/totalTrib/vTotTribvTotTribMun
+    REGRA: Se valor for informado, então deve ser igual ou maior que 0 e menor ou igual o valor do serviço.
+    MSG: Se o valor for informado, então deve ser igual ou maior que 0 e menor ou igual o valor do serviço.  (Obrig./Rej.)
+E0706 [n1] NFSe/infNFSe/DPS/infDPS/valores/trib/totalTrib/pTotTribpTotTribFed
+    REGRA: Se a alíquota for informada, então deve ser igual ou maior que 0 e menor ou igual a 100%.
+    MSG: Se a alíquota for informada, então deve ser igual ou maior que 0 e menor ou igual a 100%.  (Obrig./Rej.)
+E0707 [n1] NFSe/infNFSe/DPS/infDPS/valores/trib/totalTrib/pTotTribpTotTribEst
+    REGRA: Se a alíquota for informada, então deve ser igual ou maior que 0 e menor ou igual a 100%.
+    MSG: Se a alíquota for informada, então deve ser igual ou maior que 0 e menor ou igual a 100%.  (Obrig./Rej.)
+E0708 [n1] NFSe/infNFSe/DPS/infDPS/valores/trib/totalTrib/pTotTribpTotTribMun
+    REGRA: Se a alíquota for informada, então deve ser igual ou maior que 0 e menor ou igual a 100%.
+    MSG: Se a alíquota for informada, então deve ser igual ou maior que 0 e menor ou igual a 100%.  (Obrig./Rej.)
+E0712 [n1] NFSe/infNFSe/DPS/infDPS/valores/trib/totTrib/indTotTrib
+    REGRA: Se a situação do emitente da DPS perante o Simples Nacional na data de competência informada for ME/EPP, indTotTrib nunca poderá ser informado.
+    MSG: Para ME/EPP o indicador de informação de valor total de tributos não pode ser informado.  (Obrig./Rej.)
+E0850 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS
+    REGRA: É permitido declarar informações de IBS/CBS somente a partir da data de competência 01/01/2026.
+    MSG: É permitido declarar informações de IBS/CBS somente a partir da data de competência 01/01/2026.  (Obrig./Rej.)
+E0859 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/cIndOp
+    REGRA: Não é permitido informar cIndOp quando não houver indicação de tributação IBS/CBS (ind_gIBSCBS = 0), conforme consulta à calculadora IBS/CBS.
+    MSG: Não é permitido informar cIndOp quando não houver indicação de tributação IBS/CBS, conforme consulta à calculadora IBS/CBS.  (Obrig./Rej.)
+E0903 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/tpOper
+    REGRA: tpOper deve ser informado se tpEnteGov for informado ou se o serviço prestado (cTribNac) corresponder aos serviços listados da LC 116/2003 (e seus correspondentes na NBS): 25.05; 15.09; 17.12; 10.05.
+    MSG: Código do tipo de Operação (tpOper) deve ser informado quando se tratar de uma compra governamental ou um dos serviços da LC 116/2003 listados: 25.05; 15.09; 17.12; 10.05.  (Obrig./Rej.)
+E0905 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/gRefNFSe
+    REGRA: O grupo de documentos referenciados (gRefNFSe) deve ser informado quando tpOper = 2 ou 3.
+    MSG: O grupo de documentos referenciados deve ser informado para o tipo de operação (tpOper).  (Obrig./Rej.)
+E0907 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/gRefNFSe/refNFSe
+    REGRA: A chave NFS-e referenciada deve ser uma chave válida (validar DV)
+    MSG: NFS-e referenciada é inválida.  (Obrig./Rej.)
+E0908 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/dest
+    REGRA: Não é permitido identificar o destinatário quando o indicador do destinatário for igual a zero (indDest = 0).
+    MSG: Não é permitido identificar o destinatário quando o indicador do destinatário for igual a zero (indDest = 0).  (Obrig./Rej.)
+E0911 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/dest/CNPJ
+    REGRA: CNPJ informado na DPS é inválido (verificar DV).
+    MSG: CNPJ do destinatário informado na DPS é inválido.  (Obrig./Rej.)
+E0913 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/dest/CPF
+    REGRA: CPF informado na DPS é inválido (verificar DV).
+    MSG: CPF do destinatário informado na DPS é inválido.  (Obrig./Rej.)
+E0919 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/dest/endendNac
+    REGRA: Se 1) o emitente prestador de serviço (tpEmit = 1); e  2) o destinatário não é o próprio adquirente (indDest = 1); e  conforme resultado da consulta à calculadora do IBS/CBS, 3) o CST/cClasTrib indica que há obrigatoriedade da tributação do IBS/CBS (ind_IBSCBS = 1); e  4) o código indicador da operação (cIndOp) indica que o local do fornecimento (município de incidência) é o município do endereço do destinatário;   e
+    MSG: O destinatário de serviço deve ser obrigatoriamente identificado e seu endereço nacional informado, se houver tributação o município de incidência do IBS/CBS ocorrer no município do endereço do destin  (Obrig./Rej.)
+E0920 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/dest/end/endNac/cMun
+    REGRA: O código do município para o endereço do destinatário do serviço não existe, conforme tabela IBGE.
+    MSG: O código do município para o endereço do destinatário do serviço não existe conforme tabela de município do IBGE.  (Obrig./Rej.)
+E0923 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/dest/endendExt
+    REGRA: Se o NIF ou cNaoNIF do destinatário do serviço foi informado, então o grupo de informações de endereço no exterior do destinatário do serviço deve ser informado obrigatoriamente.
+    MSG: O grupo de informações de endereço no exterior deve ser informado obrigatoriamente quando o destinatário for identificado pelo NIF ou cNaoNIF.  (Obrig./Rej.)
+E0930 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/dest/email
+    REGRA: E-mail deve ser informado conforme estrutura (conter @, ponto etc.).
+    MSG: E-mail inválido.  (Obrig./Rej.)
+E0931 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/imovel
+    REGRA: Se o código de tributação nacional (cTribNac) pertencer a um dos subitens, 07.02.01, 07.02.02, 07.04.01, 07.05,01, 07.05.02, 07.06.01, 07.06.02, 07.07.01, 07.08.01, 07.17.01 e 07.19.01 da lista de serviços, então o grupo de informações de imóvel não é permitido.
+    MSG: Não é permitido o grupo de informações relativo a imóvel quando o código de tributação nacional, relativo à construção civil, for infomado na DPS.  (Obrig./Rej.)
+E0929 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/imovel/cMun
+    REGRA: O código do município para o endereço do(s) imóvel(is) não existe, conforme tabela IBGE.
+    MSG: Código IBGE inválido para o município do(s) imóvel(is).  (Obrig./Rej.)
+E0936 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/imovel/gLocacao
+    REGRA: O grupo gLocacao não deve ser informado quando o subitem do código de tributação nacional (cTribNac) for diferente de 99.03.
+    MSG: Grupo gLocacao não deve ser informado.  (Obrig./Rej.)
+E0940 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/imovel/gLocacao/pCopropriedade
+    REGRA: O percentual de co-propriedade deve ser obrigatoriamente igual ou maior que 0 e menor ou igual a 100%.
+    MSG: O percentual de co-propriedade deve ser obrigatoriamente igual ou maior que 0 e menor ou igual a 100%.  (Obrig./Rej.)
+E0938 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/imovel/gUnidImob
+    REGRA: Quando o código indicador da operação (cIndOp) corresponder a 020101, 020201 ou 020301, então o grupo de informações de unidade imobiliária é obrigatório.
+    MSG: Grupo de unidade imobiliária obrigatório quando código indicador da operação (cIndOp) for igual a 020101, 020201 ou 020301  (Obrig./Rej.)
+E0933 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/imovel/gUnidImob/cCIB
+    REGRA: Código do Cadastro Imobiliário Brasileito - CIB deve ser um código válido - 7 caracteres + DV.
+    MSG: Código CIB inválido.  (Obrig./Rej.)
+E0939 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/imovel/gUnidImob/gAjusteBCLocImoveis
+    REGRA: Não é permitido informar o grupo gAjusteBCLocImoveis quando o código de tributação nacional (cTribNac) for diferente de 99.03.
+    MSG: Não é permitido informar o grupo de ajuste da base de cálculo do IBS/CBS para imóveis quando o código de tributação nacional (cTribNac) for diferente de 99.03.  (Obrig./Rej.)
+E0944 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/imovel/gUnidImob/gAjusteBCLocImoveis/tpAjusteBCLocImoveis
+    REGRA: O Redutor Social (tpAjusteBCLocImoveis = 04) só pode ser dedutível da Base de Cálculo de IBS/CBS se a operação for de locação de um imóvel residencial (cNBS = 1.1002.10.00).
+    MSG: O Redutor Social (tpAjusteBCLocImoveis = 04) só pode ser dedutível da Base de Cálculo de IBS/CBS se a operação for de locação de um imóvel residencial (cNBS = 1.1002.10.00).  (Obrig./Rej.)
+E0949 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/imovel/gUnidImob/gAjusteBCLocImoveis/xTpAjusteBCLocImoveis
+    REGRA: A descrição do tipo de ajuste (dedução/redução) da Base de Cálculo do IBS/CBS deve ser informada quando o tpAjusteBCLocImoveis = 99.
+    MSG: A descrição do tipo de ajuste (dedução/redução) da Base de Cálculo do IBS/CBS deve ser informada quando o tipo de ajuste (tpAjusteBCLocImoveis) for igual a 99.  (Obrig./Rej.)
+E0966 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/imovel/gUnidImob/gAjusteBCLocImoveis/vAjusteBCLocImoveis
+    REGRA: O valor do ajuste (dedução/redução) do IBS/CBS deve ser menor ou igual ao valor total da operação com bem imóvel (vTotOper).
+    MSG: O valor do ajuste (dedução/redução) da Base de Cálculo do IBS/CBS deve ser menor ou igual ao valor total da operação com bem imóvel.  (Obrig./Rej.)
+E0967 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/bensMoveis
+    REGRA: O grupo bensMoveis não deve ser informado quando o código de serviço (cTribNac) for diferente de "99.04.01".
+    MSG: O grupo bensMoveis não deve ser informado para o código de serviço indicado.  (Obrig./Rej.)
+E0973 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/bensMoveis/cNCMBemMovel
+    REGRA: Código NCM do Bem Móvel é inexistente.
+    MSG: Código NCM do Bem Móvel é inexistente.  (Obrig./Rej.)
+E0974 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/bensMoveis/qtdNCMBemMovel
+    REGRA: A quantidade de bens móveis deve ser superior a 0 (zero).
+    MSG: A quantidade de bens móveis deve ser superior a 0 (zero).  (Obrig./Rej.)
+E0958 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/valores/trib/cClassTrib
+    REGRA: Código da classificação tributária - cClassTrib informado não é suportado para as operações de prestação de serviços.
+    MSG: cClassTrib para IBS/CBS incorreto para operação de prestação de serviços.  (Obrig./Rej.)
+E0960 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/valores/trib/gIBSCBS
+    REGRA: É obrigatório as informações relacionadas à tributação IBS/CBS quando houver indicação de tributação IBS/CBS (ind_gIBSCBS = 1), conforme consulta à calculadora IBS/CBS.
+    MSG: É obrigatório as informações relacionadas à tributação IBS/CBS quando não houver indicação de tributação IBS/CBS, conforme consulta à calculadora IBS/CBS.  (Obrig./Rej.)
+E0962 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/valores/trib/gIBSCBS/cCredPres
+    REGRA: Código de Código Presumido - cCredPres informado não é suportado para código de classificação tributária.
+    MSG: cCredPres para IBS/CBS não possível para código de classificação tributária.  (Obrig./Rej.)
+E0964 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/valores/trib/gIBSCBS/gTribRegular
+    REGRA: Grupo de tributação regular não deve ser informado quando o Código da Classificação Tributária - cClassTrib não exigir.
+    MSG: Grupo de tributação regular não deve ser informado.  (Obrig./Rej.)
+E0969 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/valores/trib/gIBSCBS/gTribRegular/cClassTribReg
+    REGRA: Código da classificação tributária - cClassTrib informado não é suportado para as operações de prestação de serviços.
+    MSG: cClassTribReg para IBS/CBS incorreto para operação de prestação de serviços.  (Obrig./Rej.)
+E0971 [n1] NFSe/infNFSe/DPS/infDPS/IBSCBS/valores/trib/gIBSCBS/gDif
+    REGRA: O código da situação tributária (cClassTrib) possui indicador que não permite o uso de diferimento.
+    MSG: Grupo de diferimento para IBS/CBS não deve ser informado.  (Obrig./Rej.)
