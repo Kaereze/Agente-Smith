@@ -4,7 +4,7 @@ import hashlib
 import json
 
 import app_servidor
-from painel import identidade_pc
+from painel import cache_estado, identidade_pc
 
 
 def _assinatura_antiga(corpo):
@@ -206,7 +206,7 @@ def test_salvar_cache_nao_grava_o_historico_inteiro(tmp_path, monkeypatch):
     sols = [{"chave": f"antigo{i}", "data": "2024-03-01"} for i in range(500)] + [{"chave": f"novo{i}", "data": dt.date.today().isoformat()} for i in range(20)]
     estado = types.SimpleNamespace(atualizado_em="agora", relogio=lambda: 1e9, cache_salvo=0, lock=threading.Lock(), solicitacoes=sols,
                                    estados={s["chave"]: {} for s in sols}, status={}, fi={}, cadastro=None, abas_hotel={})
-    monkeypatch.setattr(app_servidor, "CAMINHO_CACHE", tmp_path / "cache.pkl")
+    monkeypatch.setattr(cache_estado, "CAMINHO_CACHE", tmp_path / "cache.pkl")
     app_servidor.Estado.salvar_cache(estado, forcar=True)
     gravado = pickle.loads((tmp_path / "cache.pkl").read_bytes())
     assert len(gravado["solicitacoes"]) == 20 and all(s["chave"].startswith("novo") for s in gravado["solicitacoes"])

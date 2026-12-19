@@ -3,7 +3,7 @@ import datetime
 import pytest
 
 from painel import app_dados as d
-from painel import identidade_pc
+from painel import cache_estado, identidade_pc
 from app_servidor import Estado
 from conftest import ESTRELA
 
@@ -129,8 +129,7 @@ def test_fila_mostra_nf_e_dono(cfg, planilha):
 
 
 def test_cache_em_disco_reabre_com_os_dados(cfg, planilha, tmp_path, monkeypatch):
-    import app_servidor
-    monkeypatch.setattr(app_servidor, "CAMINHO_CACHE", tmp_path / "painel_cache.pkl")
+    monkeypatch.setattr(cache_estado, "CAMINHO_CACHE", tmp_path / "painel_cache.pkl")
     e = Estado(planilha, cfg)
     e.atualizar()
     e.registrar("Clara", "PC", e.solicitacoes[0]["chave"], d.ASSUMIR)
@@ -142,10 +141,9 @@ def test_cache_em_disco_reabre_com_os_dados(cfg, planilha, tmp_path, monkeypatch
 
 
 def test_cache_corrompido_e_ignorado(cfg, planilha, tmp_path, monkeypatch):
-    import app_servidor
     caminho = tmp_path / "painel_cache.pkl"
     caminho.write_bytes(b"lixo")
-    monkeypatch.setattr(app_servidor, "CAMINHO_CACHE", caminho)
+    monkeypatch.setattr(cache_estado, "CAMINHO_CACHE", caminho)
     assert Estado(planilha, cfg).carregar_cache() is False
 
 

@@ -1,11 +1,10 @@
 """Modo demonstração (PC de casa): sobe com dados fictícios e as ações só fingem."""
-from painel import demo
+from painel import cache_estado, demo
 from app_servidor import Estado
 
 
 def _estado(cfg, tmp_path, monkeypatch):
-    import app_servidor
-    monkeypatch.setattr(app_servidor, "CAMINHO_CACHE", tmp_path / "cache_demo.pkl")
+    monkeypatch.setattr(cache_estado, "CAMINHO_CACHE", tmp_path / "cache_demo.pkl")
     b = demo.BackendDemo()
     e = Estado(b, demo.configurar_cfg(cfg))
     demo.preparar(e, b)

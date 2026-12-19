@@ -11,7 +11,6 @@ import datetime
 import hmac
 import json
 import os
-import pickle
 import re
 import secrets
 import socket
@@ -56,7 +55,7 @@ from painel import nfse_fornecedor, nfse_pendentes, nfse_ponte, nfse_solicitacoe
 from painel import rotas_api
 from painel.cache_disco import ler_cache_seguro   # noqa: F401  (usado por testes)
 from painel.resposta_http import VOLATEIS_JUNTO, VOLATEIS_TELA, assinatura_do_texto, assinatura_tela, comprimir_se_vale   # noqa: F401
-from painel import desempenho
+from painel import cache_estado, desempenho
 from painel.identidade_pc import TEMAS_OK, e_admin_aqui, ler_prefs, nome_do_agente, operadores_deste_pc, salvar_pref
 from painel.tela_estatica import (ESTATICOS, PAGINAS_DA_TELA, PASTA_TELA, PASTA_UI, TIPOS_V2, arquivo_da_tela_nova,   # noqa: F401  (testes leem PASTA_TELA/PASTA_UI)
                                   marca_pagina as _marca_pagina, pagina_inteira as _pagina_inteira)
@@ -88,19 +87,16 @@ class ServidorPainel(ThreadingHTTPServer):
 
 
 CORPO_MAXIMO_BYTES = 64 * 1024 * 1024   # 64 MB: cabe o maior anexo (em base64) e nada além disso
-CAMINHO_CACHE = armazem.caminho("painel_cache.pkl")
 CAMINHO_CANCELADAS = armazem.caminho("canceladas.json")
 CANCELADAS_MINUTOS = ajustes.valor("google.canceladas_minutos")
 CAMINHO_VERSAO = armazem.caminho("versao_rodando.txt")
 SALVAR_CACHE_SEGUNDOS = ajustes.valor("limpeza.salvar_cache_segundos")
-VERSAO_CACHE = 1
 ETAPAS_DA_VOLTA = ("painel.atualizar", "painel.canceladas", "painel.salvar_cache")
 ACORDAR_MIN_SEGUNDOS = ajustes.valor("google.reler_no_minimo_segundos")   # novidade do robô relê na hora, mas no máximo 1 vez a cada 12 s (cota do Google: 7/min)
 # Leitura leve (08/10/2026): a cada 15 s o Painel baixava ~11 MB (abas dos hotéis + Tratamento inteira). Agora:
 HOTEIS_SEGUNDOS = ajustes.valor("google.reler_hoteis_segundos")   # abas dos hotéis: só mudam com a cópia de 30 em 30 min -> relidas a cada 2 min
 TRATAMENTO_COMPLETO_SEGUNDOS = ajustes.valor("google.reler_tratamento_inteiro_segundos")   # Tratamento: a cada 15 s só as linhas novas; inteira a cada 10 min (garantia)
 JANELA_PAINEL_DIAS = ajustes.valor("limpeza.painel_janela_dias")
-MARGEM_CACHE_DIAS = 15   # o cache em disco guarda a janela da tela + esta margem (o histórico inteiro volta na 1ª leitura da Central)
 RESOLVIDA_HORAS = ajustes.valor("limpeza.resolvida_horas")   # solicitação resolvida fica 24 h na lista e some (o Outlook/planilha guardam)
 EDGE = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
         r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"]
@@ -571,27 +567,18 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, SistemaMixin):
         """Último estado em disco: depois de reiniciar o PC a janela já abre com dados."""
         if not self.atualizado_em or (not forcar and self.relogio() - self.cache_salvo < SALVAR_CACHE_SEGUNDOS):
             return
-        desde = (datetime.date.today() - datetime.timedelta(days=JANELA_PAINEL_DIAS + MARGEM_CACHE_DIAS)).isoformat()
         with self.lock:
-            solicitacoes_cache, estados_cache = dados.podar_para_cache(self.solicitacoes, self.estados, desde)
-            dados_cache = {"versao": VERSAO_CACHE, "solicitacoes": solicitacoes_cache, "estados": estados_cache,
-                           "status": self.status, "atualizado_em": self.atualizado_em, "fi": self.fi,
-                           "cadastro": self.cadastro, "abas_hotel": self.abas_hotel}
+            solicitacoes_cache, estados_cache = dados.podar_para_cache(self.solicitacoes, self.estados, cache_estado.desde_do_cache())
+            pacote = (solicitacoes_cache, estados_cache, self.status, self.atualizado_em, self.fi, self.cadastro, self.abas_hotel)
         try:
-            CAMINHO_CACHE.parent.mkdir(parents=True, exist_ok=True)
-            temporario = CAMINHO_CACHE.with_suffix(".tmp")
-            temporario.write_bytes(pickle.dumps(dados_cache, protocol=pickle.HIGHEST_PROTOCOL))
-            os.replace(temporario, CAMINHO_CACHE)
+            cache_estado.gravar(*pacote)
             self.cache_salvo = self.relogio()
         except OSError as e:
             logger.warning(f"⚠️ Não consegui salvar o cache do painel ({e})")
 
     def carregar_cache(self):
-        try:
-            c = ler_cache_seguro(CAMINHO_CACHE.read_bytes())
-        except (FileNotFoundError, OSError, pickle.UnpicklingError, EOFError, AttributeError, ImportError, ValueError, IndexError, TypeError):
-            return False
-        if c.get("versao") != VERSAO_CACHE:
+        c = cache_estado.ler()
+        if c is None:
             return False
         self.solicitacoes, self.estados, self.status = c["solicitacoes"], c["estados"], c["status"]
         self.atualizado_em, self.fi, self.cadastro, self.abas_hotel = c["atualizado_em"], c["fi"], c["cadastro"], c["abas_hotel"]
@@ -1172,8 +1159,7 @@ def main():
     so_ver = "--visualizar" in sys.argv and not modo_demo   # PC de casa com a chave: dados reais, só leitura
     if modo_demo:
         from painel import demo
-        global CAMINHO_CACHE
-        CAMINHO_CACHE = armazem.caminho("painel_cache_demo.pkl")
+        cache_estado.CAMINHO_CACHE = armazem.caminho("painel_cache_demo.pkl")
         cfg = demo.configurar_cfg(cfg)
         backend_demo = demo.BackendDemo()
         estado = Estado(backend_demo, cfg)
@@ -1181,7 +1167,7 @@ def main():
         logger.info("🧪 MODO DEMONSTRAÇÃO: dados fictícios, nada vai pro Google nem pro Outlook")
     elif so_ver:
         from central.backend_roteado import criar_backend_casa
-        CAMINHO_CACHE = armazem.caminho("painel_cache_casa.pkl")
+        cache_estado.CAMINHO_CACHE = armazem.caminho("painel_cache_casa.pkl")
         estado = Estado(criar_backend_casa(cfg), cfg)
         logger.info("🏠 MODO CASA: dados reais, só visualização (não grava na Central, não mexe no Outlook)")
     else:
