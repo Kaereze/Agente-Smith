@@ -124,6 +124,7 @@ Mexa aqui quando uma TELA precisa de um número novo, uma rota nova ou um jeito 
 | `resposta_http` | Resposta da API para a tela: gzip e a assinatura que decide se "não mudou nada" (`__igual`). |
 | `rotas_api` | Tabela de rotas da API do Painel (30/10/2026): o que cada endereço faz, num lugar só. |
 | `saude` | Saúde do sistema — uma faixa vermelha no topo do Painel quando algo sai do normal (usuário, 11/10/2026). |
+| `tela_estatica` | Arquivos da tela que o servidor entrega do disco: o index.html montado, os assets do React, o ícone. |
 
 ## `src/privacidade/`: LGPD: quem viu o dado e o pedido do titular
 

@@ -219,8 +219,9 @@ def test_ler_abas_da_contagem():
 def test_pagina_inteira_espera_arquivo_completo(tmp_path, monkeypatch):
     # página lida no meio de uma atualização (sem </html>) = tenta de novo, não entrega pela metade
     import app_servidor
-    monkeypatch.setattr(app_servidor, "PASTA_TELA", tmp_path)
-    monkeypatch.setattr(app_servidor.time, "sleep", lambda s: None)
+    from painel import tela_estatica
+    monkeypatch.setattr(tela_estatica, "PASTA_TELA", tmp_path)
+    monkeypatch.setattr(tela_estatica.time, "sleep", lambda s: None)
     leituras = iter(["<html><script>let a = `", "<html><body>ok</body></html>\n"])
     monkeypatch.setattr(type(tmp_path), "read_text", lambda self, **k: next(leituras))
     assert app_servidor._pagina_inteira().endswith("</html>\n")

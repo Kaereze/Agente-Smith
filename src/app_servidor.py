@@ -57,6 +57,8 @@ from painel import rotas_api
 from painel.cache_disco import ler_cache_seguro   # noqa: F401  (usado por testes)
 from painel.resposta_http import VOLATEIS_JUNTO, VOLATEIS_TELA, assinatura_do_texto, assinatura_tela, comprimir_se_vale   # noqa: F401
 from painel import desempenho
+from painel.tela_estatica import (ESTATICOS, PAGINAS_DA_TELA, PASTA_TELA, PASTA_UI, TIPOS_V2, arquivo_da_tela_nova,   # noqa: F401  (testes leem PASTA_TELA/PASTA_UI)
+                                  marca_pagina as _marca_pagina, pagina_inteira as _pagina_inteira)
 from sistema.arquivos import salvar_json
 from central import planilha_agentes
 from central.hoteis import CadastroHoteis
@@ -77,21 +79,7 @@ logger = configurar_logging("app")
 RELER_SE_FALTA_S = 120   # relatório da Gerência faltando um agente: relê o Mail Analytics no máximo a cada 2 min (07/12/2026)
 
 PORTA = 8765
-PASTA_UI = PASTA_PROJETO / "app_ui"
 CAMINHO_PREFS = armazem.caminho("app.json")
-
-
-PASTA_TELA = PASTA_UI / "v2"   # a tela em React, montada por `cd app_react; npm run build` (27/11/2026)
-
-
-def _marca_pagina():
-    """Marca da versão da tela (data do arquivo mais novo da tela montada): mudou = a janela aberta recarrega sozinha
-    (13/10/2026: a tela foi atualizada sem reiniciar o Painel e a janela continuava com a página antiga)."""
-    try:
-        arquivos = [PASTA_TELA / "index.html", *(PASTA_TELA / "assets").glob("*")]
-        return str(int(max(p.stat().st_mtime for p in arquivos if p.is_file())))
-    except (OSError, ValueError):
-        return ""
 
 
 class ServidorPainel(ThreadingHTTPServer):
@@ -100,19 +88,6 @@ class ServidorPainel(ThreadingHTTPServer):
     request_queue_size = 128
 
 
-def _pagina_inteira(tentativas=6):
-    """index.html da tela lido inteiro: durante uma atualização o arquivo pode estar sendo regravado (lido pela metade = página quebrada).
-    Sem a tela montada (pasta v2 apagada por engano): "" e o servidor responde 503 com o que fazer."""
-    html = ""
-    for _ in range(tentativas):
-        try:
-            html = (PASTA_TELA / "index.html").read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            return ""
-        if html.rstrip().endswith("</html>"):
-            return html
-        time.sleep(0.25)
-    return html
 CORPO_MAXIMO_BYTES = 64 * 1024 * 1024   # 64 MB: cabe o maior anexo (em base64) e nada além disso
 CAMINHO_CACHE = armazem.caminho("painel_cache.pkl")
 CAMINHO_CANCELADAS = armazem.caminho("canceladas.json")
@@ -128,25 +103,6 @@ TRATAMENTO_COMPLETO_SEGUNDOS = ajustes.valor("google.reler_tratamento_inteiro_se
 JANELA_PAINEL_DIAS = ajustes.valor("limpeza.painel_janela_dias")
 MARGEM_CACHE_DIAS = 15   # o cache em disco guarda a janela da tela + esta margem (o histórico inteiro volta na 1ª leitura da Central)
 RESOLVIDA_HORAS = ajustes.valor("limpeza.resolvida_horas")   # solicitação resolvida fica 24 h na lista e some (o Outlook/planilha guardam)
-ESTATICOS = {   # lista fechada: nada fora daqui é servido do disco
-    "/icone.png": ("icone.png", "image/png"),
-    "/favicon.ico": ("icone.ico", "image/x-icon"),
-}
-TIPOS_V2 = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2",
-            ".png": "image/png", ".svg": "image/svg+xml"}
-PAGINAS_DA_TELA = ("/", "/index.html", "/v2", "/v2/", "/v2/index.html")   # /v2/ fica por compatibilidade (atalhos antigos)
-
-
-def arquivo_da_tela_nova(caminho):
-    """Arquivo montado da tela em React (app_ui/v2/assets), só se o nome for simples e o arquivo existir lá dentro.
-    Os nomes mudam a cada montagem (ex.: index-ab12.js), por isso a lista é lida na hora, e não guardada como ESTATICOS."""
-    achou = re.fullmatch(r"/v2/assets/([A-Za-z0-9_.-]{1,120})", caminho or "")
-    if not achou or ".." in achou.group(1):
-        return None
-    arquivo = PASTA_TELA / "assets" / achou.group(1)
-    return arquivo if arquivo.suffix in TIPOS_V2 and arquivo.is_file() else None
-
-
 EDGE = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
         r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"]
 
