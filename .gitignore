@@ -22,7 +22,10 @@ chave*.json
 *service_account*.json
 *.pem
 *.key
+*.pfx
+*.p12
 .env
+abrir_tela_*.cmd
 
 # ajustes do administrador: só neste PC, nunca sobem (04/11/2026)
 ajustes.json

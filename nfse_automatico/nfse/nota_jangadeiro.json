@@ -1,0 +1,23 @@
+{
+  "_aviso": "Jangadeiro (Aracaju, Simples Nacional). Dados conferidos em 17/12/2026 com a NFS-e n. 27 do Emissor Web (13/12/2026): sem IM, pTotTribSN 2,00 e sem cTribMun. NOTA REAL liberada na ADR-19.",
+  "perfil": "producao",
+  "certificado": "JANGADEIRO.pfx",
+  "nome_hotel": "Jangadeiro",
+  "email_envio": "notafiscal@redeandradejangadeiro.com.br",
+  "prestador_cnpj": "59960995000185",
+  "prestador_fone": "7932111350",
+  "prestador_email": "CONTABILIDADE@ANDRADEHOTEIS.COM.BR",
+  "cod_municipio": "2800308",
+  "serie": "1",
+  "cod_trib_nac": "090101",
+  "cod_trib_mun": "",
+  "nbs": "103031100",
+  "op_simp_nac": 3,
+  "reg_ap_trib_sn": 1,
+  "reg_esp_trib": 0,
+  "p_tot_trib_sn": "2.00",
+  "c_class_trib": "",
+  "n_dps": "auto",
+  "dh_emi": "auto",
+  "competencia": "auto"
+}

@@ -41,6 +41,7 @@ Se você é o Claude: leia também `CLAUDE.md` e o índice `Segundo Cérebro (Ag
 | `ferramentas/` | Programas de apoio: conferir antes do commit, pedido do titular, mapas gerados | Raramente |
 | `Automacoes/` | Scripts de instalação e das tarefas do Windows nos PCs | **Não renomear nem mover**: as tarefas dos 4 PCs apontam para eles |
 | `docker/` | Arquivos para colocar o servidor central no ar no PC "Servidor RA" (Dockerfile, compose, token de exemplo) | Só junto com o servidor; o `.env` com o token **nunca** sobe |
+| `nfse_automatico/` | **O projeto de emissão de NFS-e** (veio do repositório `NFS-E-AUTOMATIC` em 19/12/2026): `nfse/` é o código (DPS, assinatura, Sefin, a tela de emissão que o Painel liga), `testes/` os 265 testes dele, `ferramentas/`, `referencias/` (XSDs, APIs e a cadeia TLS; os PDFs oficiais ficaram só no repositório antigo). Roda **de dentro dessa pasta** (`python -m nfse.tela`, `python -m pytest`), com o `requirements.txt` dela e o Python do sistema, não o `.venv` do Painel. Os documentos dele estão no cofre, em `7 NFS-e` | Só para mexer na emissão de NFS-e |
 | `Bat/` | Atalhos antigos (instalar, rodar testes, cópia agendada) | **Não renomear**: tarefas agendadas usam |
 | `apps_script/` | O código do Google Apps Script (formulários) | Só no Google |
 | `.github/` e `.githooks/` | Testes automáticos no GitHub e a trava antes do commit | Raramente |

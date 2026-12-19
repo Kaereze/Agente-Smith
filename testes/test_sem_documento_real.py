@@ -31,6 +31,17 @@ JA_EXISTIAM = {
     "eba12a00a77c344f",
     "f15ac3c815973ffb",
     "fa53f235dd429db4",
+    # 19/12/2026: CNPJ dos HOTEIS (prestador) do projeto de emissao em nfse_automatico/ (so CNPJ de 14 digitos; nenhum CPF, nenhum tomador)
+    "1c1f2f36cc8faf3e",
+    "212583b1ab1b6ab2",
+    "27db007bd3498f16",
+    "2f50ed89357fad0f",
+    "54d7cfc98e612ca4",
+    "9e23169f8acd6570",
+    "a004fba8eb1cc717",
+    "a9892e684249087a",
+    "c12a28d973b42ecd",
+    "e3ca2baab2de2714",
 }
 NUMERO = re.compile(r"(?<![\d.\-/])(\d{3}\.\d{3}\.\d{3}-\d{2}|\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}|\d{11}|\d{14})(?!\d)")
 

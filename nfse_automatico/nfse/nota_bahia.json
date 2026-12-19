@@ -1,0 +1,22 @@
+{
+  "_aviso": "Hotel Bahia (Simples Nacional), NOTA REAL liberada em 14/12/2026 (ADR-16). Copiado da NFS-e 113 de 13/12/2026.",
+  "perfil": "producao",
+  "certificado": "BAHIA.p12",
+  "nome_hotel": "Hotel Bahia",
+  "email_envio": "notafiscal@redeandradebahia.com.br",
+  "prestador_cnpj": "63572355000175",
+  "prestador_fone": "6892041089",
+  "cod_municipio": "2927408",
+  "serie": "1",
+  "cod_trib_nac": "090101",
+  "cod_trib_mun": "001",
+  "nbs": "103031100",
+  "op_simp_nac": 3,
+  "reg_ap_trib_sn": 1,
+  "reg_esp_trib": 0,
+  "p_tot_trib_sn": "2.00",
+  "c_class_trib": "",
+  "n_dps": "auto",
+  "dh_emi": "auto",
+  "competencia": "auto"
+}

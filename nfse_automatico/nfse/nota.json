@@ -1,0 +1,19 @@
+{
+    "_aviso":  "ARQUIVO UNICO DA NOTA. Edite so este arquivo. n_dps, dh_emi e competencia ficam 'auto' (o robo preenche). Sem tomador_doc/tomador_nome a nota sai sem tomador.",
+    "prestador_cnpj":  "57727966000142",
+    "prestador_im":  "8574294",
+    "cod_municipio":  "2611606",
+    "serie":  "1",
+    "cod_trib_nac":  "090101",
+    "cod_trib_mun":  "501",
+    "nbs":  "103031100",
+    "op_simp_nac":  1,
+    "reg_esp_trib":  0,
+    "descricao":  "TESTE EM PRODUCAO RESTRITA - HOSPEDAGEM 3 DIARIAS - VALOR DA DIARIA: R$ 250,00",
+    "valor":  "750.00",
+    "tomador_doc":  "",
+    "tomador_nome":  "",
+    "n_dps":  "auto",
+    "dh_emi":  "auto",
+    "competencia":  "auto"
+}

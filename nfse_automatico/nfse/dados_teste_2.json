@@ -1,0 +1,19 @@
+{
+    "_aviso":  "Dados INVENTADOS. Cada teste novo precisa de n_dps diferente.",
+    "prestador_cnpj":  "57727966000142",
+    "prestador_im":  "8574294",
+    "cod_municipio":  "2611606",
+    "serie":  "1",
+    "cod_trib_nac":  "090101",
+    "cod_trib_mun":  "501",
+    "nbs":  "103031100",
+    "op_simp_nac":  1,
+    "reg_esp_trib":  0,
+    "n_dps":  910010,
+    "tomador_doc":  "11144477735",
+    "tomador_nome":  "MARIA EXEMPLO",
+    "descricao":  "TESTE EM PRODUCAO RESTRITA - HOSPEDAGEM 3 DIARIAS - VALOR DA DIARIA: R$ 150,00",
+    "valor":  "450.00",
+    "dh_emi":  "2026-11-09T11:16:00-03:00",
+    "competencia":  "2026-11-09"
+}

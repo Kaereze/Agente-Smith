@@ -1,0 +1,11 @@
+{
+  "_aviso": "Regras por municipio (codigo IBGE), tiradas so de notas REAIS do Emissor Web conferidas pelo Joao (12 a 15/12/2026) e das fichas dos hoteis. A ficha do hotel vale mais que isto; isto so completa o que a ficha nao diz e serve de conferencia. Municipio que nao esta aqui nao tem regra: continua valendo a ficha. Acrescentar so com nota real do municipio.",
+  "2611606": {"nome": "Recife / PE", "cod_trib_mun": "501", "im_nas_notas": true, "fonte": "notas 512 (Vela Branca) e 808 (Boa Viagem)"},
+  "2925303": {"nome": "Porto Seguro / BA", "cod_trib_mun": "", "im_nas_notas": false, "fonte": "nota 21 (Terra Brasil)"},
+  "4106902": {"nome": "Curitiba / PR", "cod_trib_mun": "", "im_nas_notas": false, "fonte": "nota 707 (Sao Francisco)"},
+  "2408102": {"nome": "Natal / RN", "cod_trib_mun": "", "im_nas_notas": false, "fonte": "nota 150 (Comfort / Ponta Negra)"},
+  "2800308": {"nome": "Aracaju / SE", "cod_trib_mun": "", "im_nas_notas": false, "fonte": "nota 27 (Jangadeiro)"},
+  "2927408": {"nome": "Salvador / BA", "cod_trib_mun": "001", "im_nas_notas": false, "fonte": "nota 113 (Bahia)"},
+  "5107602": {"nome": "Rondonopolis / MT", "cod_trib_mun": "", "im_nas_notas": true, "fonte": "nota 147 (Rondonopolis)"},
+  "2304400": {"nome": "Fortaleza / CE", "cod_trib_mun": "001", "im_nas_notas": true, "fonte": "nota 782 (Casa Blanca)"}
+}

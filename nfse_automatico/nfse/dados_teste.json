@@ -1,0 +1,19 @@
+{
+    "_aviso":  "Dados INVENTADOS. Copie para nfse/dados_teste.json (que fica fora do GitHub), troque o CNPJ pelo do hotel do certificado e mantenha o tomador inventado.",
+    "prestador_cnpj":  "57727966000142",
+    "prestador_im":  "8574294",
+    "cod_municipio":  "2611606",
+    "serie":  "1",
+    "n_dps":  910009,
+    "dh_emi":  "2026-11-09T11:10:05-03:00",
+    "competencia":  "2026-11-09",
+    "tomador_doc":  "11144477735",
+    "tomador_nome":  "INGRID MARTIRENA",
+    "descricao":  "DATADECHECK-IN:27/10/2026 DATA DE CHECK-OUT:30/10/2026 QUANTIDADE DE DIÁRIAS:3 VALOR DA DIARIA: R$336,00",
+    "valor":  "1.008,00",
+    "cod_trib_nac":  "090101",
+    "cod_trib_mun":  "501",
+    "nbs":  "103031100",
+    "op_simp_nac":  1,
+    "reg_esp_trib":  0
+}

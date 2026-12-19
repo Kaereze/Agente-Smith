@@ -1,0 +1,3 @@
+#!/bin/sh
+# Antes de cada commit: barra certificado, senha e CPF/CNPJ de verdade; roda ruff (se houver) e os testes.
+exec python ferramentas/checar_commit.py

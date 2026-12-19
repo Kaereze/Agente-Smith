@@ -1,0 +1,7 @@
+# Só erro real: sintaxe (E9) e pyflakes (F). Formatação não é imposta.
+target-version = "py314"
+line-length = 130
+extend-exclude = ["referencias", "saida_nfse_teste", ".venv"]
+
+[lint]
+select = ["E9", "F"]
