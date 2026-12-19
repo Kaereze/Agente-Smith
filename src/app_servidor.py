@@ -629,6 +629,22 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
             except (ConnectionError, TimeoutError):   # a janela fechou ou trocou de tela no meio da resposta: não é erro do Painel
                 logger.debug("cliente saiu antes do fim da resposta")
 
+        def _bytes(self, corpo, tipo, cache, codigo=200, comprimir=True):
+            """Responde um arquivo/texto já pronto: Content-Type, Cache-Control (se `cache`), gzip quando vale e Content-Length."""
+            gz = False
+            if comprimir:
+                corpo, gz = comprimir_se_vale(corpo, self.headers.get("Accept-Encoding"))
+            self.send_response(codigo)
+            self.send_header("Content-Type", tipo)
+            if cache:
+                self.send_header("Cache-Control", cache)
+            if gz:
+                self.send_header("Content-Encoding", "gzip")
+                self.send_header("Vary", "Accept-Encoding")
+            self.send_header("Content-Length", str(len(corpo)))
+            self.end_headers()
+            return self.wfile.write(corpo)
+
         def _nfse(self, metodo):
             """Tela de emissão de NFS-e dentro do Painel (12/12/2026): só o administrador, no PC dele (não vale modo casa nem demonstração).
             O quadro da página "Notas fiscais" não manda o X-Token do Painel; vale o cookie que o Painel dá ao administrador em
@@ -680,43 +696,16 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
             if url.path in PAGINAS_DA_TELA:
                 html = _pagina_inteira()
                 if not html:
-                    corpo = "A tela do Painel não está montada neste PC (falta app_ui/v2). Atualize o Painel.".encode("utf-8")
-                    self.send_response(503)
-                    self.send_header("Content-Type", "text/plain; charset=utf-8")
-                    self.send_header("Content-Length", str(len(corpo)))
-                    self.end_headers()
-                    return self.wfile.write(corpo)
-                corpo, gz = comprimir_se_vale(html.replace("__TOKEN__", token).encode("utf-8"), self.headers.get("Accept-Encoding"))
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Cache-Control", "no-cache")
-                if gz:
-                    self.send_header("Content-Encoding", "gzip")
-                    self.send_header("Vary", "Accept-Encoding")
-                self.send_header("Content-Length", str(len(corpo)))
-                self.end_headers()
-                return self.wfile.write(corpo)
+                    return self._bytes("A tela do Painel não está montada neste PC (falta app_ui/v2). Atualize o Painel.".encode("utf-8"),
+                                       "text/plain; charset=utf-8", None, 503, comprimir=False)
+                return self._bytes(html.replace("__TOKEN__", token).encode("utf-8"), "text/html; charset=utf-8", "no-cache")
             arquivo_v2 = arquivo_da_tela_nova(url.path)
             if arquivo_v2:
-                corpo, gz = comprimir_se_vale(arquivo_v2.read_bytes(), self.headers.get("Accept-Encoding"))
-                self.send_response(200)
-                self.send_header("Content-Type", TIPOS_V2[arquivo_v2.suffix])
-                self.send_header("Cache-Control", "max-age=31536000, immutable")   # o nome muda a cada montagem: pode guardar
-                if gz:
-                    self.send_header("Content-Encoding", "gzip")
-                    self.send_header("Vary", "Accept-Encoding")
-                self.send_header("Content-Length", str(len(corpo)))
-                self.end_headers()
-                return self.wfile.write(corpo)
+                # o nome muda a cada montagem: o navegador pode guardar
+                return self._bytes(arquivo_v2.read_bytes(), TIPOS_V2[arquivo_v2.suffix], "max-age=31536000, immutable")
             selo = re.fullmatch(r"/assinaturas/([a-z0-9]+)\.png", url.path)
             if selo and envio_nf.caminho_selo(selo.group(1)):
-                corpo = envio_nf.caminho_selo(selo.group(1)).read_bytes()
-                self.send_response(200)
-                self.send_header("Content-Type", "image/png")
-                self.send_header("Cache-Control", "no-cache")
-                self.send_header("Content-Length", str(len(corpo)))
-                self.end_headers()
-                return self.wfile.write(corpo)
+                return self._bytes(envio_nf.caminho_selo(selo.group(1)).read_bytes(), "image/png", "no-cache", comprimir=False)
             if url.path in ("/api/agentes/mapa", "/api/agentes", "/api/desempenho", "/api/agentes/registro"):   # aba Agentes do Smith (28/10/2026): só o administrador, no PC dele
                 if not e_admin_aqui(estado.cfg, nome_do_agente(), liberado()):
                     return self._json({"erro": "Só o administrador vê esta aba, no PC dele."}, 403)
@@ -733,40 +722,13 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                     return self._json({"servidor": desempenho.MEDIDOR.resumo(), "versao": estado.versao})
                 # os blocos e ligações do mapa (27/11/2026: a aba é React, telas/agentes/; os dados ficam fora do pacote da tela,
                 # que vai para todos os PCs, e só saem daqui para o administrador)
-                corpo, gz = comprimir_se_vale((PASTA_UI / "agentes" / "mapa.json").read_bytes(), self.headers.get("Accept-Encoding"))
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json; charset=utf-8")
-                if gz:
-                    self.send_header("Content-Encoding", "gzip")
-                    self.send_header("Vary", "Accept-Encoding")
-                self.send_header("Cache-Control", "no-cache")
-                self.send_header("Content-Length", str(len(corpo)))
-                self.end_headers()
-                return self.wfile.write(corpo)
+                return self._bytes((PASTA_UI / "agentes" / "mapa.json").read_bytes(), "application/json; charset=utf-8", "no-cache")
             if url.path == "/ajustes.js":   # tempos e limites que a tela usa, do ajustes.json (04/11/2026); nada de segredo
-                corpo = ajustes.js_da_tela().encode("utf-8")
-                self.send_response(200)
-                self.send_header("Content-Type", "text/javascript; charset=utf-8")
-                self.send_header("Cache-Control", "no-cache")
-                self.send_header("Content-Length", str(len(corpo)))
-                self.end_headers()
-                return self.wfile.write(corpo)
+                return self._bytes(ajustes.js_da_tela().encode("utf-8"), "text/javascript; charset=utf-8", "no-cache", comprimir=False)
             estatico = ESTATICOS.get(url.path)
             if estatico:
                 arquivo, tipo = estatico
-                corpo = (PASTA_UI / arquivo).read_bytes()
-                gz = False
-                if tipo.startswith("text/"):   # imagem e fonte já são comprimidas
-                    corpo, gz = comprimir_se_vale(corpo, self.headers.get("Accept-Encoding"))
-                self.send_response(200)
-                self.send_header("Content-Type", tipo)
-                if gz:
-                    self.send_header("Content-Encoding", "gzip")
-                    self.send_header("Vary", "Accept-Encoding")
-                self.send_header("Cache-Control", "no-cache")
-                self.send_header("Content-Length", str(len(corpo)))
-                self.end_headers()
-                return self.wfile.write(corpo)
+                return self._bytes((PASTA_UI / arquivo).read_bytes(), tipo, "no-cache", comprimir=tipo.startswith("text/"))   # imagem e fonte já são comprimidas
             if not self._autorizado():
                 return self._json({"erro": "não autorizado"}, 403)
             rota = rotas_api.GET.get(url.path)
