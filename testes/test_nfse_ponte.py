@@ -13,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 import app_servidor
+from painel import identidade_pc
 from painel import nfse_ponte
 from painel.estado_rede import RedeMixin
 
@@ -277,7 +278,8 @@ def _painel(monkeypatch, tela_porta, nome="João", principal=True, so_ver=False,
     estado.atualizar = lambda: None
     monkeypatch.setattr(app_servidor, "nome_do_agente", lambda: nome)
     monkeypatch.setattr(app_servidor, "e_principal", lambda _cfg: principal)
-    monkeypatch.setattr(app_servidor, "pc_de_admin", lambda _cfg: False)
+    monkeypatch.setattr(identidade_pc, "pc_de_admin", lambda _cfg: False)
+    monkeypatch.setattr(identidade_pc, "e_principal", lambda _cfg: principal)
     srv = ThreadingHTTPServer(("127.0.0.1", 0), app_servidor.criar_handler(estado, cfg, "token-de-teste", [0]))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, srv.server_address[1]

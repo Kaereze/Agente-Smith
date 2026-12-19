@@ -3,6 +3,7 @@ import datetime
 import pytest
 
 from painel import app_dados as d
+from painel import identidade_pc
 from app_servidor import Estado
 from conftest import ESTRELA
 
@@ -157,8 +158,8 @@ def test_falha_de_leitura_nao_derruba(cfg, planilha):
 
 def test_tema_e_operador_ficam_juntos_nas_preferencias_do_pc(tmp_path, monkeypatch):
     import app_servidor
-    monkeypatch.setattr(app_servidor, "CAMINHO_PREFS", tmp_path / "app.json")
-    monkeypatch.setattr(app_servidor, "nome_fixo_do_pc", lambda: "")   # o nome fixo deste PC (config.json) não vale no teste
+    monkeypatch.setattr(identidade_pc, "CAMINHO_PREFS", tmp_path / "app.json")
+    monkeypatch.setattr(identidade_pc, "nome_fixo_do_pc", lambda: "")   # o nome fixo deste PC (config.json) não vale no teste
     app_servidor.salvar_pref("agente", "Clara")
     app_servidor.salvar_pref("tema", "dark")
     assert app_servidor.ler_prefs() == {"agente": "Clara", "tema": "dark"}   # trocar o tema não apaga o operador

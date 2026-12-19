@@ -4,6 +4,7 @@ import hashlib
 import json
 
 import app_servidor
+from painel import identidade_pc
 
 
 def _assinatura_antiga(corpo):
@@ -297,14 +298,14 @@ def test_etapa_lenta_dobra_a_pausa_a_cada_erro_e_volta_ao_normal_no_primeiro_ace
 
 # ---------- o nome do PC fixado na configuração (PC da Clara) ----------
 def test_nome_fixo_do_pc_vale_mais_que_a_escolha_na_tela(tmp_path, monkeypatch):
-    monkeypatch.setattr(app_servidor, "_NOME_FIXO", ["", -1e9])
-    monkeypatch.setattr(app_servidor, "CAMINHO_PREFS", tmp_path / "app.json")
+    monkeypatch.setattr(identidade_pc, "_NOME_FIXO", ["", -1e9])
+    monkeypatch.setattr(identidade_pc, "CAMINHO_PREFS", tmp_path / "app.json")
     app_servidor.salvar_pref("agente", "Bernardo")
     monkeypatch.setattr(app_servidor.socket, "gethostname", lambda: "desktop-fa8hrtn")           # maiúscula/minúscula não importa
-    monkeypatch.setattr(app_servidor, "carregar_config", lambda **kw: {"nomes_dos_pcs": {"DESKTOP-FA8HRTN": "Clara"}})
+    monkeypatch.setattr(identidade_pc, "carregar_config", lambda **kw: {"nomes_dos_pcs": {"DESKTOP-FA8HRTN": "Clara"}})
     assert app_servidor.nome_do_agente() == "Clara"
     monkeypatch.setattr(app_servidor.socket, "gethostname", lambda: "OUTRO-PC")
-    app_servidor._NOME_FIXO[1] = -1e9                                                            # força reler (o valor vale 30 s)
+    identidade_pc._NOME_FIXO[1] = -1e9                                                            # força reler (o valor vale 30 s)
     assert app_servidor.nome_do_agente() == "Bernardo"                                           # outros PCs seguem como antes
 
 

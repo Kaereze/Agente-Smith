@@ -24,8 +24,10 @@ pytestmark = pytest.mark.skipif(not (app_servidor.PASTA_UI / "v2" / "index.html"
 def painel_demo(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("react_correio")
     mp = pytest.MonkeyPatch()
-    for nome, arq in (("CAMINHO_CACHE", "cache.pkl"), ("CAMINHO_PREFS", "app.json"), ("CAMINHO_CANCELADAS", "canceladas.json")):
+    for nome, arq in (("CAMINHO_CACHE", "cache.pkl"), ("CAMINHO_CANCELADAS", "canceladas.json")):
         mp.setattr(app_servidor, nome, tmp / arq)
+    from painel import identidade_pc
+    mp.setattr(identidade_pc, "CAMINHO_PREFS", tmp / "app.json")
     from painel import registros
     (tmp / "logs").mkdir()
     # 09/12/2026 (achado): data fixa "expirava" sozinha — `registros.ler` só mostra as últimas 24 h; um dia fixo

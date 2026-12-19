@@ -11,14 +11,15 @@ import pytest
 
 import app_servidor
 from config import carregar_config
-from painel import demo
+from painel import demo, identidade_pc
 
 pytestmark = pytest.mark.skipif(not (app_servidor.PASTA_TELA / "index.html").is_file(), reason="tela ainda não montada (cd app_react; npm run build)")
 
 
 def _subir(tmp_path, mp):
-    for nome, arq in (("CAMINHO_CACHE", "cache.pkl"), ("CAMINHO_PREFS", "app.json"), ("CAMINHO_CANCELADAS", "canceladas.json")):
+    for nome, arq in (("CAMINHO_CACHE", "cache.pkl"), ("CAMINHO_CANCELADAS", "canceladas.json")):
         mp.setattr(app_servidor, nome, tmp_path / arq)
+    mp.setattr(identidade_pc, "CAMINHO_PREFS", tmp_path / "app.json")
     cfg = demo.configurar_cfg(carregar_config(exigir_chave=False))
     backend = demo.BackendDemo()
     estado = app_servidor.Estado(backend, cfg)
