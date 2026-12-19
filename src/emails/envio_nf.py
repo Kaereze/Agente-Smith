@@ -57,6 +57,7 @@ EXCLUIR, ENCAMINHAR = "excluir", "encaminhar"   # ações no Outlook do PC dono 
 URGENCIA = "urgencia"   # botão direito no Painel: categoria "Urgente (Painel)" / "Sem urgência (Painel)" no e-mail
 MOVER_NF = "mover_nf"   # botão Concluir: move o e-mail para a pasta "NF enviada" da caixa (27/10/2026)
 PASTA_NF_ENVIADA = "NF enviada"
+MOVER_NO_OUTLOOK = False   # 19/12/2026 (João): o e-mail NÃO sai da Caixa de Entrada do Outlook; Concluir/Tirar só marcam no Painel
 DISPID_SEND_USING_ACCOUNT = 64209
 
 MENSAGEM_PADRAO = ajustes.valor("assinaturas.mensagem_padrao")
@@ -880,7 +881,7 @@ class ServicoEnvio:
         self.enviar = enviar or (lambda *a, **k: enviar_pelo_outlook(*a, **k))
         self.excluir = lambda entry: excluir_no_outlook(entry)
         self.marcar_urgencia = lambda entry, marcar: marcar_urgencia_no_outlook(entry, marcar)
-        self.mover_nf = lambda entry: mover_para_nf_enviada_no_outlook(entry)
+        self.mover_nf = lambda entry: mover_para_nf_enviada_no_outlook(entry) if MOVER_NO_OUTLOOK else False
         self.ler_contas = ler_contas or (lambda: contas_do_outlook())
         self.relogio = relogio
         self.agente = ""
@@ -1180,8 +1181,8 @@ class ServicoEnvio:
                         f"{'urgente' if p.get('mensagem') == 'urgente' else 'sem urgência'} (pedido de {e['quem']})")
             return
         if p.get("acao") == MOVER_NF:   # só muda de pasta: não é envio, não registra NF
-            logger.info(f"📁 {id_envio}: e-mail \"{p['assunto']}\" de {p['conta_de']} movido para a pasta "
-                        f"\"{PASTA_NF_ENVIADA}\" (pedido de {e['quem']})")
+            destino = f'movido para a pasta "{PASTA_NF_ENVIADA}"' if MOVER_NO_OUTLOOK else "mantido na Caixa de Entrada do Outlook (não move de pasta)"
+            logger.info(f"📁 {id_envio}: e-mail \"{p['assunto']}\" de {p['conta_de']} {destino} (pedido de {e['quem']})")
             return
         if p.get("acao") == EXCLUIR:
             logger.info(f"🗑️ {id_envio}: e-mail \"{p['assunto']}\" de {p['conta_de']} movido pra Itens Excluídos "

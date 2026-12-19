@@ -96,3 +96,13 @@ def test_caixa_que_nenhum_pc_jamais_teve_continua_recusando(cfg, planilha):
     joao.tick(_ler(planilha), "João")
     r = joao.pedir(SEM_FORM, "a@b.com", "x", "nf@nao-existe.com", [], "João", responder="abc", acao=en.EXCLUIR)
     assert r["ok"] is False and "Nenhum PC" in r["motivo"]
+
+
+def test_concluir_e_tirar_da_entrada_nao_movem_o_email_de_pasta_no_outlook(monkeypatch):
+    """19/12/2026 (João): o e-mail fica na Caixa de Entrada do Outlook; nada de pasta "NF enviada"."""
+    from emails import envio_nf
+    assert envio_nf.MOVER_NO_OUTLOOK is False
+    chamadas = []
+    monkeypatch.setattr(envio_nf, "mover_para_nf_enviada_no_outlook", lambda entry: chamadas.append(entry) or True)
+    servico = envio_nf.ServicoEnvio(object(), {"planilha_central_id": "X"}, "PC", lambda *a, **k: None)
+    assert servico.mover_nf("ENTRY-1") is False and chamadas == []
