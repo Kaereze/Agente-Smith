@@ -47,7 +47,7 @@ from painel import relatorio_semana
 from central import fiscal_intelligence
 from painel import painel_metricas as metricas
 from painel import agentes_smith, registros
-from painel import nfse_fornecedor, nfse_pendentes, nfse_ponte, nfse_solicitacoes
+from painel import nfse_ponte, rotas_nfse
 from painel import rotas_api
 from painel.cache_disco import ler_cache_seguro   # noqa: F401  (usado por testes)
 from painel.resposta_http import VOLATEIS_JUNTO, VOLATEIS_TELA, assinatura_do_texto, assinatura_tela, comprimir_se_vale   # noqa: F401
@@ -66,7 +66,7 @@ from painel.estado_relatorio import RELER_SE_FALTA_S, RelatorioMixin   # noqa: F
 from painel.estado_rede import RedeMixin, VERIFICAR_ATUALIZACAO_MINUTOS, TELAS, SEM_REDE_SEGUNDOS, JANELA_ABERTA_SEGUNDOS, ATIVIDADE_CACHE_SEGUNDOS   # noqa: F401
 from painel.estado_correio import CorreioMixin, ENVIADOS_RAPIDO_SEGUNDOS, NOTAS_EMAILS_SEGUNDOS, _kw_ligacao   # noqa: F401  (nomes usados por testes e rotas)
 from sistema import armazem
-from config import PASTA_ESTADO, PASTA_LOGS, caminho_chave_google, carregar_config, e_principal, sem_outlook
+from config import PASTA_LOGS, caminho_chave_google, carregar_config, e_principal, sem_outlook
 from sistema import limpeza
 from sistema.log_util import configurar_logging
 from central.sheets import (STATUS_ROTULO_A1, escrever_linhas_status, nome_do_hotel_pela_aba)
@@ -837,72 +837,9 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
                 ok, motivo = nfse_ponte.ligar(cfg, str(corpo.get("senha") or ""), str(corpo.get("senha2") or ""))
                 logger.info(f"🧾 Tela de emissão: ligar pela aba Notas fiscais -> {'ligada' if ok else 'recusada'}")
                 return self._json({"ok": ok, "motivo": motivo})
-            if path == "/api/nfse/pendentes":    # pedidos do formulário do Cecomtur ainda sem NF (ADR-22); só o administrador, nos 2 PCs
-                if not pode_nfse():
-                    return self._json({"ok": False, "motivo": "A lista de pendentes é só do administrador, no PC dele."}, 403)
-                if (cfg.get("nfse") or {}).get("pendentes_fonte") == "planilha":   # modo antigo: tudo da planilha, sem olhar a caixa
-                    dias = nfse_pendentes.configuracao(cfg)[1]
-                    return self._json({"ok": True, "pendentes": nfse_pendentes.montar(estado.fila(dias), cfg), "dias": dias})
-                todos = estado.lista_correio().get("emails", [])
-                if not todos:   # o Painel acabou de ligar e ainda não leu as caixas: lista vazia agora enganaria ("nada pendente")
-                    return self._json({"ok": False, "motivo": "O Painel ainda está lendo as caixas de e-mail. Tente de novo em instantes."})
-                fila = estado.fila(60)
-                outros = nfse_pendentes.outros_hoteis(corpo.get("hoteis"), estado._caixas_de_hotel()) if corpo.get("hoteis") else []
-                resposta = nfse_pendentes.juntar_hoteis(nfse_pendentes.montar_da_caixa(todos, fila, cfg), todos, fila, cfg, outros)
-                return self._json({"ok": True, **resposta})
-            if path == "/api/nfse/solicitacoes":    # solicitações por e-mail do Cecomtur (não formulário), lidas sob pedido (ADR-25)
-                if not pode_nfse():
-                    return self._json({"ok": False, "motivo": "A leitura das solicitações é só do administrador, no PC dele."}, 403)
-                todos = estado.lista_correio().get("emails", [])
-                if not todos:
-                    return self._json({"ok": False, "motivo": "O Painel ainda está lendo as caixas de e-mail. Tente de novo em instantes."})
-                texto = lambda i, pc: estado.texto_email(i, pc)
-                outros = nfse_pendentes.outros_hoteis(corpo.get("hoteis"), estado._caixas_de_hotel()) if corpo.get("hoteis") else []
-                resposta = nfse_solicitacoes.juntar_hoteis(nfse_solicitacoes.ler(todos, cfg, texto), todos, cfg, texto, outros)
-                return self._json({"ok": True, **resposta})
-            if path == "/api/nfse/do_email":    # botão "Emitir nota" do e-mail aberto: lê o que está escrito no texto dele
-                if not pode_nfse():
-                    return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
-                return self._json({"ok": True, "dados": nfse_solicitacoes.extrair(str(corpo.get("assunto") or ""), str(corpo.get("texto") or ""),
-                                                                                 str(corpo.get("ano") or "")[:4], str(corpo.get("remetente") or ""))})
-            if path == "/api/nfse/nota_fornecedor":    # nota da Decolar/Hotelbeds: o valor escrito na descrição dela
-                if not pode_nfse():
-                    return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
-                return self._json(nfse_fornecedor.ler_pdf(corpo["b64"]) if corpo.get("b64") else nfse_fornecedor.ler_texto(corpo.get("texto")))
-            if path == "/api/nfse/abrir_pdf":    # a janela do Painel não abre outra janela: o Windows abre o PDF da nota
-                if not pode_nfse():
-                    return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
-                ok, motivo = nfse_ponte.abrir_pdf(cfg, str(corpo.get("chave") or ""), pasta_estado=PASTA_ESTADO)
-                return self._json({"ok": ok, "motivo": motivo})
-            if path == "/api/nfse/conversas":    # aba Enviar: em qual conversa do hóspede a nota vai como resposta
-                if not pode_nfse():
-                    return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
-                return self._json({"ok": True, **estado.conversas_da_nota(corpo, str(corpo.get("email_id") or ""), str(corpo.get("termo") or ""))})
-            if path == "/api/nfse/envios":    # aba Enviar: para quem vai cada nota e o que já foi enviado
-                if not pode_nfse():
-                    return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
-                if corpo.get("enviadas"):
-                    nfse_ponte.marcar_enviada(PASTA_ESTADO, corpo.get("enviadas"), time.strftime("%Y-%m-%dT%H:%M:%S"))
-                if corpo.get("falharam"):    # o envio não saiu: a nota volta para a aba Enviar
-                    nfse_ponte.marcar_enviada(PASTA_ESTADO, corpo.get("falharam"), "")
-                achados = nfse_pendentes.emails_informados(estado.fila(60), cfg, corpo.get("notas")) if corpo.get("notas") else {}
-                return self._json({"ok": True, "envios": nfse_ponte.envios(PASTA_ESTADO), "do_formulario": achados})
-            if path == "/api/nfse/baixar":    # salva o PDF na pasta do agente no Dropbox, com o nome "NF n - TITULAR - ESTADA"
-                if not pode_nfse():
-                    return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
-                ok, caminho, motivo = nfse_ponte.salvar_na_pasta(cfg, PASTA_ESTADO, str(corpo.get("chave") or ""), nome_do_agente(),
-                                                                 estado.nfse_servir, str(corpo.get("nome") or ""))
-                # o arquivo também vai para a área de transferência: Ctrl+V já anexa a nota (pedido do João, 16/12/2026)
-                return self._json({"ok": ok, "caminho": caminho, "motivo": motivo, "copiado": bool(ok and nfse_ponte.copiar_arquivo_para_area(caminho))})
-            if path in ("/api/nfse/guardar_nome", "/api/nfse/nome_da_nota"):   # nome do PDF: "NF n - TITULAR - ESTADA"
-                if not pode_nfse():
-                    return self._json({"ok": False, "motivo": "A tela de emissão é só do administrador, no PC dele."}, 403)
-                chave = str(corpo.get("chave") or "")
-                if path.endswith("nome_da_nota"):
-                    return self._json({"ok": True, "nome": nfse_ponte.nome_guardado(PASTA_ESTADO, chave)})
-                ok, nome, motivo = nfse_ponte.guardar_nome(cfg, PASTA_ESTADO, chave, str(corpo.get("titular") or ""), str(corpo.get("estada") or ""),
-                                                           corpo.get("envio") if isinstance(corpo.get("envio"), dict) else None)
-                return self._json({"ok": ok, "nome": nome, "motivo": motivo})
+            feita = rotas_nfse.tratar(contexto, path, corpo)   # as demais /api/nfse/* (painel/rotas_nfse.py)
+            if feita is not None:
+                return self._json(*feita) if isinstance(feita, tuple) else self._json(feita)
             if getattr(estado, "so_ver", False) and path not in rotas_api.POST_NO_MODO_CASA:
                 return self._json({"ok": False, "motivo": "Modo casa: só visualização. Faça isso no PC do trabalho."})
             rota = rotas_api.POST.get(path)

@@ -128,6 +128,7 @@ Mexa aqui quando uma TELA precisa de um número novo, uma rota nova ou um jeito 
 | `relatorio_semana` | Relatório do dia e da semana na Gerência (usuário, 11/10/2026): os números que o Mail Analytics já grava na planilha dele |
 | `resposta_http` | Resposta da API para a tela: gzip e a assinatura que decide se "não mudou nada" (`__igual`). |
 | `rotas_api` | Tabela de rotas da API do Painel (30/10/2026): o que cada endereço faz, num lugar só. |
+| `rotas_nfse` | Rotas POST /api/nfse/* que só leem dados e respondem JSON (saiu de app_servidor.criar_handler). |
 | `saude` | Saúde do sistema — uma faixa vermelha no topo do Painel quando algo sai do normal (usuário, 11/10/2026). |
 | `tela_estatica` | Arquivos da tela que o servidor entrega do disco: o index.html montado, os assets do React, o ícone. |
 
