@@ -44,7 +44,7 @@ def test_dados_tirados_das_notas_reais():
     assert (sf["prestador_cnpj"], sf["cod_municipio"], sf["cod_trib_mun"], sf["op_simp_nac"]) == ("52830017000170", "4106902", "", 1)
     assert (cf["prestador_cnpj"], cf["cod_municipio"], cf["cod_trib_mun"], cf["op_simp_nac"]) == ("43792121000126", "2408102", "", 1)
     assert (jg["prestador_cnpj"], jg["cod_municipio"], jg["cod_trib_mun"], jg["op_simp_nac"], jg["p_tot_trib_sn"]) == ("59960995000185", "2800308", "", 3, "2.00")
-    assert (cb["prestador_cnpj"], cb["prestador_im"], cb["cod_municipio"], cb["cod_trib_mun"]) == ("53440771000166", "8812802", "2304400", "001")
+    assert (cb["prestador_cnpj"], cb["prestador_im"], cb["cod_municipio"], cb["cod_trib_mun"]) == ("53440771000166", "", "2304400", "001")   # sem IM: o governo recusou com E0120 em 19/12/2026
     assert (bz["prestador_cnpj"], bz["prestador_im"], bz["cod_municipio"], bz["cod_trib_mun"], bz["op_simp_nac"]) == ("39265789000148", "8883583", "4106902", "", 1)
     for f in (vb, sf, cf, bz):
         assert (f["p_tot_trib_fed"], f["p_tot_trib_est"], f["p_tot_trib_mun"]) == ("11.33", "0.00", "5.00")

@@ -1,11 +1,11 @@
 {
-  "_aviso": "Casa Blanca (Fortaleza, nao optante do Simples: ISS 5%). Dados da NFS-e n. 782 (30/11/2026); o Joao confirmou em 17/12/2026 que o hotel emite pelo Emissor Nacional. NOTA REAL liberada na ADR-19. Atencao: a nota 782 leva o grupo IBS/CBS (cIndOp 030103, cClassTrib 200048) e o robo nao manda esse grupo na nota real; se o governo recusar, e o primeiro ponto a revisar.",
+  "_aviso": "ATENCAO 19/12/2026: SEM inscricao municipal na DPS. O governo recusou a nota 493 com o erro E0120 (IM do prestador nao deve ser informado: o CNC NFS-e de Fortaleza nao tem informacoes complementares). A IM do hotel e 8812802, so para consulta. Casa Blanca (Fortaleza, nao optante do Simples: ISS 5%). Dados da NFS-e n. 782 (30/11/2026); o Joao confirmou em 17/12/2026 que o hotel emite pelo Emissor Nacional. NOTA REAL liberada na ADR-19. Atencao: a nota 782 leva o grupo IBS/CBS (cIndOp 030103, cClassTrib 200048) e o robo nao manda esse grupo na nota real; se o governo recusar, e o primeiro ponto a revisar.",
   "perfil": "producao",
   "certificado": "CASA BLANCA.pfx",
   "nome_hotel": "Casa Blanca",
   "email_envio": "notafiscal@redeandradecasablanca.com.br",
   "prestador_cnpj": "53440771000166",
-  "prestador_im": "8812802",
+  "prestador_im": "",
   "prestador_email": "contabilidade@andradehoteis.com.br",
   "cod_municipio": "2304400",
   "serie": "1",
