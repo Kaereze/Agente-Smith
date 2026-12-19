@@ -110,6 +110,7 @@ Mexa aqui quando uma TELA precisa de um número novo, uma rota nova ou um jeito 
 | `estado_correio` | Estado do correio: o espelho do Outlook dos 4 PCs, busca, ações sobre e-mails e conferência de NF. |
 | `estado_envio` | Estado do envio: pedir e conferir o envio da NF, ligações, Enviar/Receber todas e caixas com problema. |
 | `estado_rede` | Estado da rede entre os PCs: o que este PC responde aos outros e o que pergunta a eles. |
+| `estado_relatorio` | Relatório do dia/semana e as contagens por hora que entram nele (parte do Estado). |
 | `estado_sistema` | Estado do sistema: versão e atualização, comandos entre PCs, saúde e os vigias em segundo plano. |
 | `identidade_pc` | Quem está usando este PC: preferências da tela (operador e tema), nome fixo do PC e quem é administrador aqui. |
 | `leitura_incremental` | A volta do Painel só com o que mudou (01/12/2026, fase 1 do plano de dados). |
