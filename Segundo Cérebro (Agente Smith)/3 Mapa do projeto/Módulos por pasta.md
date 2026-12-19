@@ -114,6 +114,7 @@ Mexa aqui quando uma TELA precisa de um número novo, uma rota nova ou um jeito 
 | `estado_relatorio` | Relatório do dia/semana e as contagens por hora que entram nele (parte do Estado). |
 | `estado_sistema` | Estado do sistema: versão e atualização, comandos entre PCs, saúde e os vigias em segundo plano. |
 | `identidade_pc` | Quem está usando este PC: preferências da tela (operador e tema), nome fixo do PC e quem é administrador aqui. |
+| `laco_fundo` | Peças do laço de fundo e da subida do Painel: a espera entre leituras, a pausa das etapas lentas, a trava de instância única, |
 | `leitura_incremental` | A volta do Painel só com o que mudou (01/12/2026, fase 1 do plano de dados). |
 | `mail_analytics_pc` | Recuperar dias do Mail Analytics a pedido do Painel (João, 03/12/2026: o PC da Camila ficou sem gravar de 26/11 a 01/12). |
 | `nfse_conversa` | Aba Enviar das Notas fiscais: em qual conversa do hóspede a nota vai como RESPOSTA (pedido do João, 14/12/2026). |

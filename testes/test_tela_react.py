@@ -10,7 +10,7 @@ from http.server import ThreadingHTTPServer
 import pytest
 
 import app_servidor
-from config import carregar_config
+from config import PASTA_PROJETO, carregar_config
 from painel import cache_estado, demo, identidade_pc
 
 pytestmark = pytest.mark.skipif(not (app_servidor.PASTA_TELA / "index.html").is_file(), reason="tela ainda não montada (cd app_react; npm run build)")
@@ -92,7 +92,7 @@ def test_marca_da_pagina_acompanha_a_tela_montada():
 def test_nenhum_visual_nem_animacao_fica_no_python():
     """27/11/2026: tudo o que se vê e se mexe na tela é React (app_react). O Python só entrega dados: nada de CSS, SVG, animação ou HTML de tela nos .py."""
     achados = []
-    for arq in (app_servidor.PASTA_PROJETO / "src").rglob("*.py"):
+    for arq in (PASTA_PROJETO / "src").rglob("*.py"):
         texto = arq.read_text(encoding="utf-8", errors="replace")
         for padrao in (r"@keyframes", r"<style", r"<svg", r"requestAnimationFrame", r"animation\s*:", r"transition\s*:"):
             if re.search(padrao, texto):
@@ -103,7 +103,7 @@ def test_nenhum_visual_nem_animacao_fica_no_python():
 def test_o_projeto_nao_guarda_pagina_html():
     """30/11/2026 (pedido do João: o projeto é React, sem HTML). Só ficam as 2 cascas onde o React liga (a de trabalho e a montada);
     design novo vai para o claude.ai e para a nota Designs, não para um arquivo .html no projeto ou no Segundo Cérebro."""
-    raiz = app_servidor.PASTA_PROJETO
+    raiz = PASTA_PROJETO
     fora = {"node_modules", ".venv", ".git", "estado", "logs", "__pycache__", "dist-exe", "saida_simulacao"}   # dist-exe (o .exe do Electron) e saida_simulacao: saídas fora do git
     achados = sorted(str(p.relative_to(raiz)).replace("\\", "/") for p in raiz.rglob("*.htm*")
                      if not fora.intersection(p.relative_to(raiz).parts))

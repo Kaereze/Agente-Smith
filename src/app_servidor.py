@@ -14,7 +14,6 @@ import os
 import re
 import secrets
 import socket
-import subprocess
 import sys
 import threading
 import time
@@ -52,7 +51,8 @@ from painel import nfse_fornecedor, nfse_pendentes, nfse_ponte, nfse_solicitacoe
 from painel import rotas_api
 from painel.cache_disco import ler_cache_seguro   # noqa: F401  (usado por testes)
 from painel.resposta_http import VOLATEIS_JUNTO, VOLATEIS_TELA, assinatura_do_texto, assinatura_tela, comprimir_se_vale   # noqa: F401
-from painel import cache_estado, desempenho
+from painel import cache_estado, desempenho, laco_fundo
+from painel.laco_fundo import esperar_proxima_volta, proxima_pausa_da_etapa, travar_instancia_unica   # noqa: F401  (usados por testes)
 from painel.identidade_pc import TEMAS_OK, e_admin_aqui, ler_prefs, nome_do_agente, operadores_deste_pc, salvar_pref
 from painel.tela_estatica import (ESTATICOS, PAGINAS_DA_TELA, PASTA_TELA, PASTA_UI, TIPOS_V2, arquivo_da_tela_nova,   # noqa: F401  (testes leem PASTA_TELA/PASTA_UI)
                                   marca_pagina as _marca_pagina, pagina_inteira as _pagina_inteira)
@@ -66,7 +66,7 @@ from painel.estado_relatorio import RELER_SE_FALTA_S, RelatorioMixin   # noqa: F
 from painel.estado_rede import RedeMixin, VERIFICAR_ATUALIZACAO_MINUTOS, TELAS, SEM_REDE_SEGUNDOS, JANELA_ABERTA_SEGUNDOS, ATIVIDADE_CACHE_SEGUNDOS   # noqa: F401
 from painel.estado_correio import CorreioMixin, ENVIADOS_RAPIDO_SEGUNDOS, NOTAS_EMAILS_SEGUNDOS, _kw_ligacao   # noqa: F401  (nomes usados por testes e rotas)
 from sistema import armazem
-from config import PASTA_ESTADO, PASTA_LOGS, PASTA_PROJETO, caminho_chave_google, carregar_config, e_principal, sem_outlook
+from config import PASTA_ESTADO, PASTA_LOGS, caminho_chave_google, carregar_config, e_principal, sem_outlook
 from sistema import limpeza
 from sistema.log_util import configurar_logging
 from central.sheets import (STATUS_ROTULO_A1, escrever_linhas_status, nome_do_hotel_pela_aba)
@@ -90,15 +90,11 @@ CANCELADAS_MINUTOS = ajustes.valor("google.canceladas_minutos")
 CAMINHO_VERSAO = armazem.caminho("versao_rodando.txt")
 SALVAR_CACHE_SEGUNDOS = ajustes.valor("limpeza.salvar_cache_segundos")
 ETAPAS_DA_VOLTA = ("painel.atualizar", "painel.canceladas", "painel.salvar_cache")
-ACORDAR_MIN_SEGUNDOS = ajustes.valor("google.reler_no_minimo_segundos")   # novidade do robô relê na hora, mas no máximo 1 vez a cada 12 s (cota do Google: 7/min)
 # Leitura leve (08/10/2026): a cada 15 s o Painel baixava ~11 MB (abas dos hotéis + Tratamento inteira). Agora:
 HOTEIS_SEGUNDOS = ajustes.valor("google.reler_hoteis_segundos")   # abas dos hotéis: só mudam com a cópia de 30 em 30 min -> relidas a cada 2 min
 TRATAMENTO_COMPLETO_SEGUNDOS = ajustes.valor("google.reler_tratamento_inteiro_segundos")   # Tratamento: a cada 15 s só as linhas novas; inteira a cada 10 min (garantia)
 JANELA_PAINEL_DIAS = ajustes.valor("limpeza.painel_janela_dias")
 RESOLVIDA_HORAS = ajustes.valor("limpeza.resolvida_horas")   # solicitação resolvida fica 24 h na lista e some (o Outlook/planilha guardam)
-EDGE = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"]
-
 
 class Estado(CorreioMixin, RedeMixin, EnvioMixin, RelatorioMixin, CadastroMixin, SistemaMixin):
     """Cache em memória da Central. Uma leitura (batch) por atualização, pra caber na cota da API."""
@@ -931,68 +927,12 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
 
 
 def abrir_janela():
-    """Abre o app (app_janela.py, pywebview). Sem pywebview instalado, cai pro Edge em modo aplicativo."""
-    try:
-        import webview  # noqa: F401
-        pythonw = PASTA_PROJETO / ".venv" / "Scripts" / "pythonw.exe"
-        subprocess.Popen([str(pythonw), str(PASTA_PROJETO / "src" / "app_janela.py")], cwd=str(PASTA_PROJETO))
-        return
-    except ImportError:
-        pass
-    edge = next((p for p in EDGE if os.path.exists(p)), None)
-    url = f"http://127.0.0.1:{PORTA}/"
-    if edge is None:
-        import webbrowser
-        return webbrowser.open(url)
-    perfil = armazem.caminho("app_edge")   # perfil separado: a janela não se mistura com o Edge do usuário
-    subprocess.Popen([edge, f"--app={url}", f"--user-data-dir={perfil}", "--window-size=1440,900",
-                      "--no-first-run", "--no-default-browser-check"])
-
-
-def esperar_proxima_volta(estado, ultimo_uso, em_uso, em_fundo, relogio=time.monotonic, dormir=time.sleep):
-    """Espera a próxima leitura da Central: 15 s com a janela aberta, 1 min fechada. Novidade do robô (21/10/2026)
-    adianta, com a janela aberta e pelo menos ACORDAR_MIN_SEGUNDOS depois da última leitura. Enquanto espera, olha a
-    pasta de notas do Dropbox a cada 10 s. -> "tempo" | "novidade" """
-    inicio = relogio()
-    while True:
-        aberta = relogio() - ultimo_uso[0] < JANELA_ABERTA_SEGUNDOS
-        passou = relogio() - inicio
-        if passou >= (em_uso if aberta else em_fundo):
-            return "tempo"
-        if aberta and estado.acordar.is_set() and passou >= ACORDAR_MIN_SEGUNDOS:
-            return "novidade"
-        try:
-            estado.olhar_dropbox()
-        except Exception:
-            logger.debug("olhar o Dropbox", exc_info=True)
-        dormir(1)
+    laco_fundo.abrir_janela(PORTA)
 
 
 def porta_livre():
     with socket.socket() as s:
         return s.connect_ex(("127.0.0.1", PORTA)) != 0
-
-
-def proxima_pausa_da_etapa(espera, pausa, limite, ok):
-    """A pausa da próxima volta de `etapa_lenta` (09/12/2026): deu certo, volta pro normal; deu erro, dobra (até
-    `limite`) — servidor central lento não vira cada PC batendo nele ainda mais forte, a cada `pausa` segundos."""
-    return pausa if ok else min(espera * 2, limite)
-
-
-def travar_instancia_unica():
-    """Um servidor do Painel por PC (21/10/2026). Só olhar a porta deixava brecha: dois abertos quase juntos passavam os
-    dois e, no Windows, os dois conseguem abrir a mesma porta. Dois Painéis vivos leem a mesma fila Envios_NF e podiam
-    mandar o mesmo e-mail duas vezes. Mesma trava do robô e da janela.
-    -> arquivo travado (manter aberto enquanto o processo vive) | None se já há outro."""
-    import msvcrt
-    os.makedirs(PASTA_ESTADO, exist_ok=True)
-    arquivo = open(armazem.caminho("_painel.lock"), "a+b")
-    try:
-        msvcrt.locking(arquivo.fileno(), msvcrt.LK_NBLCK, 1)
-        return arquivo
-    except OSError:
-        arquivo.close()
-        return None
 
 
 _TRAVA = None   # fica aberta enquanto o Painel vive
@@ -1086,28 +1026,7 @@ def main():
             esperar_proxima_volta(estado, ultimo_uso, em_uso, em_fundo)
 
     def etapa_lenta(nome, trabalho, pausa, pausa_maxima=None):
-        """Uma etapa lenta na sua própria linha (09/11/2026, fluidez): antes as 3 rodavam em fila dentro da volta (a volta chegava a
-        40-60 s e a novidade esperava). Cada uma já se limita sozinha (NOTAS_EMAILS_SEGUNDOS, fi_minutos, ATIVIDADE_CACHE_SEGUNDOS).
-
-        09/12/2026 (achado: Windows Update + varredura do antivírus deixaram o servidor central lento por horas numa
-        madrugada): erro em sequência dobra a pausa a cada volta, até `pausa_maxima` (padrão: 8x a pausa normal) —
-        servidor central lento não vira 1 pedido novo a cada `pausa` segundos de CADA PC batendo nele ainda mais
-        fraco; volta ao normal na primeira vez que der certo de novo."""
-        limite = pausa_maxima or pausa * 8
-        def corre():
-            espera = pausa
-            while True:
-                ok = True
-                try:
-                    with desempenho.MEDIDOR.medir(nome, logger=logger):
-                        trabalho()
-                    estado.versao_tela += 1   # a tela busca de novo o que essa etapa trouxe
-                except Exception as e:   # a tela segue com o último valor guardado
-                    logger.warning(f"⚠️ {nome}: {str(e)[:100]}")
-                    ok = False
-                espera = proxima_pausa_da_etapa(espera, pausa, limite, ok)
-                time.sleep(espera)
-        threading.Thread(target=corre, daemon=True, name=nome).start()
+        laco_fundo.iniciar_etapa_lenta(estado, nome, trabalho, pausa, pausa_maxima)   # cada etapa lenta na sua linha (ver laco_fundo.py)
 
     threading.Thread(target=laco, daemon=True).start()
     etapa_lenta("painel.notas_emails", estado.atualizar_notas_emails, 5)

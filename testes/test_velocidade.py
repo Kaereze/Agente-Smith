@@ -4,6 +4,7 @@ import time
 import types
 
 import app_servidor
+from painel import laco_fundo
 import conferente
 
 
@@ -29,7 +30,7 @@ def test_novidade_adianta_a_leitura_mas_espera_12_s_desde_a_ultima():
     estado.acordar.set()
     inicio = rel.t
     assert app_servidor.esperar_proxima_volta(estado, [rel.t], 15, 60, rel, rel.dormir) == "novidade"
-    assert rel.t - inicio == app_servidor.ACORDAR_MIN_SEGUNDOS        # nunca antes de 12 s (cota do Google)
+    assert rel.t - inicio == laco_fundo.ACORDAR_MIN_SEGUNDOS        # nunca antes de 12 s (cota do Google)
 
 
 def test_sem_novidade_relê_no_tempo_de_sempre():
