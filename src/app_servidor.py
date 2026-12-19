@@ -1069,6 +1069,12 @@ def criar_handler(estado, cfg, token, ultimo_uso, envio=None):
             if urlparse(self.path).path.startswith("/nfse/"):
                 return self._nfse("POST")
             if not self._autorizado():
+                try:   # lê (e joga fora) um corpo pequeno antes de recusar: fechar com dado não lido faz o Windows derrubar a resposta (WinError 10053)
+                    sobra = int(self.headers.get("Content-Length") or 0)
+                    if 0 < sobra <= 65536:
+                        self.rfile.read(sobra)
+                except (ValueError, OSError):
+                    pass
                 return self._json({"erro": "não autorizado"}, 403)
             try:
                 tamanho = int(self.headers.get("Content-Length") or 0)
