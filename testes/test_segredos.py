@@ -19,6 +19,11 @@ NOMES_PROIBIDOS = re.compile(r"(?:^|/)(?:chave[^/]*\.json|[^/]*service[-_]?accou
                              re.IGNORECASE)
 
 
+# Certificado PÚBLICO da cadeia da autoridade (sem chave privada; a trava de conteúdo abaixo continua valendo para ele).
+# Só este nome exato: qualquer outro .pem segue barrado.
+PUBLICOS_PERMITIDOS = {"nfse_automatico/referencias/cadeia_tls/globalsign_r46_serpro_ar46.pem"}
+
+
 def _arquivos_do_repositorio():
     saida = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=RAIZ,
                            capture_output=True, check=True).stdout
@@ -26,7 +31,7 @@ def _arquivos_do_repositorio():
 
 
 def test_nenhum_arquivo_com_nome_de_credencial():
-    proibidos = [p for p in _arquivos_do_repositorio() if NOMES_PROIBIDOS.search(p)]
+    proibidos = [p for p in _arquivos_do_repositorio() if NOMES_PROIBIDOS.search(p) and p not in PUBLICOS_PERMITIDOS]
     assert not proibidos, f"arquivo com nome de credencial indo pro GitHub: {proibidos}"
 
 
