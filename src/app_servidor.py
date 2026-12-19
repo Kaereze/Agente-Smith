@@ -45,7 +45,6 @@ from rede import rede_pcs
 from painel import envio_automatico
 from painel import notas_dropbox
 from painel import relatorio_semana
-from painel import saude
 from central import fiscal_intelligence
 from painel import painel_metricas as metricas
 from painel import agentes_smith, registros
@@ -61,6 +60,7 @@ from central import planilha_agentes
 from central.hoteis import CadastroHoteis
 from painel.app_envio import Envio
 from painel.estado_sistema import DROPBOX_OLHAR_SEGUNDOS, REINICIO_PENDENTE_MIN, SistemaMixin   # noqa: F401
+from painel.estado_cadastro import CadastroMixin
 from painel.estado_envio import EnvioMixin
 from painel.estado_relatorio import RELER_SE_FALTA_S, RelatorioMixin   # noqa: F401  (RELER_SE_FALTA_S: testes)
 from painel.estado_rede import RedeMixin, VERIFICAR_ATUALIZACAO_MINUTOS, TELAS, SEM_REDE_SEGUNDOS, JANELA_ABERTA_SEGUNDOS, ATIVIDADE_CACHE_SEGUNDOS   # noqa: F401
@@ -100,7 +100,7 @@ EDGE = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
         r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"]
 
 
-class Estado(CorreioMixin, RedeMixin, EnvioMixin, RelatorioMixin, SistemaMixin):
+class Estado(CorreioMixin, RedeMixin, EnvioMixin, RelatorioMixin, CadastroMixin, SistemaMixin):
     """Cache em memória da Central. Uma leitura (batch) por atualização, pra caber na cota da API."""
 
     def _caminho_versao(self):
@@ -333,36 +333,6 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, RelatorioMixin, SistemaMixin):
         elif novas:
             dados.dobrar_eventos([dados.CABECALHO_TRATAMENTO] + novas, self.estados)
         self.trat_linhas = trat
-
-    def _planilhas_sem_cadastro(self):
-        if not e_principal(self.cfg):
-            return []
-        try:
-            return json.load(open(armazem.caminho("planilhas_sem_cadastro.json"), encoding="utf-8"))
-        except (OSError, ValueError):
-            return []
-
-    def cadastro_faltando(self):
-        with self.lock:
-            emails = [self.cadastro.dados(h).get("email", "") for h in self.cadastro.nomes()]
-        faltam_planilhas = sorted({x for p in self.pcs() for x in p.get("saude", {}).get("cad", [])})
-        return saude.cadastro_faltando(self.pcs(), emails, faltam_planilhas)
-
-    def adicionar_cadastro(self, corpo, quem):
-        """Cadastrar com um clique (usuário, 11/10/2026): acrescenta 1 linha [hotel, e-mail, agente] na aba
-        Cadastro_Hoteis da Central. Não mexe em nenhuma planilha de hotel."""
-        hotel = str(corpo.get("hotel", "")).strip().upper()
-        email = str(corpo.get("email", "")).strip().lower()
-        agente = str(corpo.get("agente", "")).strip()
-        if not hotel or not agente or (email and "@" not in email):
-            raise ValueError("preencha o hotel e o agente (e o e-mail da caixa, se tiver)")
-        with self.lock:
-            if self.cadastro.canonico(hotel):
-                raise ValueError(f"{hotel} já está no cadastro")
-        self.backend.anexar_linhas(self.central, self.cfg["aba_cadastro_hoteis"], [[hotel, email, agente]])
-        logger.info(f"🏨 Cadastro_Hoteis: {hotel} ({email or 'sem caixa'}) → {agente} — por {quem}")
-        self.abas_lidas_em = -1e9   # relê o cadastro na próxima volta
-        return {"ok": True}
 
     LIDO_APLICADO = armazem.caminho("lido_aplicado.json")
     LIDO_OUTLOOK_DESDE = "2026-10-11T11:55:36"   # clique de antes desta regra não vai pro Outlook (era só o lido da equipe)
