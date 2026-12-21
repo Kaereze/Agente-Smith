@@ -13,7 +13,7 @@ import Enviar from "./notas/Enviar.jsx";
 import Pendentes from "./notas/Pendentes.jsx";
 import { usarCodigo } from "./notas/conversa.js";
 import { carregarHistorico, carregarPendentes, definirHoteis } from "./notas/acoes.js";
-import { baseDoHotel, desfazerUltima, hotelDaTela, limpar, mudar, useLoja } from "./notas/loja.js";
+import { baseDoHotel, desfazerUltima, hotelDaTela, ler, limpar, mudar, useLoja } from "./notas/loja.js";
 import { useAvisos } from "../componentes/Avisos.jsx";
 import { definirEstilo, formatarDoc } from "./notas/regras.js";
 import "./notas/Notas.css";
@@ -33,9 +33,23 @@ function Ligada({ base, podeLigar, sair, aoDesligar }) {
   useEffect(() => { if (base.emissao) carregarHistorico(); }, [base.emissao, base.token]);
   definirHoteis(base.hoteis);   // antes dos efeitos: os pendentes já saem com os outros hotéis
   useEffect(() => {   // o formulário novo aparece sozinho (a planilha chega ao Painel em segundos)
-    carregarPendentes();
-    const t = setInterval(() => { if (!document.hidden) carregarPendentes(); }, 20000);
-    return () => clearInterval(t);
+    // Normal: a cada 20 s. Se falhar (internet caiu, Painel travado ou voltando), tenta em 5, 10, 20, 40 s e fica em 60 s:
+    // não insiste a cada segundo num PC que já está em apuros. Voltou a internet ou a janela: tenta na hora.
+    let vivo = true, relogio = null;
+    const proxima = () => {
+      const falhas = ler().falhasLista;
+      return falhas ? Math.min(60000, 5000 * 2 ** (falhas - 1)) : 20000;
+    };
+    const ciclo = async (agora) => {
+      clearTimeout(relogio);
+      if (agora || !document.hidden) await carregarPendentes();
+      if (vivo) relogio = setTimeout(() => ciclo(false), proxima());
+    };
+    const volta = () => { if (!document.hidden) ciclo(true); };
+    ciclo(true);
+    window.addEventListener("online", volta);
+    document.addEventListener("visibilitychange", volta);
+    return () => { vivo = false; clearTimeout(relogio); window.removeEventListener("online", volta); document.removeEventListener("visibilitychange", volta); };
   }, []);
   const esperando = (pendentes || []).filter((p) => !feitas.includes(p.chave));
   return (

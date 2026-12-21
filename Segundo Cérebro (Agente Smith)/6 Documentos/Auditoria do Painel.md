@@ -206,6 +206,23 @@ as telas. Desde então:
 - **Ainda aberto do plano original:** passos 3, 4, 6, 7, 8, 9, 11, 12, 14, 15, 17 e 18. O passo 16 (nomes `tela.k_*`) segue em
   `src/sistema/ajustes_tabela.py`. Os atalhos 🔒 continuam precisando do OK do João.
 
+## Atualização de 21/12/2026 (aba Notas fiscais e queda de internet/luz)
+
+Pedido do João: deixar a aba Notas fiscais mais simples e responsiva, só com pedidos de formulário, e fazer o Painel aguentar queda de
+internet, falta de luz, PC lento ou travado. Feito na ramificação de trabalho, **ainda não publicado**:
+
+- **Só formulário:** saiu a lista "Solicitações por e-mail" da aba Pendentes (o código de leitura continua no Painel, desligado da tela).
+- **Rolagem:** a nota da direita (conferência) tem altura máxima e rola dentro dela; a barra de andamento e "Emitir conferidas" ficam fixas
+  no topo da lista. Medido com nota alta de teste: painel fica entre 92 e 760 px numa janela de 900 px, acima da barra de baixo.
+- **Largura:** a lista estourava a largura no celular/janela estreita (grades sem `minmax(0, 1fr)`); corrigido. Fotos em 1440, 1100 e 390 px.
+- **Animação:** entrada em cascata (até 10 linhas), resposta suave ao mouse, tudo desligado com "reduzir movimento".
+- **Queda de internet / Painel travado:** a lista fica na tela com aviso "a lista é a das HH:MM"; nova tentativa em 5, 10, 20, 40 s e depois 1 min;
+  volta a tentar na hora quando a internet volta ou a janela é reaberta; leitura limitada a 45 s e uma por vez; primeira leitura lenta mostra "Tentar de novo".
+- **Falta de luz / F5:** já valia (notas conferidas e rascunhos ficam no navegador por 3 dias, `persistencia.js`); nada mudou.
+- **Teste novo:** `testes/test_tela_notas_pendentes.py` (3 testes, hóspedes inventados).
+- **Ainda não coberto:** a tela de emissão em si cair no meio de uma emissão (já tem o "não sei se saiu"), PC que demora para voltar depois de reiniciar
+  (a tela de emissão fica desligada e exige a senha, ADR-17), e o Painel principal sem rede (só a Notas foi tratada).
+
 ## Ordem que eu sugiro
 1, 2 e 5 primeiro (menos erros e o relatório sem espera, risco baixo), depois 3 (medir no escritório), 7 e 8 (tela mais
 leve), 13 aos poucos. O que tem 🔒 só com o OK do João na hora.

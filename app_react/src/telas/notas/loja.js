@@ -30,6 +30,9 @@ const inicial = () => ({
   erroHistorico: "",
   pendentes: null,     // pedidos do formulário do Cecomtur ainda sem NF (/api/nfse/pendentes)
   erroPendentes: "",
+  falhasLista: 0,      // leituras seguidas que falharam (a tela tenta de novo cada vez mais devagar)
+  lidaEm: 0,           // hora (ms) da última leitura boa da lista de pedidos
+  lendoLista: false,   // uma leitura está em andamento
   infoPendentes: { sem_pedido: 0, emails: 0, por_hotel: null },   // da Caixa de Entrada: e-mails do formulário vistos e os que não achei na planilha
   novas: [],           // chaves que chegaram agora: a linha brilha um instante
   ativo: "",           // chave do pedido que está na tela de emissão

@@ -39,17 +39,30 @@ export function carregarHoteis() {
   return pedindoHoteis;
 }
 
-export async function carregarPendentes() {
-  try {
-    const r = await api("/api/nfse/pendentes", { hoteis: outrosHoteis });
-    if (!r?.ok) { mudar({ erroPendentes: r?.motivo || "Não consegui ler os pendentes." }); return; }
-    const antes = ler().pendentes;
-    const vistas = new Set((antes || []).map((p) => p.chave));
-    const novas = antes ? r.pendentes.filter((p) => !vistas.has(p.chave)).map((p) => p.chave) : [];
-    mudar((e) => ({ pendentes: r.pendentes, erroPendentes: "", infoPendentes: { sem_pedido: r.sem_pedido || 0, emails: r.emails ?? r.pendentes.length, por_hotel: r.por_hotel || null }, novas: novas.length ? [...new Set([...e.novas, ...novas])] : e.novas }));
-  } catch {
-    mudar({ erroPendentes: "O Painel deste PC não respondeu." });
-  }
+// Uma leitura por vez e no máximo 45 s de espera: se o Painel travar ou a rede cair, a lista que já está na tela continua lá
+// (com o aviso "sem resposta") e a tela tenta de novo sozinha, em vez de ficar esperando para sempre.
+const ESPERA_MAXIMA_MS = 45000;
+let lendoPendentes = null;
+export function carregarPendentes() {
+  lendoPendentes ||= (async () => {
+    mudar({ lendoLista: true });
+    try {
+      const espera = new Promise((_, falha) => setTimeout(() => falha(new Error("demorou")), ESPERA_MAXIMA_MS));
+      const r = await Promise.race([api("/api/nfse/pendentes", { hoteis: outrosHoteis }), espera]);
+      if (!r?.ok) { mudar((e) => ({ erroPendentes: r?.motivo || "Não consegui ler os pendentes.", falhasLista: e.falhasLista + 1 })); return; }
+      const antes = ler().pendentes;
+      const vistas = new Set((antes || []).map((p) => p.chave));
+      const novas = antes ? r.pendentes.filter((p) => !vistas.has(p.chave)).map((p) => p.chave) : [];
+      mudar((e) => ({ pendentes: r.pendentes, erroPendentes: "", falhasLista: 0, lidaEm: Date.now(), infoPendentes: { sem_pedido: r.sem_pedido || 0, emails: r.emails ?? r.pendentes.length, por_hotel: r.por_hotel || null }, novas: novas.length ? [...new Set([...e.novas, ...novas])] : e.novas }));
+    } catch (erro) {
+      const demorou = erro?.message === "demorou";
+      mudar((e) => ({ erroPendentes: demorou ? "O Painel está demorando para responder." : "O Painel deste PC não respondeu.", falhasLista: e.falhasLista + 1 }));
+    } finally {
+      mudar({ lendoLista: false });
+      lendoPendentes = null;
+    }
+  })();
+  return lendoPendentes;
 }
 
 // Solicitações por e-mail (fora o formulário): o Painel lê o texto no PC dono do e-mail, então só sob pedido do João.

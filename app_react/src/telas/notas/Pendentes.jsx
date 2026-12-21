@@ -8,9 +8,9 @@ import { useAvisos } from "../../componentes/Avisos.jsx";
 import Etiqueta from "../../componentes/Etiqueta.jsx";
 import { Bolinha } from "../../componentes/Bloco.jsx";
 import { carregarPendentes } from "./acoes.js";
-import Solicitacoes from "./Solicitacoes.jsx";
 import EmitirLote from "./EmitirLote.jsx";
 import Icone from "../../componentes/Icone.jsx";
+import { GiradorPequeno } from "../../componentes/Carregando.jsx";
 import Janela from "../../componentes/Janela.jsx";
 import { semAcento } from "../../dados/formulario.js";
 import { contas, formatarDoc, isoDe, noites, so } from "./regras.js";
@@ -82,7 +82,7 @@ export function abrirPedido(p, { emitir = false } = {}) {
 
 export default function Pendentes({ base, aoDesligar }) {
   const lojaTudo = useLoja();
-  const { pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, ativo, rascunhos, escondidas, leituras, duvidosas } = lojaTudo;
+  const { pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, ativo, rascunhos, escondidas, leituras, duvidosas, lidaEm, lendoLista } = lojaTudo;
   const excluirEmail = useExcluirPedido();
   const { desfazer, recado } = useAvisos();
   const excluir = (p) => {
@@ -126,6 +126,12 @@ export default function Pendentes({ base, aoDesligar }) {
   };
   const [lote, setLote] = useState(null);           // chaves das conferidas na janela de emitir todas
   useEffect(() => { carregarPendentes(); }, []);
+  const [demora, setDemora] = useState(false);   // a primeira leitura passou de 12 s: avisa e oferece "Tentar de novo"
+  useEffect(() => {
+    if (pendentes !== null) { setDemora(false); return undefined; }
+    const t = setTimeout(() => setDemora(true), 12000);
+    return () => clearTimeout(t);
+  }, [pendentes]);
 
   const manuais = useMemo(() => Object.entries(rascunhos).filter(([k, r]) => k.startsWith("manual:") && r.pedido).map(([, r]) => {
     const f = r.secoes?.[0]?.form || {};
@@ -173,9 +179,11 @@ export default function Pendentes({ base, aoDesligar }) {
 
   if (pendentes === null) {
     return (
-      <section className="bloco vidro nf-vazio">
-        <p className="resposta" role="status">{erroPendentes || "Procurando os pedidos do formulário…"}</p>
-        {erroPendentes && <Botao icone="atualizar" onClick={carregarPendentes}>Tentar de novo</Botao>}
+      <section className="bloco vidro nf-vazio" aria-busy={!erroPendentes}>
+        {!erroPendentes && <GiradorPequeno />}
+        <p className="resposta" role="status">{erroPendentes || (demora ? "Está demorando mais que o normal. O Painel ainda está procurando…" : "Procurando os pedidos do formulário…")}</p>
+        {(erroPendentes || demora) && <Botao icone="atualizar" desligado={lendoLista} onClick={carregarPendentes}>Tentar de novo</Botao>}
+        {erroPendentes && <p className="nf-sub">O Painel tenta de novo sozinho. Se a internet caiu, a lista volta quando ela voltar.</p>}
       </section>
     );
   }
@@ -224,7 +232,15 @@ export default function Pendentes({ base, aoDesligar }) {
           ))}
         </div>
       </div>
-      {erroPendentes && <p className="nf-situacao ruim" role="alert">{erroPendentes}</p>}
+      {erroPendentes && (
+        <div className="nf-offline" role="alert">
+          <span>
+            <b>{erroPendentes}</b> A lista abaixo é a das {lidaEm ? new Date(lidaEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "última leitura"}
+            : pedido novo pode ter chegado e ainda não apareceu. O Painel tenta de novo sozinho.
+          </span>
+          <Botao pequeno icone="atualizar" desligado={lendoLista} onClick={carregarPendentes}>{lendoLista ? "Tentando…" : "Tentar agora"}</Botao>
+        </div>
+      )}
       {(() => {
         const dele = hotelFiltro && infoPendentes.por_hotel ? infoPendentes.por_hotel[hotelFiltro] || { emails: 0, sem_pedido: 0 } : null;
         const n = dele ? dele.sem_pedido : infoPendentes.sem_pedido;
@@ -233,9 +249,6 @@ export default function Pendentes({ base, aoDesligar }) {
         }
         return n > 0 && <p className="nf-pend-fonte"><span className="aviso">{n} {n === 1 ? "e-mail" : "e-mails"} {dele ? `de ${nomeEscolhido} ` : ""}{n === 1 ? "não foi ligado" : "não foram ligados"} a um pedido da planilha. <button type="button" className="nf-link" onClick={() => { window.location.hash = "correio"; }}>Ver na Caixa de entrada</button></span></p>;
       })()}
-      <div className="nf-pend-qr">
-        <h3>Pedidos pelo QR code <span>formulário: os dados do hóspede vêm organizados</span></h3>
-      </div>
       {listaDoHotel.length === 0 ? (
         <div className="nf-vazio">
           <Bolinha icone="nota" tamanho={56} />
@@ -248,12 +261,12 @@ export default function Pendentes({ base, aoDesligar }) {
             <section key={dia} className="nf-pend-dia" aria-label={diaDe(dia)}>
               <h3>{diaDe(dia)} <span>{itens.length} {itens.length === 1 ? "pedido" : "pedidos"}</span></h3>
               <ul className="nf-pend-lista">
-                {itens.map((p) => {
+                {itens.map((p, pos) => {
                   const a = andamento(p, lojaTudo);
                   const pronta = pedidoPronto(p);
                   const c = confere(p);
                   return (
-                    <li key={p.chave} tabIndex={0} onKeyDown={(ev) => { if (ev.key === "Delete" && ev.target === ev.currentTarget) { ev.preventDefault(); excluir(p); } }}
+                    <li key={p.chave} tabIndex={0} style={{ "--i": Math.min(pos, 10) }} onKeyDown={(ev) => { if (ev.key === "Delete" && ev.target === ev.currentTarget) { ev.preventDefault(); excluir(p); } }}
                       className={`nf-pend${pronta ? " pronta" : ""}${novas.includes(p.chave) ? " nova" : ""}${ativo === p.chave ? " aberta" : ""}`}>
                       <b className="nf-pend-nome">{p.nome || "Sem nome no formulário"}
                         {c.motivos.map((t) => <small key={t} className="nf-pend-dica atencao">{t}</small>)}
@@ -301,7 +314,6 @@ export default function Pendentes({ base, aoDesligar }) {
           <p className="resposta">O governo não respondeu quando esta nota foi enviada. Olhe no Histórico (situação “Em dúvida”) ou no portal antes de escolher. Emitir outra vez uma nota que já saiu cria uma nota em duplicidade.</p>
         </Janela>
       )}
-      <Solicitacoes hotelFiltro={hotelFiltro} />
       </div>
       </div>
     </section>

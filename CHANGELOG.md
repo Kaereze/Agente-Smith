@@ -10,6 +10,11 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
 ## [Não publicado]
+### Mudou
+- Notas fiscais, aba Pendentes: só os pedidos do formulário (a lista "Solicitações por e-mail" saiu da tela por enquanto). Barra de andamento e "Emitir conferidas" ficam fixas no topo ao rolar; as linhas entram suavemente; em tela estreita cada pedido vira um cartão sem estourar a largura.
+- Notas fiscais, conferência: a nota da direita fica à vista e rola dentro do próprio painel quando é mais alta que a tela (antes saía da tela junto com a página).
+### Corrigido
+- Notas fiscais: se a internet cai ou o Painel trava, a lista continua na tela com um aviso ("a lista é a das HH:MM"), o Painel tenta de novo sozinho (5, 10, 20, 40 s, depois 1 min), tenta na hora quando a internet volta e a leitura não espera mais de 45 s. A primeira leitura lenta mostra "Tentar de novo".
 
 ## [2026.12.21.4] — 2026-12-21 (NFS-e: nota real nos demais hotéis)
 ### Adicionado

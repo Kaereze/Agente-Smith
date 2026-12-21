@@ -349,7 +349,7 @@
 .nf-lat-mais { width: 100%; padding: var(--esp-2) var(--esp-3); border: 1px dashed var(--vidro-borda); border-radius: var(--raio-1); background: transparent; color: var(--texto); cursor: pointer; font-size: var(--tx-3); }
 .nf-lat-nada { padding: var(--esp-2) var(--esp-3); opacity: .7; font-size: var(--tx-3); }
 @media (max-width: 900px) {
-  .nf-pend-duas { grid-template-columns: 1fr; }
+  .nf-pend-duas { grid-template-columns: minmax(0, 1fr); }
   .nf-lateral { position: static; max-height: 320px; }
 }
 
@@ -389,3 +389,47 @@
 .nf-hotel-meio b { font-size: var(--tx-5); font-weight: 600; color: var(--texto); }
 .nf-hotel-meio small { font-size: var(--tx-2); color: var(--texto2); }
 @media (max-width: 1100px) { .nf-hotel-meio { position: static; transform: none; } }
+
+/* ===== Rodada de 21/12/2026: mais simples, sem rolagem que escapa, animação limpa ===== */
+/* A nota da direita fica à vista e rola sozinha quando é mais alta que a tela (antes passava para baixo junto com a página). */
+.nf-nota { top: var(--esp-3); max-height: calc(100dvh - var(--baixo) - var(--topo-app, 168px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: var(--esp-1); }
+@media (max-width: 1180px) { .nf-nota { max-height: none; overflow: visible; } }
+
+/* Barra de cima dos pendentes (andamento + emitir) acompanha a rolagem: o botão certo está sempre à mão. */
+.nf-pend-topo { position: sticky; top: 0; z-index: calc(var(--z-conteudo) + 3); background: linear-gradient(var(--folha), var(--folha)), var(--cena1); border-bottom: 1px solid var(--vidro-borda); padding: var(--esp-3) var(--esp-1); margin: 0 calc(var(--esp-1) * -1); }
+.nf-pend-dia h3 { position: static; }
+.nf-pend-qr h3 { font-size: var(--tx-3); font-weight: 600; color: var(--texto2); }
+.nf-pend-qr h3 span { display: block; margin: 0; font-size: var(--tx-2); opacity: .8; }
+
+/* Linhas entram uma depois da outra (no máximo 10, depois todas juntas) e respondem ao mouse de forma suave. */
+@keyframes nf-sobe { from { opacity: 0; transform: translateY(6px); } }
+.nf-pend { animation: nf-sobe var(--mov-lento) var(--mov-entra) backwards; animation-delay: calc(var(--i, 0) * 30ms); transition: background var(--mov-rapido), box-shadow var(--mov-rapido); }
+.nf-pend.nova { animation: nf-sobe var(--mov-lento) var(--mov-entra) backwards, nf-chegou 1.2s ease-out 1; animation-delay: calc(var(--i, 0) * 30ms), 0s; }
+.nf-pend:focus-visible { outline: 2px solid var(--azul-texto); outline-offset: -2px; }
+.nf-pend-acoes .botao { transition: transform var(--mov-rapido), background var(--mov-rapido); }
+.nf-pend.pronta .nf-pend-acoes .botao-verde { box-shadow: 0 0 0 3px color-mix(in srgb, var(--verde) 22%, transparent); }
+@media (prefers-reduced-motion: reduce) { .nf-pend, .nf-pend.nova { animation: none; transition: none; } }
+
+/* Sem internet / Painel lento: a lista fica na tela e o aviso diz até que hora ela vale. */
+.nf-offline { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); flex-wrap: wrap; margin: 0; padding: var(--esp-3) var(--esp-4); border-radius: var(--raio-2); background: var(--ambar-suave, var(--vidro-forte)); box-shadow: inset 0 0 0 1.5px var(--ambar-texto); font-size: var(--tx-3); color: var(--texto); animation: nf-sobe var(--mov-normal) var(--mov-entra) backwards; }
+.nf-offline b { color: var(--ambar-texto); }
+
+/* Telas estreitas: a linha vira um cartão (nome, depois os dados lado a lado quebrando linha, e o botão). */
+.nf-pendentes, .nf-pendentes > div { min-width: 0; }
+.nf-pendentes, .nf-pend-principal { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1100px) {
+  .nf-pend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1) var(--esp-4); padding-block: var(--esp-3); }
+  .nf-pend-nome { flex: 1 1 100%; }
+  .nf-pend-doc, .nf-pend-est, .nf-pend-hora, .nf-pend-nest { flex: 0 0 auto; white-space: nowrap; }
+  .nf-pend-estado { flex: 1 1 auto; }
+  .nf-pend-acoes { flex: 0 0 auto; margin-left: auto; grid-column: auto; grid-row: auto; }
+  .nf-pend-acoes .botao { min-height: 40px; }
+}
+@media (max-width: 700px) {
+  .nf-pend-acoes { flex: 1 1 100%; margin: var(--esp-2) 0 0; }
+  .nf-pend-acoes .botao:first-child { flex: 1; min-height: 46px; }
+  .nf-pend-topo { gap: var(--esp-2); position: static; }
+  .nf-pend-topo .botao-contorno, .nf-pend-topo .botao-verde { flex: 1 1 auto; }
+  .nf-pend-ferramentas > * { flex: 1 1 100%; }
+  .nf-pend-ferramentas .abas-pilula { overflow-x: auto; scrollbar-width: none; }
+}
