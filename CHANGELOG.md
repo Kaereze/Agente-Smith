@@ -11,6 +11,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicado]
 
+## [2026.12.21.3] — 2026-12-21 (NFS-e: pendentes mais rápidos)
+### Corrigido
+- NFS-e: a lista de pendentes ficou lenta com muitos hotéis (47 s no Servidor RA). O nome de cada hotel passa a ser tratado uma vez só.
+
 ## [2026.12.21.1] — 2026-12-21 (NFS-e: Cecomtur certo e caixas dos hotéis)
 ### Corrigido
 - NFS-e: a aba Cecomtur mostrava o piloto de teste antigo (Recife). Agora é o Cecomtur de Florianópolis, com o certificado RF, e a aba separada "Cecomtur RF" saiu.

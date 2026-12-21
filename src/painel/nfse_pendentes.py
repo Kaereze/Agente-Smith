@@ -9,6 +9,7 @@ O que sai daqui é só ajuda para preencher a tela de emissão. Quem confere e q
 daqui (o formulário só traz um "valor informado" opcional, mostrado como dica; o total vem do print ou digitado por ele).
 """
 import datetime
+import functools
 import re
 import unicodedata
 
@@ -111,8 +112,14 @@ def _campos(pedido):
     return saida
 
 
+@functools.lru_cache(maxsize=1024)
+def _nome_do_pedido(hotel, aba):
+    """O nome se repete em milhares de pedidos e a lista o olha uma vez por hotel da tela: tirar o acento toda vez levava quase todo o tempo (21/12/2026)."""
+    return _sem_acento(f"{hotel} {aba}")
+
+
 def _do_hotel(pedido, hotel):
-    return hotel in _sem_acento(f"{pedido.get('hotel', '')} {pedido.get('aba', '')}")
+    return hotel in _nome_do_pedido(pedido.get("hotel", ""), pedido.get("aba", ""))
 
 
 def emails_informados(fila, cfg, notas):
