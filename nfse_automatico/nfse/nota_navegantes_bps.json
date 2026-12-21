@@ -1,0 +1,18 @@
+{
+  "_aviso": "Navegantes BPS (Porto Seguro/BA). FICHA DE TESTE criada em 21/12/2026 a partir da planilha CONTROLE - CNPJS; cidade pela chave das notas emitidas. Ainda NAO conferida com nota real: nao emite nota real. Sem inscricao municipal na planilha.",
+  "perfil": "teste",
+  "certificado": "NAVEGANTES BPS.p12",
+  "nome_hotel": "Navegantes BPS",
+  "prestador_cnpj": "67895658000180",
+  "cod_municipio": "2925303",
+  "serie": "1",
+  "cod_trib_nac": "090101",
+  "nbs": "103031100",
+  "op_simp_nac": 3,
+  "reg_ap_trib_sn": 1,
+  "reg_esp_trib": 0,
+  "p_tot_trib_sn": "2.00",
+  "n_dps": "auto",
+  "dh_emi": "auto",
+  "competencia": "auto"
+}

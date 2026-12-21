@@ -1,0 +1,18 @@
+{
+  "_aviso": "Piratininga (São Paulo/SP). FICHA DE TESTE criada em 21/12/2026 a partir da planilha CONTROLE - CNPJS; cidade pela chave das notas emitidas. Ainda NAO conferida com nota real: nao emite nota real. Inscricao municipal na planilha: 33090807.",
+  "perfil": "teste",
+  "certificado": "Piratininga.pfx",
+  "nome_hotel": "Piratininga",
+  "prestador_cnpj": "06230076000190",
+  "cod_municipio": "3550308",
+  "serie": "1",
+  "cod_trib_nac": "090101",
+  "nbs": "103031100",
+  "op_simp_nac": 3,
+  "reg_ap_trib_sn": 1,
+  "reg_esp_trib": 0,
+  "p_tot_trib_sn": "2.00",
+  "n_dps": "auto",
+  "dh_emi": "auto",
+  "competencia": "auto"
+}

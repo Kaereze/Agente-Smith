@@ -1,0 +1,20 @@
+{
+  "_aviso": "Lagoa (São Luís/MA). NOTA REAL liberada pelo João em 21/12/2026 (ADR-20). Dados da planilha CONTROLE - CNPJS, ainda sem conferência campo a campo com uma nota real deste hotel: confira a primeira nota antes de enviar.",
+  "perfil": "producao",
+  "certificado": "LAGOA.pfx",
+  "nome_hotel": "Lagoa",
+  "email_envio": "notafiscal@redeandradelagoa.com.br",
+  "prestador_cnpj": "66350352000185",
+  "cod_municipio": "2111300",
+  "serie": "1",
+  "cod_trib_nac": "090101",
+  "nbs": "103031100",
+  "op_simp_nac": 3,
+  "reg_ap_trib_sn": 1,
+  "reg_esp_trib": 0,
+  "p_tot_trib_sn": "2.00",
+  "n_dps": "auto",
+  "dh_emi": "auto",
+  "competencia": "auto",
+  "c_class_trib": ""
+}

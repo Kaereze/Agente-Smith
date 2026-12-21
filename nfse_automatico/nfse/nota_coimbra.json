@@ -1,0 +1,22 @@
+{
+  "_aviso": "Coimbra (Fortaleza, nao optante do Simples: ISS 5%). NOTA REAL liberada pelo João em 21/12/2026 (ADR-20): já migrou para o Emissor Nacional, mas ainda sem nenhuma nota lá; montada como o Casa Blanca (mesma cidade, sem inscrição municipal). Confira a primeira nota antes de enviar.",
+  "perfil": "producao",
+  "certificado": "COIMBRA.p12",
+  "nome_hotel": "Coimbra",
+  "email_envio": "notafiscal@redeandradecoimbra.com.br",
+  "prestador_cnpj": "57461425000115",
+  "cod_municipio": "2304400",
+  "serie": "1",
+  "cod_trib_nac": "090101",
+  "cod_trib_mun": "001",
+  "nbs": "103031100",
+  "op_simp_nac": 1,
+  "reg_esp_trib": 0,
+  "p_tot_trib_fed": "0.00",
+  "p_tot_trib_est": "0.00",
+  "p_tot_trib_mun": "5.00",
+  "c_class_trib": "",
+  "n_dps": "auto",
+  "dh_emi": "auto",
+  "competencia": "auto"
+}

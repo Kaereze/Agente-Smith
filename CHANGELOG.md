@@ -10,6 +10,19 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
 ## [Não publicado]
+
+## [2026.12.21] — 2026-12-21 (NFS-e: hotéis do João)
+### Adicionado
+- NFS-e: nota real liberada para Cecomtur, Lagoa, Palmas, Jeri e Coimbra (ADR-20), cada um com a sua caixa `notafiscal@`. Confira a primeira nota de cada um antes de enviar. Luxor, Estrela Centro e Ondina ficam para janeiro.
+- NFS-e: fichas em modo teste (não emitem nota real) para os demais hotéis com certificado e cidade confirmada.
+- O projeto NFS-e passa a fazer parte do Painel (pasta `nfse_automatico/`).
+### Corrigido
+- Casa Blanca sem inscrição municipal (o governo recusava a nota).
+- "Concluir" e "Tirar da caixa de entrada" não movem mais o e-mail para a pasta "NF enviada".
+- Script de reinício não acusa mais falha em PC sem conferente.
+### Mudou
+- Código do servidor do Painel dividido em arquivos menores, sem mudar o que faz.
+
 ### Mudou
 - Notas fiscais para Bernardo e Cristian (pedido do João, 17/12/2026): os PCs deles conferem e emitem como o do João, só o operador de cada PC (`nfse.pcs_emitem` no config.json). A aba mostra o campo de senha do certificado também nesses PCs; a senha segue ao Servidor RA num pedido assinado e cifrado, sem log, e é lá que a tela liga. Os certificados continuam só no Servidor RA.
 - Robô de envio: regras de nova tentativa. PC dono da caixa desligado continua voltando a cada rodada; falha passageira espera 5 min, 30 min, 1 h, 4 h e 16 h e na 5ª para e avisa; recusa do PC dono (HTTP 403 ou 413) para na hora. A marca vence em 24 h. Só vale para falha em que se tem certeza de que o e-mail não saiu.

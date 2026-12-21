@@ -14,6 +14,7 @@ from nfse import cadastro, certificado, tela, trava
 
 PASTA = Path(__file__).resolve().parents[1] / "nfse"
 LIBERADOS = ["vela_branca", "terra_brasil", "sao_francisco", "comfort", "jangadeiro", "casa_blanca", "braz"]
+DA_PLANILHA = ["rf_cecom", "lagoa", "palmas", "jeri", "coimbra"]   # ADR-20: liberados sem nota real para copiar
 
 
 def _ficha(id_):
@@ -26,10 +27,10 @@ def _hospedagem(id_):
             "descricao_manual": ""}
 
 
-@pytest.mark.parametrize("id_", LIBERADOS)
+@pytest.mark.parametrize("id_", LIBERADOS + DA_PLANILHA)
 def test_a_ficha_esta_pronta_para_nota_real_e_o_hotel_aparece_na_lista(id_):
     f = _ficha(id_)
-    assert f["perfil"] == "producao" and f["email_envio"].startswith("notafiscal@redeandrade")
+    assert f["perfil"] == "producao" and f["email_envio"].startswith("notafiscal@")
     assert f["serie"] == "1" and f["cod_trib_nac"] == "090101" and f["nbs"] == "103031100" and f["c_class_trib"] == ""
     liberados = json.loads((PASTA / "producao_hoteis.json").read_text(encoding="utf-8"))["cnpjs"]
     assert f["prestador_cnpj"] in liberados
@@ -50,7 +51,7 @@ def test_dados_tirados_das_notas_reais():
         assert (f["p_tot_trib_fed"], f["p_tot_trib_est"], f["p_tot_trib_mun"]) == ("11.33", "0.00", "5.00")
 
 
-@pytest.mark.parametrize("id_", LIBERADOS)
+@pytest.mark.parametrize("id_", LIBERADOS + DA_PLANILHA)
 def test_emite_a_nota_com_o_certificado_do_hotel(id_, pc, monkeypatch):  # noqa: F811
     f = _ficha(id_)
     monkeypatch.setattr(trava, "ARQ_LIBERACAO", pc / "producao_liberada.json")

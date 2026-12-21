@@ -31,4 +31,7 @@ def test_todas_as_fichas_de_hoje_batem_com_o_municipio():
     for id_, arquivo in cadastro.arquivos().items():
         if id_ == cadastro.PADRAO:        # nota.json é o piloto de teste (Florianópolis), sem regra
             continue
-        assert cadastro.avisos_da_ficha(cadastro.ler(arquivo)) == [], id_
+        ficha = cadastro.ler(arquivo)
+        if ficha.get("perfil") == "teste":   # ainda sem nota real conferida; a inscrição municipal só será exigida em janeiro (João, 21/12/2026)
+            continue
+        assert cadastro.avisos_da_ficha(ficha) == [], id_

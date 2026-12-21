@@ -1,0 +1,19 @@
+{
+  "_aviso": "Mercado (Curitiba/PR). FICHA DE TESTE criada em 21/12/2026 a partir da planilha CONTROLE - CNPJS; cidade pela chave das notas emitidas. Ainda NAO conferida com nota real: nao emite nota real. Inscricao municipal na planilha: 09.01.9121104.",
+  "perfil": "teste",
+  "certificado": "MERCADO.pfx",
+  "nome_hotel": "Mercado",
+  "prestador_cnpj": "40370674000100",
+  "cod_municipio": "4106902",
+  "serie": "1",
+  "cod_trib_nac": "090101",
+  "nbs": "103031100",
+  "op_simp_nac": 1,
+  "reg_esp_trib": 0,
+  "p_tot_trib_fed": "11.33",
+  "p_tot_trib_est": "0.00",
+  "p_tot_trib_mun": "5.00",
+  "n_dps": "auto",
+  "dh_emi": "auto",
+  "competencia": "auto"
+}
