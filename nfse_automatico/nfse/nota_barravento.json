@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "BARRAVENTO.pfx",
   "nome_hotel": "Barravento",
+  "email_envio": "notafiscal@redeandradebarravento.com.br",
   "prestador_cnpj": "64293344000119",
   "cod_municipio": "2913606",
   "serie": "1",

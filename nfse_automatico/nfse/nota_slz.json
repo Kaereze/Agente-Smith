@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "SLZ.p12",
   "nome_hotel": "SLZ",
+  "email_envio": "notafiscal@redeandradeslz.com.br",
   "prestador_cnpj": "57510628000154",
   "cod_municipio": "2111300",
   "serie": "1",

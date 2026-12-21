@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "MIRANTE.p12",
   "nome_hotel": "Mirante",
+  "email_envio": "notafiscal@hotelmirantefoz.com.br",
   "prestador_cnpj": "61148138000127",
   "cod_municipio": "4108304",
   "serie": "1",

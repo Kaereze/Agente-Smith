@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "SAN MARTIN.p12",
   "nome_hotel": "San Martin",
+  "email_envio": "notafiscal@redeandradesanmartin.com.br",
   "prestador_cnpj": "50440088000130",
   "cod_municipio": "4106902",
   "serie": "1",

@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "AQUARIUS.pfx",
   "nome_hotel": "Aquarius",
+  "email_envio": "notafiscal@redeandradeaquarius.com.br",
   "prestador_cnpj": "64208345000118",
   "cod_municipio": "1100205",
   "serie": "1",

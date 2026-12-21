@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "FROTA.p12",
   "nome_hotel": "Frota",
+  "email_envio": "notafiscal@redeandradefrota.com.br",
   "prestador_cnpj": "67944625000182",
   "cod_municipio": "1600303",
   "serie": "1",

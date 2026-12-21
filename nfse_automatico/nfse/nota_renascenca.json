@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "RENASCENCA.pfx",
   "nome_hotel": "Renascenca",
+  "email_envio": "notafiscal@redeandraderenascenca.com.br",
   "prestador_cnpj": "66350413000104",
   "cod_municipio": "2111300",
   "serie": "1",

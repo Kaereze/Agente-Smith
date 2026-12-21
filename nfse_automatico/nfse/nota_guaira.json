@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "GUAIRA.pfx",
   "nome_hotel": "Guaíra",
+  "email_envio": "notafiscal@redeandradeguaira.com.br",
   "prestador_cnpj": "45311827000154",
   "cod_municipio": "4106902",
   "serie": "1",

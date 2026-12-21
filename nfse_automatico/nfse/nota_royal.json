@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "ROYAL.pfx",
   "nome_hotel": "Royal",
+  "email_envio": "notafiscal@redeandraderoyal.com.br",
   "prestador_cnpj": "64294034000119",
   "cod_municipio": "2914802",
   "serie": "1",

@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "MERCADO.pfx",
   "nome_hotel": "Mercado",
+  "email_envio": "notafiscal@redeandrademercado.com.br",
   "prestador_cnpj": "40370674000100",
   "cod_municipio": "4106902",
   "serie": "1",

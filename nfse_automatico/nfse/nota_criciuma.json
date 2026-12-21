@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "CRICIUMA.pfx",
   "nome_hotel": "Criciúma",
+  "email_envio": "notafiscal@redeandradecriciuma.com.br",
   "prestador_cnpj": "65126430000108",
   "cod_municipio": "4204608",
   "serie": "1",

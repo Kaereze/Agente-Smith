@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "PORTO CENTER.pfx",
   "nome_hotel": "Porto Center",
+  "email_envio": "notafiscal@redeandradeportocenter.com.br",
   "prestador_cnpj": "60170872000120",
   "cod_municipio": "2925303",
   "serie": "1",

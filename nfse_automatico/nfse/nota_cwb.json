@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "CWB.pfx",
   "nome_hotel": "CWB",
+  "email_envio": "notafiscal@novocwb.com.br",
   "prestador_cnpj": "31403594000105",
   "cod_municipio": "4106902",
   "serie": "1",

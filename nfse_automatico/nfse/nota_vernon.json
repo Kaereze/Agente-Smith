@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "VERNON.pfx",
   "nome_hotel": "Vernon",
+  "email_envio": "notafiscal@novovernonhotel.com.br",
   "prestador_cnpj": "18710513000151",
   "cod_municipio": "4106902",
   "serie": "1",

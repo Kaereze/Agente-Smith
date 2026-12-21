@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "GALEAO.p12",
   "nome_hotel": "Galeão",
+  "email_envio": "notafiscal@redeandradegaleao.com.br",
   "prestador_cnpj": "63188140000155",
   "cod_municipio": "2925303",
   "serie": "1",

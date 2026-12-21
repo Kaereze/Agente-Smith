@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "Piratininga.pfx",
   "nome_hotel": "Piratininga",
+  "email_envio": "notafiscal@redeandradepiratininga.com.br",
   "prestador_cnpj": "06230076000190",
   "cod_municipio": "3550308",
   "serie": "1",

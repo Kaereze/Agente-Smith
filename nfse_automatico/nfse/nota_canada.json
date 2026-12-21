@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "CANADA.pfx",
   "nome_hotel": "Canada",
+  "email_envio": "notafiscal@redeandradecanada.com.br",
   "prestador_cnpj": "54599034000173",
   "cod_municipio": "3304557",
   "serie": "1",

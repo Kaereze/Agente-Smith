@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "ATLANTICO.pfx",
   "nome_hotel": "Atlântico",
+  "email_envio": "notafiscal@redeandradeatlantico.com.br",
   "prestador_cnpj": "61838885000197",
   "cod_municipio": "4212809",
   "serie": "1",

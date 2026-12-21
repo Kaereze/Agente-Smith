@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "ARACAJU.p12",
   "nome_hotel": "Aracaju",
+  "email_envio": "notafiscal@redeandradearacaju.com.br",
   "prestador_cnpj": "62193250000142",
   "cod_municipio": "2800308",
   "serie": "1",

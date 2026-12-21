@@ -14,7 +14,7 @@ from nfse import cadastro, certificado, tela, trava
 
 PASTA = Path(__file__).resolve().parents[1] / "nfse"
 LIBERADOS = ["vela_branca", "terra_brasil", "sao_francisco", "comfort", "jangadeiro", "casa_blanca", "braz"]
-DA_PLANILHA = ["rf_cecom", "lagoa", "palmas", "jeri", "coimbra"]   # ADR-20: liberados sem nota real para copiar
+DA_PLANILHA = ["lagoa", "palmas", "jeri", "coimbra"]   # ADR-20: liberados sem nota real para copiar
 
 
 def _ficha(id_):
@@ -85,3 +85,10 @@ def test_braz_escreve_a_descricao_como_na_nota_real_674():
         "DATA DE CHECK-IN: 01/12/2026 QUANTIDADE DE DIÁRIAS: 03 VALOR DO CONSUMO: R$10,00"
     assert dps.no_estilo_do_hotel("QUANTIDADE DE DIÁRIAS : 3 VALOR DA DIARIA: R$ 10,00", "") == "QUANTIDADE DE DIÁRIAS : 3 VALOR DA DIARIA: R$ 10,00"
     assert _ficha("sao_francisco").get("descricao_estilo", "") == ""
+
+
+def test_a_aba_cecomtur_e_o_hotel_de_florianopolis():
+    """A aba padrão (onde caem os pedidos do formulário do Cecomtur) é o hotel de verdade, não o antigo piloto de teste."""
+    ficha = cadastro.ficha(cadastro.arquivos()[cadastro.PADRAO])
+    assert ficha["cod_municipio"] == "4205407" and ficha["certificado"] == "CECOMTUR - RF.pfx"
+    assert "rf_cecom" not in cadastro.arquivos()

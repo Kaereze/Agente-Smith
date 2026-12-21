@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "BITON.p12",
   "nome_hotel": "Biton",
+  "email_envio": "notafiscal@redeandradebiton.com.br",
   "prestador_cnpj": "61016813000164",
   "cod_municipio": "4108304",
   "serie": "1",

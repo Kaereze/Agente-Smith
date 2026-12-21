@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "ONDA MAR.pfx",
   "nome_hotel": "Onda Mar",
+  "email_envio": "notafiscal@redeandradeondamar.com.br",
   "prestador_cnpj": "40908754000169",
   "prestador_im": "7067690",
   "cod_municipio": "2611606",

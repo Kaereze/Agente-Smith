@@ -11,6 +11,11 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicado]
 
+## [2026.12.21.1] — 2026-12-21 (NFS-e: Cecomtur certo e caixas dos hotéis)
+### Corrigido
+- NFS-e: a aba Cecomtur mostrava o piloto de teste antigo (Recife). Agora é o Cecomtur de Florianópolis, com o certificado RF, e a aba separada "Cecomtur RF" saiu.
+- NFS-e: as fichas em modo teste ganharam a caixa de entrada do hotel, e os pedidos do formulário aparecem na aba de cada um (falta o TM, que não está no cadastro).
+
 ## [2026.12.21] — 2026-12-21 (NFS-e: hotéis do João)
 ### Adicionado
 - NFS-e: nota real liberada para Cecomtur, Lagoa, Palmas, Jeri e Coimbra (ADR-20), cada um com a sua caixa `notafiscal@`. Confira a primeira nota de cada um antes de enviar. Luxor, Estrela Centro e Ondina ficam para janeiro.

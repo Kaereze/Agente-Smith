@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "LG INN.p12",
   "nome_hotel": "LG Inn",
+  "email_envio": "notafiscal@redeandradelginn.com.br",
   "prestador_cnpj": "43238281000128",
   "prestador_im": "7285388",
   "cod_municipio": "2611606",

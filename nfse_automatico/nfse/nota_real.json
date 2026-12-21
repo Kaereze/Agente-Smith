@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "REAL.p12",
   "nome_hotel": "Real",
+  "email_envio": "notafiscal@redeandradereal.com.br",
   "prestador_cnpj": "62220204000195",
   "cod_municipio": "2211001",
   "serie": "1",

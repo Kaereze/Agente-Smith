@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "IDEAL.p12",
   "nome_hotel": "Ideal",
+  "email_envio": "notafiscal@redeandradeideal.com.br",
   "prestador_cnpj": "69152354000158",
   "cod_municipio": "2211001",
   "serie": "1",

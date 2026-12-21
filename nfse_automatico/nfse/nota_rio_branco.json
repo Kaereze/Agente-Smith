@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "RIO BRANCO.pfx",
   "nome_hotel": "Rio Branco",
+  "email_envio": "notafiscal@redeandraderiobranco.com.br",
   "prestador_cnpj": "59937218000110",
   "cod_municipio": "1200401",
   "serie": "1",

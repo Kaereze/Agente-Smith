@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "PORTO MAR.pfx",
   "nome_hotel": "Porto Mar",
+  "email_envio": "notafiscal@redeandradeportomar.com.br",
   "prestador_cnpj": "63874006000108",
   "cod_municipio": "2704302",
   "serie": "1",

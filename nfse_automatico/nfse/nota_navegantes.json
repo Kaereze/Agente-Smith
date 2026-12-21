@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "Navegantes.pfx",
   "nome_hotel": "Navegantes",
+  "email_envio": "notafiscal@redeandradenavegantes.com.br",
   "prestador_cnpj": "54836807000198",
   "cod_municipio": "2611606",
   "serie": "1",

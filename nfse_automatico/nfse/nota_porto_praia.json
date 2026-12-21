@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "PORTO PRAIA.p12",
   "nome_hotel": "Porto Praia",
+  "email_envio": "notafiscal@redeandradeportopraia.com.br",
   "prestador_cnpj": "62339325000150",
   "cod_municipio": "2925303",
   "serie": "1",

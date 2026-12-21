@@ -3,6 +3,7 @@
   "perfil": "teste",
   "certificado": "GV CENTER.pfx",
   "nome_hotel": "GV Center",
+  "email_envio": "notafiscal@redeandradegv.com.br",
   "prestador_cnpj": "66161356000115",
   "cod_municipio": "3127701",
   "serie": "1",
