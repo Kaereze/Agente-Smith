@@ -15,6 +15,7 @@ from nfse import cadastro, certificado, tela, trava
 PASTA = Path(__file__).resolve().parents[1] / "nfse"
 LIBERADOS = ["vela_branca", "terra_brasil", "sao_francisco", "comfort", "jangadeiro", "casa_blanca", "braz"]
 DA_PLANILHA = ["lagoa", "palmas", "jeri", "coimbra"]   # ADR-20: liberados sem nota real para copiar
+DA_PLANILHA += ["aquarius", "aracaju", "atlantico", "baia_dos_corais", "barravento", "bello_mare", "biton", "calamarina", "campo_grande", "canada", "criciuma", "cwb", "frota", "galeao", "guaira", "gv_center", "ideal", "lapa", "lg_inn", "maua_express", "mercado", "mirante", "navegantes_bps", "onda_mar", "palace", "pampulha", "piratininga", "porto_center", "porto_mar", "porto_praia", "real", "renascenca", "rio_branco", "royal", "royal_criciuma", "san_martin", "slz", "vernon"]   # ADR-21 (Costa Norte, Center Premium, Navegantes e TM ficaram em teste)
 
 
 def _ficha(id_):

@@ -11,6 +11,11 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicado]
 
+## [2026.12.21.4] — 2026-12-21 (NFS-e: nota real nos demais hotéis)
+### Adicionado
+- NFS-e: nota real liberada para mais 38 hotéis (ADR-21). Ficam em teste: Costa Norte (sem nota no Emissor Nacional entre as lidas), Center Premium e Navegantes (a cidade exige inscrição municipal) e TM (sem caixa de entrada). **Confira a primeira nota de cada hotel antes de enviar ao hóspede.**
+- NFS-e: os PCs da Clara e da Camila passam a abrir a tela de emissão.
+
 ## [2026.12.21.3] — 2026-12-21 (NFS-e: pendentes mais rápidos)
 ### Corrigido
 - NFS-e: a lista de pendentes ficou lenta com muitos hotéis (47 s no Servidor RA). O nome de cada hotel passa a ser tratado uma vez só.

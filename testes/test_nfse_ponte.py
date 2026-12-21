@@ -133,9 +133,11 @@ def test_sem_pcs_emitem_nada_muda_e_lista_torta_nao_derruba():
 
 def test_config_do_projeto_libera_bernardo_e_cristian():
     cfg = json.loads((Path(__file__).resolve().parent.parent / "config.json").read_text(encoding="utf-8"))
-    assert nfse_ponte.pcs_emitem(cfg) == {"DESKTOP-DF2300B": "Bernardo", "DESKTOP-0EP6A0T": "Cristian"}
+    assert nfse_ponte.pcs_emitem(cfg) == {"DESKTOP-DF2300B": "Bernardo", "DESKTOP-0EP6A0T": "Cristian",
+                                       "DESKTOP-FA8HRTN": "Clara", "DESKTOP-9IHBG3A": "Camila"}   # Clara e Camila: ADR-21
     assert nfse_ponte.pode_usar(cfg, "Bernardo", False, False, False, "DESKTOP-DF2300B")
-    assert not nfse_ponte.pode_usar(cfg, "Clara", False, False, False, "DESKTOP-FA8HRTN")
+    assert nfse_ponte.pode_usar(cfg, "Clara", False, False, False, "DESKTOP-FA8HRTN")
+    assert not nfse_ponte.pode_usar(cfg, "Camila", False, False, False, "DESKTOP-FA8HRTN")   # cada PC só para o seu operador
 
 
 def test_so_os_enderecos_e_metodos_da_tela_de_emissao():

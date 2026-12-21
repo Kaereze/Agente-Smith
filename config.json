@@ -182,6 +182,6 @@
     "servidor_pc": "DESKTOP-7M6539V",
     "porta": 8780,
     "_ajuda_pcs_emitem": "PCs de operadores que também conferem e emitem (17/12/2026): {nome do computador: operador}. Cada PC vale só para o operador ao lado. A emissão passa sempre pelo Servidor RA.",
-    "pcs_emitem": {"DESKTOP-DF2300B": "Bernardo", "DESKTOP-0EP6A0T": "Cristian"}
+    "pcs_emitem": {"DESKTOP-DF2300B": "Bernardo", "DESKTOP-0EP6A0T": "Cristian", "DESKTOP-FA8HRTN": "Clara", "DESKTOP-9IHBG3A": "Camila"}
   }
 }

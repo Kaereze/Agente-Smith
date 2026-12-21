@@ -1,6 +1,6 @@
 {
   "_aviso": "Calamarina (Jijoca de Jericoacoara/CE). FICHA DE TESTE criada em 21/12/2026 a partir da planilha CONTROLE - CNPJS; cidade pela chave das notas emitidas. Ainda NAO conferida com nota real: nao emite nota real. Sem inscricao municipal na planilha.",
-  "perfil": "teste",
+  "perfil": "producao",
   "certificado": "CALAMARINA.p12",
   "nome_hotel": "Calamarina",
   "email_envio": "notafiscal@redeandradecalamarina.com.br",
@@ -15,5 +15,6 @@
   "p_tot_trib_sn": "2.00",
   "n_dps": "auto",
   "dh_emi": "auto",
-  "competencia": "auto"
+  "competencia": "auto",
+  "c_class_trib": ""
 }
