@@ -105,3 +105,22 @@ def test_demonstracao_mostra_a_aba_com_hospedes_inventados_e_nao_emite(navegador
     assert chamadas == [], chamadas
     assert not erros, erros
     ctx.close()
+
+
+def test_passar_o_mouse_no_hotel_nao_cria_rolagem_lateral_e_o_fixar_e_um_alfinete(navegador, painel_demo):  # noqa: F811
+    """22/12/2026: o item do hotel andava 3 px ao passar o mouse, a lista ganhava rolagem horizontal e a tela piscava."""
+    ctx = navegador.new_context(viewport={"width": 1440, "height": 900})
+    pg = ctx.new_page()
+    erros = []
+    pg.on("pageerror", lambda e: erros.append(f"JS: {e}"))
+    pg.goto(f"{painel_demo}/v2/#fila")
+    pg.wait_for_selector(".nf-lat-lista .nf-lat-item", timeout=15000)
+    pg.wait_for_timeout(800)
+    pg.locator(".nf-lat-lista .nf-lat-item").nth(2).hover()
+    pg.wait_for_timeout(500)
+    largura = pg.evaluate("(()=>{const l=document.querySelector('.nf-lat-lista'); return [l.scrollWidth, l.clientWidth]})()")
+    assert largura[0] <= largura[1], largura
+    assert pg.locator(".nf-lat-estrela").count() > 0                       # o botão de fixar existe...
+    assert pg.locator(".nf-lat-estrela path[d^='M12 4l2.5']").count() == 0  # ...e não desenha mais a estrela
+    assert not erros, erros
+    ctx.close()

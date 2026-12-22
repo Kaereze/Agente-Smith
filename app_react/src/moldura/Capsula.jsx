@@ -8,7 +8,7 @@ import "./Moldura.css";
 
 export const TELAS = [
   { chave: "visao", nome: "Visão geral", icone: "casa" },
-  { chave: "correio", nome: "Caixa de entrada", icone: "caixa", numero: "entrada", tambem: ["urgencia", "enviados", "semresposta", "prontas"] },
+  { chave: "correio", nome: "Caixa de entrada", icone: "outlook", numero: "entrada", tambem: ["urgencia", "enviados", "semresposta", "prontas"] },
   { chave: "fila", nome: "Notas fiscais", icone: "nota" },
   { chave: "robo", nome: "Robô", icone: "robo" },
   "separador",

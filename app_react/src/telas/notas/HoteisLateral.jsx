@@ -1,4 +1,4 @@
-// Os hotéis dos Pendentes, com a cara das pastas da Caixa de entrada: busca, todos, fixados (estrela) e, por agente, quem tem pedido.
+// Os hotéis dos Pendentes, com a cara das pastas da Caixa de entrada: busca, todos, fixados (alfinete) e, por agente, quem tem pedido.
 import { useMemo, useState } from "react";
 import Escolha from "../../componentes/Escolha.jsx";
 import Icone from "../../componentes/Icone.jsx";
@@ -56,7 +56,7 @@ export default function HoteisLateral({ hoteis, contagem, escolhido, aoEscolher,
                 {it.n > 0 && <span className="nf-n">{it.n}</span>}
               </button>
               <button type="button" className={`nf-lat-estrela${it.fixado ? " on" : ""}`} aria-pressed={it.fixado} title={it.fixado ? "Tirar dos fixados" : "Fixar no alto"} onClick={() => aoFixar(h.id)}>
-                <Icone nome="estrela" tamanho={15} /><span className="so-leitor">{it.fixado ? "Tirar dos fixados" : "Fixar no alto"}: {h.nome}</span>
+                <Icone nome="alfinete" tamanho={16} /><span className="so-leitor">{it.fixado ? "Tirar dos fixados" : "Fixar no alto"}: {h.nome}</span>
               </button>
             </li>
           );
