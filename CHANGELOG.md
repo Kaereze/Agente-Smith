@@ -11,6 +11,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicado]
 
+## [2026.12.22.1] — 2026-12-22 (Fichas de 6 hotéis conferidas com notas reais)
+### Corrigido
+- Fichas de NFS-e conferidas com o XML de uma nota real de cada hotel: inscrição municipal (Piratininga, Rio Branco, Baía dos Corais, Guaíra) e código municipal (Piratininga 001, Ideal 001, Campo Grande 007).
+
 ## [2026.12.22] — 2026-12-22 (Notas fiscais por hotel, conferência nova e telas mais firmes)
 ### Adicionado
 - Demonstração da aba Notas fiscais (`PAINEL_DEMO_EM_CASA.bat`): lista, hotéis e conferência com hóspedes inventados, sem tela de emissão, sem certificado e sem emitir nada. Ajuste nas colunas da lista de pendentes.
