@@ -1,11 +1,12 @@
 // A lista de escolha do Painel, no lugar do <select> do navegador (que ignora o desenho e ficava ilegível no tema escuro).
 // Uma peça só para todas as telas: ordem da lista, caixa que envia, agente do cadastro, "Ir para" do mapa.
 // Teclado: Enter/Espaço/↓ abrem, ↑ ↓ Home End andam, Enter escolhe, Esc fecha. opcoes = [[valor, texto], …]
+// resumo: texto curto para o botão fechado, quando o da opção é mais comprido ("Agente" no lugar de "Todos os agentes")
 import { useEffect, useRef, useState } from "react";
 import Icone from "./Icone.jsx";
 import "./Escolha.css";
 
-export default function Escolha({ valor, opcoes, aoEscolher, rotulo, icone, placeholder = "Escolher…", classe = "", desligado }) {
+export default function Escolha({ valor, opcoes, aoEscolher, rotulo, icone, placeholder = "Escolher…", classe = "", desligado, resumo }) {
   const [aberto, setAberto] = useState(false), [marcado, setMarcado] = useState(-1);
   const caixa = useRef(null);
   const atual = opcoes.findIndex(([v]) => v === valor);
@@ -34,7 +35,7 @@ export default function Escolha({ valor, opcoes, aoEscolher, rotulo, icone, plac
         disabled={desligado} onClick={() => (aberto ? setAberto(false) : abrir())} onKeyDown={tecla}
         aria-activedescendant={aberto && marcado >= 0 ? `escolha-${rotulo}-${marcado}` : undefined}>
         {icone && <Icone nome={icone} tamanho={14} />}
-        <span className="escolha-texto">{atual >= 0 ? opcoes[atual][1] : placeholder}</span>
+        <span className="escolha-texto">{resumo ?? (atual >= 0 ? opcoes[atual][1] : placeholder)}</span>
         <Icone nome="seta" tamanho={13} />
       </button>
       {aberto && (

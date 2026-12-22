@@ -12,7 +12,7 @@ export default function Tabela({ colunas, linhas, rotulo, vazio = "Sem dados nes
         </thead>
         <tbody>
           {linhas.map((l, i) => (
-            <tr key={l.chave ?? i}>{colunas.map((c) => <td key={c.chave} className={c.direita ? "dir" : ""}>{c.render ? c.render(l) : l[c.chave]}</td>)}</tr>
+            <tr key={l.chave ?? i}>{colunas.map((c) => <td key={c.chave} data-titulo={c.titulo} className={c.direita ? "dir" : ""}>{c.render ? c.render(l) : l[c.chave]}</td>)}</tr>
           ))}
         </tbody>
       </table>

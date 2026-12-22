@@ -41,6 +41,10 @@ const DESENHOS = {
   desligar: <><path d="M12 3v8" /><path d="M6.3 6.3a8 8 0 1 0 11.4 0" /></>,
   colar: <><rect x="8" y="3" width="8" height="4" rx="1.5" /><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2" /><path d="M9 13l2 2 4-4" /></>,
   ordem: <><path d="M7 4v16M3.5 16.5L7 20l3.5-3.5" /><path d="M14 6h7M14 11h5M14 16h3" /></>,
+  notaNova: <><path d="M19 11.5V8l-5-5H7v18h5" /><path d="M14 3v5h5" /><path d="M18 14.5v6M15 17.5h6" /></>,
+  somar: <path d="M12 5.5v13M5.5 12h13" />,
+  mapa: <><path d="M12 21c-4-4.2-6.5-7.6-6.5-11a6.5 6.5 0 0 1 13 0c0 3.4-2.5 6.8-6.5 11z" /><circle cx="12" cy="10" r="2.4" /></>,
+  estrela: <path d="M12 4l2.5 5.1 5.5.8-4 3.9 1 5.6-5-2.7-5 2.7 1-5.6-4-3.9 5.5-.8z" />,
 };
 
 export default function Icone({ nome, tamanho = 18, titulo }) {

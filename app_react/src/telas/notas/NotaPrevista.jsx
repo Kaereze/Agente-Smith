@@ -8,12 +8,15 @@ import "./NotaPrevista.css";
 
 const AVISO = "Pré-visualização: não vale como documento fiscal. A nota só é válida depois de emitida.";
 
+// "NFS-e", CPF, CNPJ e CEP não quebram no hífen (o e-mail e o endereço compridos continuam podendo quebrar)
+const inteiro = (t) => String(t).split(/(\S*[0-9A-Za-z]-[0-9A-Za-z]\S*)/).map((x, i) => (i % 2 && x.length <= 20 ? <span key={i} className="nf-nunca-quebra">{x}</span> : x));
+
 const Linha = ({ celulas, colunas }) => (
   <dl className={`dp-linha col-${colunas}`}>
     {celulas.map((x, i) => (
       <div key={x.rotulo + i} className={`dp-cel n${x.colunas}${x.tipo ? ` ${x.tipo}` : ""}`}>
-        {x.rotulo && <dt>{x.rotulo}</dt>}
-        {x.tipo !== "titulo" && <dd>{x.valor}{x.tipo === "previsto" && <small> (previsto)</small>}</dd>}
+        {x.rotulo && <dt>{inteiro(x.rotulo)}</dt>}
+        {x.tipo !== "titulo" && <dd>{inteiro(x.valor)}{x.tipo === "previsto" && <small> (previsto)</small>}</dd>}
       </div>
     ))}
   </dl>
@@ -53,7 +56,7 @@ export function Danfse({ xml, base, cidade }) {
         <dl className="dp-linha col-3 dp-assina">
           <div className="dp-cel"><dt>DATA CIENTIFICAÇÃO:</dt><dd>&nbsp;</dd></div>
           <div className="dp-cel"><dt>IDENTIFICAÇÃO E ASSINATURA:</dt><dd>&nbsp;</dd></div>
-          <div className="dp-cel"><dt>N° NFS-e / CHAVE NFS-e</dt><dd>gerados na emissão</dd></div>
+          <div className="dp-cel"><dt>{inteiro("N° NFS-e / CHAVE NFS-e")}</dt><dd>gerados na emissão</dd></div>
         </dl>
         <p className="dp-rodape">{AVISO}</p>
       </article>

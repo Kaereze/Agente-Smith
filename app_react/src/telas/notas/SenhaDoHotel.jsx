@@ -26,14 +26,14 @@ export default function SenhaDoHotel({ hotel, nome, aoLigar }) {
   }
 
   return (
-    <form onSubmit={liberar} style={{ display: "grid", gap: 6, marginTop: 6 }}>
+    <form className="nf-senha" onSubmit={liberar}>
       <label className="campo-rot" htmlFor={`senha-hotel-${hotel}`}>Senha do certificado de {nome || "este hotel"}</label>
-      <div style={{ display: "flex", gap: 8 }}>
+      <div>
         <input id={`senha-hotel-${hotel}`} className="campo" type="password" autoComplete="off" value={senha}
           onChange={(ev) => setSenha(ev.target.value)} />
         <Botao tipo="principal" icone="cadeado" onClick={liberar} desligado={!senha || enviando}>{enviando ? "Abrindo…" : "Liberar"}</Botao>
       </div>
-      {recusa && <small role="alert" style={{ color: "var(--vermelho-texto)" }}>{recusa}</small>}
+      {recusa && <small role="alert" className="ruim">{recusa}</small>}
     </form>
   );
 }

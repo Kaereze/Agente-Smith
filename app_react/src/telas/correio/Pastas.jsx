@@ -3,9 +3,9 @@
 // PC sem caixa de hotel (o de casa) não entra.
 import { useState } from "react";
 import Icone from "../../componentes/Icone.jsx";
+import { nomeDaCaixa, pcsNaOrdem } from "../../dados/caixas.js";
 
-export const nomeDaCaixa = (c, hoteis) => (hoteis || []).filter((h) => h.email === c).map((h) => h.hotel).join(" / ")
-  || String(c).split("@")[1]?.replace(/^(redeandrade|hotel)/, "").replace(/(hotel)?\.com(\.br)?$/, "").toUpperCase() || c;
+export { nomeDaCaixa };
 
 export default function Pastas({ caixa, escolher, entrada, total, pcs, hoteis, estePc }) {
   const [abertos, setAbertos] = useState({});
@@ -13,8 +13,7 @@ export default function Pastas({ caixa, escolher, entrada, total, pcs, hoteis, e
   const naoLidos = {};
   entrada.forEach((e) => { if (e.lido === false) { const c = String(e.caixa || "").toLowerCase(); naoLidos[c] = (naoLidos[c] || 0) + 1; } });
   const n = (v) => (v ? <span className="qt">{v.toLocaleString("pt-BR")}</span> : null);
-  const lista = [...(pcs || [])].filter((p) => (p.contas_lista || []).length)
-    .sort((a, b) => (a.pc === estePc ? -1 : b.pc === estePc ? 1 : String(a.agente).localeCompare(String(b.agente), "pt")));
+  const lista = pcsNaOrdem(pcs, estePc);
   return (
     <aside className="pn vidro pastas entra" aria-label="Caixas dos hotéis">
       <button type="button" className={`pasta${caixa === "" ? " sel" : ""}`} onClick={() => escolher("")}>

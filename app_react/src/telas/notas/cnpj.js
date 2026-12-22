@@ -4,11 +4,13 @@ import { useEffect } from "react";
 import { cnpjValido } from "../../dados/formulario.js";
 import { so, aposMudarCampo, empresaDaReceita, preencherEmpresa, tirarEmpresa } from "./regras.js";
 import { ler, mudar, useLoja } from "./loja.js";
+import { emDemo, empresaDemo } from "./demo.js";
 
 const FONTES = ["https://brasilapi.com.br/api/cnpj/v1/", "https://minhareceita.org/"];
 const escrever = (muda) => mudar((e) => ({ form: aposMudarCampo(muda(e.form)) }));
 
 async function consultar(cnpj) {
+  if (emDemo()) return { estado: "ok", dados: empresaDaReceita(empresaDemo(cnpj)) };   // demonstração: nada sai do Painel
   let semResposta = false;
   for (const fonte of FONTES) {
     try {

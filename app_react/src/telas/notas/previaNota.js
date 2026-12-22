@@ -2,7 +2,7 @@
 // ser enviada. O que o governo só cria na emissão (número, chave, QR Code, data) não é inventado: fica escrito que vem
 // depois. Nome, endereço e alíquota do hotel são os que o governo escreveu na última nota emitida (base.ultima_nota).
 import { brl, dataBR, formatarDoc, so } from "./regras.js";
-import { campo, codigoDoServico, dentro, nbsPontuado } from "./previa.js";
+import { campo, codigoDoServico, dentro, nbsPontuado, telefone } from "./previa.js";
 
 const SIMPLES = { 1: "Não optante", 2: "Optante - Microempreendedor Individual (MEI)", 3: "Optante - Microempresa ou Empresa de Pequeno Porte (ME/EPP)" };
 const REGIME = { 1: "Regime de apuração dos tributos federais e municipal pelo SN", 2: "Tributos federais pelo SN e ISSQN por fora do SN",
@@ -12,7 +12,6 @@ const RETENCAO = { 1: "Não Retido", 2: "Retido pelo Tomador", 3: "Retido pelo I
 
 const ibge = (n) => (so(n).length === 7 ? `${n.slice(0, 2)}.${n.slice(2)}` : n || "-");
 const cep = (v) => { const n = so(v); return n.length === 8 ? `${n.slice(0, 2)}.${n.slice(2, 5)}-${n.slice(5)}` : v || "-"; };
-const telefone = (v) => { const n = so(v); return n.length >= 10 ? `(${n.slice(0, 2)}) ${n.slice(2, -4)}-${n.slice(-4)}` : v || "-"; };
 const porcento = (v) => (v === "" || !Number.isFinite(Number(v)) ? "-" : `${Number(v).toFixed(2).replace(".", ",")} %`);
 const tem = (v) => (v && v !== "-" ? v : "");
 

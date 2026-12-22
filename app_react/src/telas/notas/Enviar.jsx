@@ -12,6 +12,7 @@ import { carregarHistorico } from "./acoes.js";
 import { useLoja } from "./loja.js";
 import { brl, cnpjDaNota, dataBR, hotelDe, valorDaNota } from "./regras.js";
 import Conversa, { Tratativa } from "./Conversa.jsx";
+import { emailInteiro } from "./FichaPedido.jsx";
 import "../correio/Correio.css";
 
 const nomeDaNota = (n, dados) => dados?.nome || `NF ${n.n_nfse} - ${String(n.tomador || "").toUpperCase()}`.trim();
@@ -159,8 +160,8 @@ export default function Enviar({ hoteis }) {
             <li key={k}>
               <label>
                 <input type="checkbox" checked={chaves.every((c) => marcadas.includes(c))} onChange={(e) => marcar(chaves, e.target.checked)} />
-                <span className="quem"><b>{paraDe(chaves[0]) || "Sem e-mail no pedido: você digita o Para"}</b>
-                  {itens.map((n) => <small key={n.chave}>NF {n.n_nfse} · {hoteis && `${nomeDoHotel(n)} · `}{n.tomador || "Não identificado"} · {brl(valorDaNota(n))} · {dataBR((n.emitida_em || "").slice(0, 10))}</small>)}</span>
+                <span className="quem"><b>{paraDe(chaves[0]) ? emailInteiro(paraDe(chaves[0])) : "Sem e-mail no pedido: você digita o Para"}</b>
+                  {itens.map((n) => <small key={n.chave}>NF {n.n_nfse} · {hoteis && `${nomeDoHotel(n)} · `}{n.tomador || "Não identificado"} · <span className="nf-nunca-quebra">{brl(valorDaNota(n))}</span> · {dataBR((n.emitida_em || "").slice(0, 10))}</small>)}</span>
               </label>
               <Botao pequeno tipo="fantasma" icone="check" titulo="Já mandei esta nota direto pelo e-mail: só marcar como enviada" onClick={() => jaEnviei(chaves)}>Já enviei</Botao>
               <Botao pequeno icone="envelope" desligado={preparando} onClick={() => preparar(chaves)}>{itens.length > 1 ? `Enviar as ${itens.length}` : "Enviar"}</Botao>

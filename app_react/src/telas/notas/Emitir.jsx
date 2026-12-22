@@ -1,21 +1,28 @@
-// Emitir, em dois passos: primeiro o print (ou preencher à mão), depois o conferente, com a nota à vista.
+// Emitir, em dois passos: primeiro o print (ou preencher à mão), depois o conferente, com a nota à vista. Embaixo, de ponta a ponta, a barra
+// com o valor, o que falta, o Conferir e o Emitir: sempre no mesmo lugar.
 // O teste no esquema oficial é automático e não envia nada; emitir pede o "Conferir" e ainda a confirmação numa janela
 // com o resumo.
 import { GiradorPequeno } from "../../componentes/Carregando.jsx";
 import { useEffect, useRef, useState } from "react";
 import Botao from "../../componentes/Botao.jsx";
+import Icone from "../../componentes/Icone.jsx";
+import { CabecalhoTela } from "../../componentes/Bloco.jsx";
 import Janela from "../../componentes/Janela.jsx";
 import { useAvisos } from "../../componentes/Avisos.jsx";
 import Conferente, { Lista } from "./Conferente.jsx";
 import { useExcluirPedido } from "./Pendentes.jsx";
 import Print from "./Print.jsx";
-import NotaFornecedor from "./NotaFornecedor.jsx";
+import BaseDoHotel from "./BaseDoHotel.jsx";
+import FaixaDeNotas from "./FaixaDeNotas.jsx";
 import SenhaDoHotel from "./SenhaDoHotel.jsx";
+import { emDemo } from "./demo.js";
+import { quandoPediu } from "./organizar.js";
+import { comTransicao } from "./transicao.js";
 import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { baixarPdf, carregarHistorico, copiar, guardarNome } from "./acoes.js";
 import { guardar, ler, limpar, mudar, useLoja, hotelDaTela } from "./loja.js";
 import { rotulo } from "./status.js";
-import { adicionarNota, tirarNota, titularEEstada, chaveSecao, envioDaNota, dividirTotal, emitidaSecao, conservacao, juntar, rascunhosCom, secoesAtuais, separar, separarOutroTomador, trabalhoDe } from "./secoes.js";
+import { titularEEstada, chaveSecao, envioDaNota, emitidaSecao, conservacao, rascunhosCom, secoesAtuais } from "./secoes.js";
 import { so, brl, contas, corpoDaNota, temAlgo, dataIncompleta, conferencia, marcaDaNota } from "./regras.js";
 
 const incertaDe = (r) => !!r && !r.emitida && /NÃO sei se a nota/.test(`${r.erro || ""} ${r.relatorio || ""}`);
@@ -48,6 +55,7 @@ function Resultado({ r, recado }) {
     <div className={`nf-resultado ${r.emitida ? "ok" : "erro"}`} role="status">
       <b>{r.emitida ? `Nota emitida · DPS ${r.n_dps} · ${brl(r.valor)}` : incerta ? "Não sei se a nota saiu. Não emita de novo: consulte antes." : (r.erro || "A nota não foi emitida. Veja o motivo abaixo.")}</b>
       {incerta && r.erro && <p>{r.erro}</p>}
+      {incerta && <div className="nf-botoes"><Botao tipo="principal" pequeno icone="busca" onClick={() => mudar({ aba: "historico" })}>Ver no Histórico</Botao></div>}
       {r.emitida && <code>{r.chave}</code>}
       {r.emitida && (
         <div className="nf-botoes">
@@ -72,7 +80,6 @@ function Inicio({ aoDesligar }) {
   return (
     <div className="nf-inicio">
       <Print aoDesligar={aoDesligar} />
-      <NotaFornecedor />
       <div className="nf-inicio-acoes">
         {temAlgo(f) && <Botao tipo="principal" icone="check" onClick={irConferir}>Continuar conferindo{f.tomador_nome ? `: ${f.tomador_nome}` : ""}</Botao>}
         {!print?.lendo && <Botao icone="formulario" onClick={irConferir}>Preencher à mão</Botao>}
@@ -82,102 +89,28 @@ function Inicio({ aoDesligar }) {
   );
 }
 
-// A tira "NF 1 → NF 2": as notas deste pedido, a aberta em destaque. Trocar de nota guarda esta e abre a outra.
-function FaixaDeNotas({ aoAviso }) {
-  const e = useLoja();
-  const todas = secoesAtuais(e);
-  if (todas.length < 2 && !(e.ativo && todas.length === 1)) return null;
-  const feita = (s, i) => emitidaSecao(s) || e.feitas.includes(chaveSecao(e.ativo, i));
-  const algumaFeita = todas.some(feita);
-  const estado = (s, i) => (feita(s, i) ? "emitida" : e.prontas[chaveSecao(e.ativo, i)] || (i === e.secao && e.conferido) ? "conferida" : "falta");
-  const ir = (i) => {
-    if (i === e.secao || e.emissao?.enviando) return;
-    guardar("Outra nota do pedido");
-    mudar((x) => { const t = secoesAtuais(x); return { secoes: t, secao: i, ...trabalhoDe(t[i]), print: x.print, emitirAoPronto: false }; });
-  };
-  const separarAgora = () => {
-    const u = todas[0];
-    guardar("Estacionamento separado");
-    const nova = separar({ ...u, form: e.form });
-    mudar({ secoes: nova, secao: 0, ...trabalhoDe(nova[0]), conferido: "", resposta: null });
-    aoAviso("Separei em duas notas: diárias e estacionamento, para a mesma pessoa.");
-  };
-  const separarOutro = () => {
-    const u = todas[0];
-    guardar("Estacionamento para outro tomador");
-    const nova = separarOutroTomador({ ...u, form: e.form });
-    mudar({ secoes: nova, secao: 0, ...trabalhoDe(nova[0]), conferido: "", resposta: null });
-    aoAviso("Separei em duas notas. A do estacionamento está sem tomador: abra a NF 2 e digite o nome e o CPF/CNPJ de quem pagou.");
-  };
-  const juntarAgora = () => {
-    guardar("Notas juntadas");
-    const nova = juntar(todas[0], todas[1]);
-    mudar({ secoes: [nova], secao: 0, ...trabalhoDe(nova), conferido: "", resposta: null });
-  };
-  const dividir = () => {
-    const r = dividirTotal(e);
-    if (r.erro) { aoAviso(r.erro); return; }
-    guardar("Total dividido");
-    mudar((x) => { const at = r.secoes[x.secao]; return { secoes: r.secoes, ...trabalhoDe(at), resposta: null }; });
-    aoAviso(r.aviso);
-  };
-  const adicionar = () => {
-    if (e.emissao?.enviando) return;
-    guardar("Nota adicionada");
-    const novas = adicionarNota(e), ultima = novas.length - 1;
-    mudar({ secoes: novas, secao: ultima, ...trabalhoDe(novas[ultima]), conferido: "", resposta: null, emitirAoPronto: false });
-    aoAviso(`NF ${novas.length} adicionada, com a mesma estada da primeira. Digite o nome, o documento e o valor dela.`);
-  };
-  const tirar = () => {
-    const r = tirarNota(e);
-    if (!r) return;
-    guardar("Nota tirada");
-    mudar({ secoes: r.secoes, secao: r.secao, prontas: r.prontas, ...trabalhoDe(r.secoes[r.secao]), conferido: "", resposta: null });
-  };
-  const podeTirar = todas.length > 1 && e.secao === todas.length - 1 && !feita(todas[e.secao], e.secao);
-  const unica = todas.length === 1 && todas[0].tipo === "unica";
-  const separada = todas.length === 2 && todas[0].tipo === "diarias" && todas[1].tipo === "estacionamento";
-  const dividida = todas.some((s) => s.tipo === "dividida");
-  const cons = conservacao(todas, e.leitura);
-  const pedeEst = unica && e.form.inc?.estacionamento && e.form.inc?.diarias;
+// O alto da conferência: voltar, de quem é o pedido e quem emite (o município de prestação à mão, para copiar).
+const DE_ONDE = { manual: "Nota sem formulário", email: "Pedido que veio por e-mail" };
+function Cabeca({ base, pedido, nome, etiquetas, travado, aoVoltar }) {
+  const quando = quandoPediu(pedido?.carimbo, new Date().toLocaleDateString("sv-SE"));
   return (
-    <div className={`nf-faixa${pedeEst ? " dica" : ""}`}>
-      <div className="nf-faixa-topo">
-      {todas.length > 1 && (
-        <ol className="nf-faixa-notas" aria-label="Notas deste pedido">
-          {todas.map((s, i) => (
-            <li key={i}>
-              <button type="button" className={`nf-faixa-nota ${estado(s, i)}${i === e.secao ? " aberta" : ""}`} aria-current={i === e.secao ? "step" : undefined} onClick={() => ir(i)}>
-                <b>{s.rotulo}</b>
-                <small>{rotulo(estado(s, i) === "falta" ? "a_conferir" : estado(s, i))}</small>
-              </button>
-              {i < todas.length - 1 && <span className="nf-faixa-seta" aria-hidden="true">→</span>}
-            </li>
-          ))}
-        </ol>
-      )}
-      <button type="button" className="nf-faixa-mais" onClick={adicionar} disabled={!!e.emissao?.enviando} title="Adicionar outra nota a este pedido (nota dividida)" aria-label="Adicionar outra nota a este pedido">+</button>
-      {podeTirar && <Botao pequeno tipo="fantasma" onClick={tirar}>Tirar esta nota</Botao>}
+    <header className="nf-cab-pedido">
+      <Botao icone="esquerda" titulo="Voltar para a lista. O que você preencheu fica guardado" desligado={travado} onClick={aoVoltar}>Pendentes</Botao>
+      <div className="nf-cab-quem">
+        <h2>{nome || "Nota nova"}</h2>
+        <div className="nf-cab-linha"><p>{DE_ONDE[pedido?.origem] || "Pedido do formulário"}{quando && ` · ${quando}`}</p>{etiquetas}</div>
       </div>
-      {cons && (
-        <p className={`nf-faixa-soma${cons.diferenca === 0 ? " ok" : " ruim"}`} role="status">
-          Total da reserva {brl(cons.total / 100)} · Soma das notas {brl(cons.soma / 100)} · {cons.diferenca === 0 ? "fecha" : `${cons.diferenca > 0 ? "faltam" : "sobram"} ${brl(Math.abs(cons.diferenca) / 100)}`}
-        </p>
-      )}
-      <div className="nf-faixa-acoes">
-        {dividida && <Botao pequeno onClick={dividir}>Dividir o total da reserva por {todas.filter((s) => s.tipo === "dividida").length}</Botao>}
-        {unica && !algumaFeita && <Botao pequeno tipo={pedeEst ? "principal" : "fantasma"} onClick={separarAgora}>Separar estacionamento em outra nota</Botao>}
-        {unica && !algumaFeita && e.form.inc?.estacionamento && <Botao pequeno tipo="fantasma" onClick={separarOutro}>Estacionamento em nome de outra pessoa</Botao>}
-        {separada && !algumaFeita && <Botao pequeno tipo="fantasma" onClick={juntarAgora}>Juntar de novo numa nota só</Botao>}
+      <div className="nf-cab-emite">
+        <span className="nf-par"><Icone nome="hotel" tamanho={16} /><small>Quem emite</small><b>{base.nome}</b></span>
+        <BaseDoHotel hotel={base} />
       </div>
-    </div>
+    </header>
   );
 }
 
-export default function Emitir({ base, aoDesligar }) {
-  const { etapa, form: f, leitura, print, resposta, emissao, emitidas, historico, conferido, empresa, ativo, emitirAoPronto, secoes, secao, feitas } = useLoja();
+export default function Emitir({ base, etiquetas, aoDesligar }) {
+  const { etapa, form: f, leitura, print, resposta, emissao, emitidas, historico, conferido, empresa, ativo, pedido, emitirAoPronto, secoes, secao, feitas } = useLoja();
   const { recado } = useAvisos();
-  const faixaAviso = (t) => recado(t);
   const [confirmar, setConfirmar] = useState(null);
   const [perguntarProxima, setPerguntarProxima] = useState(false);
   const [deNovo, setDeNovo] = useState(0);
@@ -284,7 +217,7 @@ export default function Emitir({ base, aoDesligar }) {
     return () => window.removeEventListener("keydown", tecla);
   });
 
-  const situacao = enviando ? ["", "Enviando ao governo… pode levar até um minuto e meio."]
+  const situacao = enviando ? ["", `${rotulo("enviando")} ao governo… pode levar até um minuto e meio.`]
     : jaFoi ? (emissao.r.emitida ? ["ok", "Nota emitida."] : ["ruim", "Consulte antes de emitir de novo."])
       : print?.lendo ? ["", "Lendo o print…"]
         : !temAlgo(f) ? ["", "Preencha os dados ou cole o print."]
@@ -296,37 +229,41 @@ export default function Emitir({ base, aoDesligar }) {
                     : ["ok", "Conferido. Nada foi enviado ainda."];
 
   const barra = (
-    <div className="nf-acao">
+    <section className="nf-acao" aria-label="Conferir e emitir">
+      <p className="nf-acao-total"><small>Total da nota</small><b>{c.valido && c.total > 0 ? brl(c.total) : "R$ —"}</b></p>
       <div className="nf-acao-situacao">
-        <b className="nf-acao-valor">{c.valido && c.total > 0 ? brl(c.total) : "R$ —"}</b>
         <p className={`nf-situacao ${situacao[0]}`} role="status">{enviando && <GiradorPequeno />}{situacao[1]}</p>
         {!jaFoi && !base.emissao && <small>Emissão desligada: {base.motivo || "a tela foi aberta sem o certificado"}.</small>}
-        {!jaFoi && !base.emissao && base.id && <SenhaDoHotel hotel={base.id} nome={base.nome} aoLigar={aoDesligar} />}
       </div>
       <div className="nf-acao-botoes">
         {atual?.falhou && <Botao icone="atualizar" onClick={() => { mudar({ resposta: null }); setDeNovo((n) => n + 1); }}>Tentar de novo</Botao>}
-        <Botao tipo={jaFoi ? "principal" : "fantasma"} desligado={enviando} onClick={proxima}>{ativo ? "Voltar aos pendentes" : "Próxima reserva"}</Botao>
+        {(jaFoi || !ativo) && <Botao tipo={jaFoi ? "principal" : "fantasma"} desligado={enviando} onClick={proxima}>{ativo ? "Voltar aos pendentes" : "Próxima reserva"}</Botao>}
         {!jaFoi && (
-          <Botao tipo={conferida ? "contorno" : "principal"} icone={conferida ? "check" : undefined} desligado={enviando || !atual?.ok || erros > 0}
+          <Botao tipo={conferida ? "contorno" : "principal"} icone="check" desligado={enviando || !atual?.ok || erros > 0}
             titulo={conferida ? "Conferido. Toque para desmarcar" : "Confirma todos os dados de uma vez"}
             onClick={() => { guardar(conferida ? "Conferido tirado" : "Conferido"); mudar({ conferido: conferida ? "" : marcaDaNota(f) }); }}>
             {conferida ? "Conferido" : "Conferir"}
           </Botao>
         )}
-        {!jaFoi && <Botao tipo="verde" icone="enviar" desligado={!pronta} onClick={abrirConfirmacao}>{real ? "Emitir nota" : "Emitir nota de teste"}</Botao>}
+        {!jaFoi && <Botao tipo="verde" icone="enviar" titulo="Emitir (Ctrl + Enter)" desligado={!pronta} onClick={abrirConfirmacao}>{real ? "Emitir nota" : "Emitir nota de teste"}</Botao>}
       </div>
-    </div>
+    </section>
   );
 
   return (
     <>
-      {etapa === "conferente" && ativo && <FaixaDeNotas aoAviso={faixaAviso} />}
-      {etapa === "conferente" && !jaFoi && <NotaFornecedor />}
+      {etapa === "conferente"
+        ? <Cabeca base={base} pedido={pedido} nome={pedido?.nome || f.tomador_nome} etiquetas={etiquetas} travado={enviando} aoVoltar={() => comTransicao(proxima)} />
+        : <CabecalhoTela icone="nota" titulo="Notas fiscais" explica={`Nota nova de ${base.nome}`}>{etiquetas}</CabecalhoTela>}
       {etapa === "conferente"
         ? <Conferente base={base} c={c} atual={atual} lista={lista} travado={enviando || jaFoi} emitida={!!emissao?.r?.emitida && jaFoi}
-            conferindo={podeConferir && !atual} aviso={resultado && <Resultado key={emissao.chave} r={resultado} recado={recado} />}
-            barra={barra} aoDesligar={aoDesligar} />
-        : <Inicio aoDesligar={aoDesligar} />}
+            conferindo={podeConferir && !atual} faixa={<FaixaDeNotas />} aoDesligar={aoDesligar}
+            aviso={<>
+              {resultado && <Resultado key={emissao.chave} r={resultado} recado={recado} />}
+              {!jaFoi && !base.emissao && base.id && !emDemo() && <SenhaDoHotel hotel={base.id} nome={base.nome} aoLigar={aoDesligar} />}
+            </>} />
+        : <div className="nf-rola"><Inicio aoDesligar={aoDesligar} /></div>}
+      {etapa === "conferente" && barra}
 
       {confirmar && <Confirmacao pedido={confirmar} real={real} hotel={base.nome} aoCancelar={() => setConfirmar(null)} aoEmitir={() => enviar(confirmar)} />}
       {perguntarProxima && (

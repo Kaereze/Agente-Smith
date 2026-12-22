@@ -53,4 +53,5 @@ export function composicao(f) {
 
 export const codigoDoServico = (c) => (/^\d{6}$/.test(c) ? `${c.slice(0, 2)}.${c.slice(2, 4)}.${c.slice(4)}` : c);
 export const nbsPontuado = (n) => (/^\d{9}$/.test(n) ? `${n[0]}.${n.slice(1, 5)}.${n.slice(5, 7)}.${n.slice(7)}` : n);
+export const telefone = (t) => { const d = so(t); return d.length === 10 || d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}` : t; };
 export const cepPontuado = (c) => (so(c).length === 8 ? `${so(c).slice(0, 5)}-${so(c).slice(5)}` : c);

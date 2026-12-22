@@ -1,0 +1,180 @@
+/* Pendentes: os pedidos do formulário por hotel. À esquerda os hotéis (com a cara das pastas da Caixa de entrada); à direita os filtros e
+   um quadro por hotel. Cada pedido tem quatro partes sempre no mesmo lugar, para o olho descer a coluna sem procurar. */
+.nf-mesa { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: var(--esp-4); min-height: 0; }   /* 280 = a coluna de pastas da Caixa de entrada */
+.nf-mesa.sozinha { grid-template-columns: minmax(0, 1fr); }
+
+/* ===== hotéis ===== */
+.nf-lado { position: relative; z-index: var(--z-barra-fixa); min-height: 0; display: flex; flex-direction: column; gap: var(--esp-2); padding: var(--esp-3) var(--esp-2) var(--esp-2); border-radius: 22px; }   /* 22 = os painéis da Caixa de entrada; por cima da lista por causa dos menus de filtro */
+.nf-lado-filtros { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--esp-2); padding: 0 var(--esp-1); }
+.nf-filtro .escolha-botao { width: 100%; height: 34px; padding: 0 var(--esp-3); justify-content: space-between; font-size: var(--tx-2); }
+.nf-filtro.on .escolha-botao { border-color: var(--verde); background: var(--verde-suave); color: var(--verde-texto); }
+.nf-lateral { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
+.nf-lateral > .nf-busca { margin: 0 var(--esp-1); flex: none; }
+.nf-lat-lista { list-style: none; flex: 1; min-height: 0; margin: 0; padding: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; display: grid; gap: 3px; align-content: start; }   /* 3 = entre as pastas da Caixa de entrada */
+.nf-lat-titulo { padding: var(--esp-3) var(--esp-3) var(--esp-1); font-size: var(--tx-1); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--apagado); }
+.nf-lat-linha { position: relative; }
+.nf-lat-item { display: flex; align-items: center; gap: var(--esp-2); flex: none; width: 100%; min-height: 46px; padding: var(--esp-1) var(--esp-3); border-radius: 14px; text-align: left; color: var(--texto);
+  transition: background var(--mov-rapido), transform var(--mov-normal) var(--mov-entra); }
+.nf-lateral > .nf-lat-item { min-height: 42px; }
+.nf-lat-item:hover { background: var(--vidro-forte); transform: translateX(3px); }   /* o mesmo gesto das pastas */
+.nf-lat-item[aria-pressed="true"] { background: var(--sel-fundo); color: var(--sel-texto); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .45); transform: none; }
+.nf-lat-nome { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+.nf-lat-nome b { font-size: var(--tx-2); font-weight: 600; overflow-wrap: anywhere; }
+.nf-lat-nome small { font-size: var(--tx-1); color: var(--apagado); overflow-wrap: anywhere; }
+.nf-lat-nome small.nf-atencao { color: var(--ambar-texto); }
+.nf-lat-item[aria-pressed="true"] b { color: inherit; }   /* dentro da janela "Hotéis", o negrito tem cor própria e sumia no fundo claro da escolha */
+.nf-lat-item[aria-pressed="true"] small { color: inherit; opacity: .75; }
+.nf-n { flex: none; min-width: 26px; height: 22px; padding: 0 7px; border-radius: 11px; display: inline-grid; place-items: center; background: var(--verde-suave); color: var(--verde-texto); font-size: var(--tx-1); font-weight: 700; font-variant-numeric: tabular-nums; }
+.nf-lat-item[aria-pressed="true"] .nf-n { background: var(--verde-esc); color: #fff; }
+/* a estrela fica entre o nome e o número: aparece ao passar o mouse ou quando o hotel está fixado. Os números ficam todos na mesma coluna */
+.nf-lat-linha .nf-lat-nome { margin-right: 28px; }
+.nf-lat-estrela { position: absolute; right: 42px; top: 50%; width: 30px; height: 30px; margin-top: -15px; display: grid; place-items: center; border-radius: 50%; color: var(--apagado); opacity: 0; transition: opacity var(--mov-rapido), background var(--mov-rapido); }
+.nf-lat-linha:hover .nf-lat-estrela, .nf-lat-estrela:focus-visible, .nf-lat-estrela.on { opacity: 1; }
+.nf-lat-estrela:hover { background: var(--cinza); }
+.nf-lat-estrela.on { color: var(--verde-texto); }
+.nf-lat-estrela.on .ico { fill: currentColor; }
+.nf-lat-item[aria-pressed="true"] + .nf-lat-estrela { color: var(--sel-texto); }
+.nf-lat-mais { width: 100%; min-height: 34px; padding: 0 var(--esp-3); border-radius: var(--raio-1); color: var(--verde-texto); font-size: var(--tx-2); font-weight: 600; text-align: left; }
+.nf-lat-mais:hover { background: var(--verde-suave); }
+.nf-lat-nada { padding: var(--esp-3); font-size: var(--tx-2); color: var(--apagado); }
+/* os mesmos hotéis, na janela (tela estreita e "Nova nota fiscal") */
+.janela-corpo .nf-lat-lista { max-height: min(52vh, 480px); padding-bottom: var(--esp-5); mask-image: linear-gradient(to bottom, #000 calc(100% - var(--esp-5)), transparent); }
+.janela-corpo .nf-lateral > .nf-busca, .janela-corpo > .nf-busca { margin: 0 0 var(--esp-2); }
+.nf-escolher .nf-lat-item > .ico { color: var(--apagado); }
+
+/* ===== filtros da lista ===== */
+.nf-pendentes { container: nf-lista / inline-size; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--esp-3); }
+.nf-ferr { display: flex; align-items: center; gap: var(--esp-2); flex-wrap: wrap; flex: none; }
+.nf-ferr-hoteis { display: none; }
+.nf-qual-hotel { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; height: 44px; padding: 0 var(--esp-4); border-radius: var(--raio-3); background: var(--vidro-forte); border: 1px solid var(--linha); font-weight: 600; }
+.nf-qual-hotel span { min-width: 0; flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nf-qual-hotel.on { border-color: var(--verde); background: var(--verde-suave); color: var(--verde-texto); }
+.nf-abas { display: flex; flex-wrap: wrap; gap: var(--esp-1); margin-right: auto; }
+.nf-abas button { display: inline-flex; align-items: center; gap: var(--esp-2); height: 34px; padding: 0 6px 0 var(--esp-3); border-radius: var(--raio-3); background: var(--vidro-forte); color: var(--texto2); font-size: var(--tx-2); font-weight: 500; white-space: nowrap;
+  transition: background var(--mov-rapido), color var(--mov-rapido); }
+.nf-abas button:hover { color: var(--texto); }
+.nf-abas .nf-n { min-width: 22px; background: var(--cinza); color: inherit; }
+.nf-abas button[aria-pressed="true"] { background: var(--sel-fundo); color: var(--sel-texto); font-weight: 600; box-shadow: 0 4px 12px -6px rgba(0, 0, 0, .45); }
+.nf-abas button[aria-pressed="true"] .nf-n { background: var(--verde-esc); color: #fff; }
+.nf-ferr-lista { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; }   /* a busca, a ordem e o atualizar descem juntos: nunca sobra um botão sozinho na linha */
+.nf-ferr-lista .nf-busca { flex: 0 1 200px; height: 34px; font-size: var(--tx-2); }
+.nf-ferr .botao-pequeno { width: 34px; padding: 0; }
+
+.nf-aviso-lista { margin: 0; font-size: var(--tx-2); color: var(--texto2); }
+/* sem resposta do Painel: a lista fica na tela e o aviso diz até que hora ela vale */
+.nf-offline { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); flex-wrap: wrap; flex: none; padding: var(--esp-3) var(--esp-4); border-radius: var(--raio-2); background: var(--ambar-suave); border: 1px solid var(--ambar-texto); }
+.nf-offline span { flex: 1 1 260px; }
+.nf-offline b { color: var(--ambar-texto); }
+
+/* ===== um quadro por hotel ===== */
+.nf-grupos { flex: 1; display: grid; gap: var(--esp-4); align-content: start; padding-bottom: var(--esp-5); scrollbar-gutter: stable;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--esp-5)), transparent); }   /* o fim da lista esmaece: dá para ver que tem mais embaixo */
+.nf-grupos > .botao { justify-self: center; }
+.nf-hotel { min-width: 0; border-radius: var(--raio-2); background: var(--vidro-forte); border: 1px solid var(--vidro-borda); overflow: clip; }
+.nf-hotel-cab { position: sticky; top: 0; z-index: var(--z-conteudo); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--esp-1) var(--esp-4); padding: var(--esp-3) var(--esp-4);
+  background: linear-gradient(var(--folha), var(--folha)), var(--cena1); border-bottom: 1px solid var(--linha); }   /* opaco: os pedidos passam por baixo */
+.nf-hotel-cab h3 { margin: 0; font-size: var(--tx-5); line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
+.nf-hotel-cab h3 span { margin-left: var(--esp-1); font-size: var(--tx-2); font-weight: 400; letter-spacing: 0; color: var(--texto2); white-space: nowrap; }
+.nf-hotel-cab .nf-hotel-base { grid-column: 1; }
+.nf-hotel-fim { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--esp-1) var(--esp-4); }
+.nf-hotel-quem { display: inline-flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-4); }
+.nf-hotel-mais { display: inline-flex; align-items: center; gap: var(--esp-1); height: 34px; padding: 0 var(--esp-3); border-radius: var(--raio-3); border: 1px solid var(--linha); color: var(--texto2); font-size: var(--tx-2); font-weight: 600; white-space: nowrap;
+  transition: background var(--mov-rapido), color var(--mov-rapido); }
+.nf-hotel-mais:hover { background: var(--cinza); color: var(--texto); }
+.nf-hotel-mais .ico { transition: transform var(--mov-normal) var(--mov-entra); }
+.nf-hotel-mais[aria-expanded="true"] .ico { transform: rotate(180deg); }
+.nf-hotel-dados { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--esp-3) var(--esp-5); margin: 0; padding: var(--esp-3) var(--esp-4); background: var(--verde-suave); border-bottom: 1px solid var(--linha); animation: surge var(--mov-normal) both; }
+.nf-hotel-dados dt { font-size: var(--tx-1); color: var(--texto2); }
+.nf-hotel-dados dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+/* ===== um pedido ===== */
+.nf-pend-lista { list-style: none; margin: 0; padding: 0; }
+.nf-pend { position: relative; display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr) minmax(0, 1fr) 196px; gap: var(--esp-2) var(--esp-5); padding: var(--esp-3) var(--esp-4); border-top: 1px solid var(--linha); scroll-margin-block: 96px var(--esp-4);   /* 96 = o nome do hotel, preso no alto */
+  transition: background var(--mov-rapido); }
+.nf-pend:first-child { border-top: 0; }
+.nf-pend::before { content: ""; position: absolute; left: 0; top: 14%; bottom: 14%; width: 4px; border-radius: 0 4px 4px 0; background: var(--verde); transform: scaleY(0); transition: transform var(--mov-normal) var(--mov-entra); }   /* a barra que abre, igual à dos e-mails na Caixa de entrada: diz em qual linha se está */
+.nf-pend:hover, .nf-pend:focus-visible { background: var(--vidro-forte); }
+.nf-pend:hover::before, .nf-pend:focus-visible::before, .nf-pend:focus-within::before { transform: scaleY(1); }
+.nf-pend:focus-visible { outline: 2px solid var(--verde); outline-offset: -2px; border-radius: var(--raio-1); }
+.nf-pend.pronta { background: var(--verde-suave); }
+.nf-pend.nova { animation: nf-chegou 1.2s ease-out 1; }   /* pedido que acabou de chegar: fundo verde que some, uma vez */
+@keyframes nf-chegou { from { background: color-mix(in srgb, var(--verde) 26%, transparent); } }
+.nf-z { min-width: 0; display: grid; gap: 3px; align-content: start; font-size: var(--tx-3); color: var(--texto2); }   /* 3 = as três linhas de um pedido andam juntas */
+.nf-z > b { font-weight: 600; color: var(--texto); overflow-wrap: anywhere; }
+.nf-z p { display: flex; flex-wrap: wrap; gap: 3px var(--esp-3); margin: 0; }
+.nf-z .nf-pend-nome { justify-self: start; font-size: var(--tx-4); line-height: 1.3; }
+.nf-z-rot { display: none; font-size: var(--tx-1); color: var(--apagado); }
+.nf-falta { color: var(--vermelho-texto); font-weight: 700; }
+.nf-pend .nf-copiar .ico { opacity: 0; }
+.nf-pend:hover .nf-copiar .ico, .nf-pend:focus-within .nf-copiar .ico { opacity: .6; }
+.nf-pend .nf-copiar:hover .ico, .nf-pend .nf-copiar.feito .ico { opacity: 1; }
+.nf-pend-fim { justify-items: end; gap: var(--esp-2); }
+.nf-pend-situacao { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-1) var(--esp-2); }
+.nf-pend-situacao time { font-size: var(--tx-1); color: var(--apagado); white-space: nowrap; }
+.nf-pend-acoes { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--esp-1); }
+.nf-pend-notas { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1) var(--esp-3); font-size: var(--tx-2); color: var(--texto2); }
+.nf-pend-notas p { margin: 0; overflow-wrap: anywhere; }
+.nf-pend-notas small { font-size: var(--tx-1); color: var(--apagado); }
+.nf-pend-notas .nf-atencao { display: inline-flex; align-items: center; gap: var(--esp-1); }
+
+/* os nomes das colunas, uma vez só, no alto. A calha da rolagem é a mesma da lista: as colunas ficam certas com e sem barra */
+.nf-cols { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr) minmax(0, 1fr) 196px; gap: 0 var(--esp-5); flex: none; margin-bottom: calc(var(--esp-2) * -1); padding: 0 calc(var(--esp-4) + 1px); overflow: hidden; scrollbar-gutter: stable; scrollbar-width: thin;
+  font-size: var(--tx-1); font-weight: 600; color: var(--apagado); }
+.nf-cols span:last-child { text-align: right; }
+
+/* o nome do hóspede anda da linha para o alto da conferência, e volta (transicao.js) */
+.nf-pend.ultima .nf-pend-nome, .nf-cab-quem h2 { view-transition-name: nf-hospede; }
+::view-transition-group(nf-hospede) { animation-duration: 260ms; animation-timing-function: var(--mov-entra); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+
+/* ===== quando a lista estreita (a medida é a da lista, não a da tela) ===== */
+@container nf-lista (max-width: 859px) {   /* as situações ocupam a primeira linha; a busca estica na segunda */
+  .nf-ferr-lista { flex: 1 1 100%; }
+  .nf-ferr-lista .nf-busca { flex: 1 1 200px; }
+}
+@container nf-lista (max-width: 879px) {
+  .nf-cols { display: none; }
+  .nf-pend { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--esp-3) var(--esp-5); }
+  .nf-z-rot { display: block; }
+  .nf-pend .nf-pend-fim { align-content: end; }
+}
+@container nf-lista (max-width: 680px) {
+  .nf-hotel-fim { display: contents; }   /* o botão sobe para o lado do nome; agente e região ganham uma linha */
+  .nf-hotel-mais { grid-column: 2; grid-row: 1; }
+  .nf-hotel-cab .nf-hotel-base, .nf-hotel-fim > span { grid-column: 1 / -1; justify-self: start; }
+}
+@container nf-lista (max-width: 559px) {
+  .nf-pend { grid-template-columns: minmax(0, 1fr); }
+  .nf-pend-notas { order: 3; }
+  .nf-pend-fim { order: 4; justify-items: stretch; }
+  .nf-pend-situacao { justify-content: space-between; }
+  .nf-pend-acoes { flex-wrap: nowrap; }
+  .nf-pend-acoes .botao { flex: 1; height: 44px; font-size: var(--tx-3); }   /* no celular, o dedo: botão de ponta a ponta */
+}
+@media (max-width: 1100px) {   /* sem lugar para a coluna dos hotéis: eles abrem numa janela, pelo botão */
+  .nf-mesa { grid-template-columns: minmax(0, 1fr); }
+  .nf-lado { display: none; }
+  .nf-ferr-hoteis { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--esp-2); flex: 1 1 100%; position: relative; z-index: var(--z-barra-fixa); }
+  .nf-ferr-hoteis .escolha-botao { height: 44px; background-color: var(--vidro-forte); }
+  .nf-ferr-hoteis .nf-filtro:last-child .escolha-menu { left: auto; right: 0; }   /* o último abre para dentro da tela */
+}
+@media (max-width: 760px) {
+  .nf-pendentes { min-height: auto; }
+  .nf-grupos { scrollbar-gutter: auto; padding-bottom: 0; mask-image: none; }
+  .nf-hotel-mais { height: 44px; margin-block: -5px; }
+  .nf-qual-hotel { padding: 0 var(--esp-3); font-size: var(--tx-2); }
+  .nf-hotel-cab { padding-block: var(--esp-2); }
+  .nf-abas { flex: 1 1 100%; flex-wrap: nowrap; margin: 0 -14px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }   /* 14 = a margem da página: a fila de filtros corre de ponta a ponta */
+  .nf-abas button { height: 44px; flex: none; }
+  .nf-ferr-lista .nf-busca { flex: 1 1 140px; height: 44px; }
+  .nf-ferr-lista .nf-filtro .escolha-botao { height: 44px; }
+  .nf-ferr .botao-pequeno { width: 44px; height: 44px; }
+}
+@media (max-width: 389px) {   /* celular estreito: a busca ganha a linha dela, e a ordem se lê inteira */
+  .nf-ferr-hoteis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .nf-ferr-hoteis .escolha-botao { padding: 0 var(--esp-2); }
+  .nf-ferr-lista { flex-wrap: wrap; }
+  .nf-ferr-lista .nf-busca { flex-basis: 100%; }
+  .nf-ferr-lista .nf-filtro { flex: 1; }
+}
+@media (hover: none) { .nf-lat-estrela { opacity: 1; } .nf-pend .nf-copiar .ico { opacity: .6; } }

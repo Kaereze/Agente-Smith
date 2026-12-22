@@ -22,12 +22,12 @@ export default function NotaFornecedor() {
   return (
     <div className="nf-forn">
       <input ref={escolha} type="file" accept=".pdf,image/*" hidden onChange={(ev) => { receber(ev.target.files[0]); ev.target.value = ""; }} />
-      <Botao pequeno icone="clipe" desligado={lendo} onClick={() => escolha.current?.click()}>
-        {lendo ? "Lendo a nota do intermediador…" : "Anexar nota da Decolar/Hotelbeds (PDF ou print)"}
+      <Botao pequeno tipo="fantasma" icone="clipe" titulo="PDF ou print. O valor escrito nela vira o valor da nota do hotel" desligado={lendo} onClick={() => escolha.current?.click()}>
+        {lendo ? "Lendo a nota do intermediador…" : "Anexar nota da Decolar ou Hotelbeds"}
       </Botao>
       {nota && (nota.valor
         ? <p role="status">{secoes.length > 1 ? "Este pedido tem várias notas, não mexi nos valores. " : ""}<b>R$ {nota.valor}</b> copiado de {nota.arquivo}: “{nota.trecho}”</p>
-        : <p role="status" className="aviso">{nota.arquivo}: {nota.motivo}</p>)}
+        : <p role="status" className="nf-atencao">{nota.arquivo}: {nota.motivo}</p>)}
     </div>
   );
 }

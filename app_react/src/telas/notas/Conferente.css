@@ -1,0 +1,243 @@
+/* A conferência: no alto, de quem é o pedido e quem emite; à esquerda, o que o hóspede pediu encostado no campo que vai na nota; à direita, a
+   nota como vai (ou o print); embaixo, de ponta a ponta, o total e os dois botões. Cada lado rola sozinho; o alto e a barra não saem do lugar. */
+
+/* ===== o alto ===== */
+.nf-cab-pedido { display: flex; align-items: center; flex-wrap: wrap; gap: var(--esp-2) var(--esp-5); }
+.nf-cab-pedido > .botao { flex: none; padding-left: var(--esp-3); }
+.nf-cab-quem { flex: 1 1 300px; min-width: 0; }
+.nf-cab-quem h2 { margin: 0; width: fit-content; max-width: 100%; font-size: var(--tx-6); line-height: 1.2; font-weight: 600; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.nf-cab-linha { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1) var(--esp-3); min-height: 24px; }   /* de onde veio e os avisos, na mesma linha: o alto não cresce */
+.nf-cab-linha p { margin: 0; font-size: var(--tx-2); color: var(--apagado); }
+.nf-cab-emite { flex: 0 1 auto; min-width: 0; display: grid; gap: var(--esp-1); padding-left: var(--esp-5); border-left: 1px solid var(--linha); font-size: var(--tx-3); }
+
+/* ===== os dois lados ===== */
+.nf-conf { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(500px, 38%); grid-template-rows: minmax(0, 1fr); gap: var(--esp-4); }   /* 500 = o CNPJ cabe inteiro numa casa da folha */
+.nf-vista { display: none; }
+.nf-dados { container: nf-dados / inline-size; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: var(--esp-3); padding-bottom: var(--esp-5); border-radius: var(--raio-2);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--esp-5)), transparent); }   /* o fim esmaece: dá para ver que tem mais embaixo */
+.nf-dados > * { flex: none; }
+.nf-nota { container: nf-nota / inline-size; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: var(--esp-3); align-content: start; padding: 0 var(--esp-4) var(--esp-4);   /* max-content: a folha vem inteira e quem rola é o quadro */
+  border-radius: var(--raio-2); background: linear-gradient(var(--folha), var(--folha)), var(--cena1); border: 1px solid var(--vidro-borda); }   /* opaco: aqui se lê documento */
+.nf-nota-topo { position: sticky; top: 0; z-index: calc(var(--z-conteudo) + 1); display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); margin: 0 calc(var(--esp-4) * -1); padding: var(--esp-2) var(--esp-4); min-height: 56px;
+  background: linear-gradient(var(--folha), var(--folha)), var(--cena1); border-bottom: 1px solid var(--linha); }
+.nf-comparar { display: block; width: 100%; height: auto; border-radius: var(--raio-1); background: #fff; border: 1px solid var(--linha); }   /* papel do print: branco nos dois temas */
+
+/* ===== o print e a nota do intermediador ===== */
+.nf-entrada { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-4); }
+.nf-entrada .nf-print { flex: 1 1 380px; min-width: 0; }
+.nf-entrada .nf-forn { flex: 0 1 auto; }
+.nf-print.sobre { border-radius: var(--raio-2); outline: 2px solid var(--verde); outline-offset: -2px; }
+.nf-solta { display: flex; align-items: center; gap: var(--esp-3); width: 100%; min-height: 60px; padding: var(--esp-2) var(--esp-4); text-align: left; border-radius: var(--raio-2); border: 1.5px dashed var(--verde); background: var(--verde-suave); color: var(--texto2);
+  transition: background var(--mov-rapido); }
+.nf-solta:hover, .nf-print.sobre .nf-solta { background: color-mix(in srgb, var(--verde) 20%, transparent); }
+.nf-solta > .ico { flex: none; color: var(--verde-texto); }
+.nf-solta > span { min-width: 0; display: grid; }
+.nf-solta b { color: var(--texto); font-weight: 600; }
+.nf-solta small { font-size: var(--tx-1); }
+.nf-atalho { display: inline-flex; align-items: center; gap: var(--esp-1); margin-left: var(--esp-1); font-size: var(--tx-1); font-weight: 400; color: var(--texto2); }
+.nf-atalho kbd { padding: 1px 6px; border-radius: 6px; border: 1px solid var(--linha); background: var(--vidro-forte); font: 600 var(--tx-1)/1.5 inherit; font-family: inherit; }   /* 6 = canto de uma tecla */
+.nf-lido { display: flex; align-items: center; gap: var(--esp-3); min-height: 60px; padding: var(--esp-2) var(--esp-2) var(--esp-2) var(--esp-2); border-radius: var(--raio-2); background: var(--vidro-forte); border: 1px solid var(--vidro-borda); }
+.nf-miniatura { width: 64px; height: 44px; flex: none; border-radius: var(--raio-1); overflow: hidden; border: 1px solid var(--linha); background: #fff; cursor: zoom-in; }
+.nf-miniatura img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
+.nf-lido-texto { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.nf-lido-texto b { font-weight: 600; overflow-wrap: anywhere; }
+.nf-lido-texto b span { font-weight: 400; color: var(--apagado); }
+.nf-lido-texto > span:not(.nf-barra) { font-size: var(--tx-2); color: var(--texto2); }
+.nf-lido-acoes { display: flex; gap: var(--esp-1); flex: none; }
+.nf-exemplo { margin: var(--esp-1) 0 0; padding-left: var(--esp-1); font-size: var(--tx-1); color: var(--apagado); }
+
+/* ===== pontos para olhar ===== */
+.nf-quadro.nf-olhar { display: grid; gap: var(--esp-2); padding: var(--esp-3) var(--esp-4); }
+.nf-olhar-cab { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 var(--esp-3); }
+
+/* ===== os dados da nota: duas colunas, o que ele pediu e o que vai ===== */
+.nf-quadro.nf-da-nota { padding: 0; overflow: clip; transition: border-color var(--mov-normal), box-shadow var(--mov-normal); }
+.nf-da-nota.conferida { border-color: var(--verde); box-shadow: inset 0 0 0 1px var(--verde); }
+.nf-da-nota > .nf-titulo { padding: var(--esp-3) var(--esp-4); }
+.nf-notas { display: grid; gap: var(--esp-3); padding: var(--esp-3) var(--esp-4); }
+.nf-notas-topo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--esp-1) var(--esp-3); min-height: 34px; }
+.nf-notas-acoes { display: flex; flex-wrap: wrap; gap: var(--esp-1); margin-left: auto; margin-right: calc(var(--esp-2) * -1); }
+.nf-notas-abas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--esp-2); }
+.nf-nota-aba { display: grid; width: 100%; min-height: 48px; padding: var(--esp-2) var(--esp-3); border-radius: var(--raio-1); border: 1px solid var(--linha); text-align: left; line-height: 1.3; color: var(--texto2);
+  transition: background var(--mov-rapido), border-color var(--mov-rapido); }
+.nf-nota-aba:hover { background: var(--cinza); }
+.nf-nota-aba b { font-size: var(--tx-2); font-weight: 600; overflow-wrap: anywhere; }
+.nf-nota-aba small { font-size: var(--tx-1); color: var(--apagado); }
+.nf-nota-aba.conferida small, .nf-nota-aba.emitida small { color: var(--verde-texto); font-weight: 600; }
+.nf-nota-aba[aria-current="step"] { background: var(--sel-fundo); color: var(--sel-texto); border-color: transparent; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .45); }
+.nf-nota-aba[aria-current="step"] small { color: inherit; opacity: .75; }
+
+.nf-secs-cab, .nf-sec { display: grid; grid-template-columns: 248px minmax(0, 1fr); border-top: 1px solid var(--linha); }
+.nf-sec.sozinha { grid-template-columns: minmax(0, 1fr); }
+.nf-secs-cab { margin: 0; font-size: var(--tx-1); font-weight: 600; color: var(--texto2); }
+.nf-secs-cab span { padding: var(--esp-2) var(--esp-4); }
+.nf-secs-cab span:last-child { padding-inline: var(--esp-5); }
+.nf-secs-cab span:first-child, .nf-sec-pediu { background: color-mix(in srgb, var(--cinza) 45%, transparent); }   /* o que é dele fica num tom à parte; o que vai na nota, no claro */
+.nf-sec-pediu { min-width: 0; padding: var(--esp-4); display: grid; gap: var(--esp-3); align-content: start; }
+.nf-sec-pediu p { margin: 0; font-size: var(--tx-1); color: var(--apagado); }
+.nf-sec-vai { min-width: 0; padding: var(--esp-4) var(--esp-5) var(--esp-5); }
+.nf-sec.sozinha .nf-sec-vai { padding-inline: var(--esp-4); }   /* sem a coluna do hóspede, os campos alinham com o título do quadro */
+.nf-sec-vai h4 { margin: 0 0 var(--esp-3); font-size: var(--tx-4); font-weight: 600; letter-spacing: -.01em; }
+.nf-sec-vai fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+
+.nf-pediu { display: grid; gap: var(--esp-2); margin: 0; }
+.nf-pediu > div { min-width: 0; }
+.nf-pediu dt { font-size: var(--tx-1); line-height: 1.4; color: var(--apagado); }
+.nf-pediu dd { margin: 0; font-weight: 600; line-height: 1.35; text-transform: uppercase; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.nf-pediu .como-esta dd { text-transform: none; }
+.nf-pediu .nf-copiar { width: calc(100% + 12px); max-width: none; justify-content: space-between; font-weight: inherit; text-transform: inherit; }   /* a linha inteira copia (Fitts) e os ícones ficam na mesma coluna */
+.nf-titular { display: grid; gap: var(--esp-2); padding-top: var(--esp-3); border-top: 1px solid var(--linha); }
+.nf-titular h4 { margin: 0; font-size: var(--tx-2); font-weight: 600; }
+
+/* ===== campos ===== */
+.nf-campos { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--esp-3); }
+.nf-campos > * { min-width: 0; }
+.nf-c3 { grid-column: span 3; } .nf-c4 { grid-column: span 4; } .nf-c5 { grid-column: span 5; } .nf-c6 { grid-column: span 6; } .nf-c8 { grid-column: span 8; } .nf-c12 { grid-column: span 12; }
+.nf .campo-rot { margin: 0 0 var(--esp-1); }
+.nf .campo { height: 40px; font-variant-numeric: tabular-nums; background: var(--vidro-forte); }
+.nf .campo[readonly] { color: var(--texto2); border-style: dashed; }
+.nf .campo[aria-invalid="true"] { border-color: var(--vermelho); }
+.nf fieldset:disabled { opacity: .6; }
+.nf-selo { display: flex; align-items: center; gap: var(--esp-1); margin-top: var(--esp-1); font-size: var(--tx-1); color: var(--apagado); }
+.nf-selo.ok { color: var(--verde-texto); font-weight: 600; }
+.nf-selo.ruim { color: var(--vermelho-texto); font-weight: 600; }
+.nf-campos .nf-dica { margin-top: var(--esp-1); font-size: var(--tx-1); }
+.nf-endereco { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-2); padding-top: var(--esp-2); }
+.nf-endereco .nf-dica { margin: 0; }
+.nf-endereco-titulo { margin: 0; font-size: var(--tx-2); font-weight: 600; }
+.nf-endereco-titulo.falta { color: var(--ambar-texto); }
+
+/* o que entra na nota: marcar, e o valor do lado */
+.nf-itens { display: grid; }
+.nf-item { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: var(--esp-3); align-items: center; padding: var(--esp-2) 0; border-top: 1px solid var(--linha); }
+.nf-item:first-child { border-top: 0; padding-top: 0; }
+.nf-item small { display: block; margin-left: 34px; font-size: var(--tx-2); color: var(--apagado); font-variant-numeric: tabular-nums; }   /* 34 = a caixinha e a folga dela: o detalhe alinha com o nome */
+.nf-item small.ruim { color: var(--vermelho-texto); }
+.nf-item.fora b { color: var(--texto2); font-weight: 400; }
+.nf-item.fora .campo:not(:focus) { background: transparent; }
+.nf-marca { display: flex; align-items: center; gap: var(--esp-3); min-height: 32px; cursor: pointer; }
+.nf-marca input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.nf-marca > span { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 7px; border: 1.5px solid var(--apagado); color: transparent; transition: background var(--mov-rapido), border-color var(--mov-rapido); }   /* 7 = canto de uma caixinha de 22 */
+.nf-marca input:checked + span { background: var(--verde-esc); border-color: var(--verde-esc); color: #fff; }
+.nf-marca input:focus-visible + span { outline: 2px solid var(--verde); outline-offset: 2px; }
+.nf-marca b { font-weight: 600; }
+.nf-dinheiro { position: relative; display: block; }
+.nf-dinheiro > span { position: absolute; left: var(--esp-3); top: 50%; transform: translateY(-50%); font-size: var(--tx-2); color: var(--apagado); pointer-events: none; }
+.nf-dinheiro .campo { padding-left: var(--esp-6); text-align: right; font-weight: 600; }
+.nf-botoes.nf-outros { margin-left: calc(var(--esp-3) * -1); gap: var(--esp-1); }
+.nf-descricao { display: block; width: 100%; resize: none; overflow: hidden; padding: var(--esp-3); border-radius: 12px; border: 1px solid var(--linha); background: var(--vidro-forte); color: var(--texto); font: inherit; font-size: var(--tx-3); line-height: 1.55; font-variant-numeric: tabular-nums; }   /* 12 = o canto dos campos do Painel */
+.nf-descricao:focus { outline: 2px solid var(--verde); outline-offset: 1px; }
+.nf-escrever .nf-botoes { margin-top: var(--esp-2); }
+
+/* senha do certificado de um hotel que não abriu */
+.nf-senha { display: grid; gap: var(--esp-2); padding: var(--esp-3) var(--esp-4) var(--esp-4); border-radius: var(--raio-2); background: var(--ambar-suave); border: 1px solid var(--ambar-texto); }
+.nf-senha > div { display: flex; gap: var(--esp-2); }
+.nf-senha .campo { flex: 1 1 0; min-width: 0; }
+
+/* ===== a prévia, enquanto a conferência não passou (depois dela aparece a folha igual à do governo, NotaPrevista.css) ===== */
+.nf-folha { display: grid; grid-template-columns: minmax(0, 1fr); font-variant-numeric: tabular-nums; }
+.nf-folha-topo { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-1) var(--esp-3); flex-wrap: wrap; padding-bottom: var(--esp-3); }
+.nf-folha-topo h3 { margin: 0; font-size: var(--tx-4); font-weight: 600; letter-spacing: -.01em; }
+.nf-folha-topo p { flex: 1 0 100%; margin: 0; font-size: var(--tx-1); color: var(--apagado); }
+.nf-folha section { border-top: 1px solid var(--linha); padding: var(--esp-3) 0; }
+.nf-folha section:last-child { padding-bottom: 0; }
+.nf-folha h4 { margin: 0 0 var(--esp-1); font-size: var(--tx-2); font-weight: 600; }
+.nf-folha section.nf-curta { display: flex; justify-content: space-between; align-items: baseline; gap: var(--esp-1) var(--esp-4); flex-wrap: wrap; }
+.nf-curta h4 { margin: 0; }
+.nf-curta p { margin: 0; font-size: var(--tx-2); color: var(--texto2); }
+.nf-folha dl { display: grid; gap: var(--esp-1); margin: 0; }
+.nf-dado { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: var(--esp-3); align-items: baseline; }
+.nf-dado dt { font-size: var(--tx-1); color: var(--apagado); }
+.nf-dado dd { margin: 0; font-size: var(--tx-3); font-weight: 600; overflow-wrap: anywhere; }
+.nf-dado dd.falta { color: var(--vermelho-texto); }
+.nf-apagado { margin: 0; font-size: var(--tx-2); font-weight: 400; color: var(--apagado); }
+.nf-fora { margin: var(--esp-1) 0 0; font-size: var(--tx-1); color: var(--apagado); }
+.nf-servico { margin: 0; padding: var(--esp-2) var(--esp-3); border-radius: var(--raio-1); background: color-mix(in srgb, var(--cinza) 60%, transparent); font-size: var(--tx-2); line-height: 1.5; overflow-wrap: anywhere; }
+.nf-composicao { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-1); }
+.nf-composicao li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--esp-3); font-size: var(--tx-3); }
+.nf-composicao li b { font-weight: 600; white-space: nowrap; }
+.nf-composicao small { margin-left: var(--esp-2); font-size: var(--tx-1); color: var(--apagado); }
+.nf-total { display: flex; justify-content: space-between; align-items: baseline; gap: var(--esp-3); margin-top: var(--esp-2); padding-top: var(--esp-2); border-top: 1px solid var(--linha); }
+.nf-total span { font-size: var(--tx-2); font-weight: 600; color: var(--texto2); }
+.nf-total b { font-size: var(--tx-6); line-height: 1.2; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
+
+/* ===== a barra: quanto, em que pé está, e os dois botões. Não sai do lugar ===== */
+.nf-acao { z-index: var(--z-barra-fixa); display: flex; align-items: center; gap: var(--esp-3) var(--esp-5); padding: var(--esp-3) var(--esp-3) var(--esp-3) var(--esp-5); border-radius: 22px; background: linear-gradient(var(--folha), var(--folha)), var(--cena1);
+  border: 1px solid var(--vidro-borda); box-shadow: 0 16px 36px -26px var(--sombra); }   /* 22 = o canto dos painéis da Caixa de entrada */
+.nf-acao-total { flex: none; margin: 0; display: grid; font-variant-numeric: tabular-nums; }
+.nf-acao-total small { font-size: var(--tx-1); color: var(--apagado); }
+.nf-acao-total b { font-size: var(--tx-6); line-height: 1.2; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
+.nf-acao-situacao { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; padding-left: var(--esp-5); border-left: 1px solid var(--linha); }
+.nf-acao-situacao small { font-size: var(--tx-1); color: var(--apagado); }
+.nf-acao-botoes { flex: none; display: flex; align-items: center; gap: var(--esp-2); }
+.nf-acao-botoes .botao { height: 46px; font-size: var(--tx-3); }   /* 46 = os dois botões que decidem são os maiores da tela (Fitts) */
+.nf-acao-botoes .botao-verde { min-width: 190px; font-size: var(--tx-4); }
+
+:root:has(.nf-acao) .avisos-canto { bottom: 148px; }   /* o recado aparece acima da barra (ela vai até 136 do fundo): nunca tapa o total nem os botões */
+
+/* ===== primeiro passo de uma nota sem formulário: só o print ===== */
+.nf-inicio { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-4); justify-items: center; width: 100%; max-width: 760px; margin: 6vh auto 0; }
+.nf-inicio .nf-print { width: 100%; }
+.nf-inicio .nf-solta { flex-direction: column; justify-content: center; gap: var(--esp-3); padding: var(--esp-7) var(--esp-5); text-align: center; }
+.nf-inicio .nf-solta > span { gap: var(--esp-1); justify-items: center; }
+.nf-inicio .nf-solta b { font-size: var(--tx-5); }
+.nf-inicio .nf-solta small { font-size: var(--tx-2); }
+.nf-inicio .nf-exemplo { text-align: center; }
+.nf-inicio-acoes { display: flex; gap: var(--esp-2); flex-wrap: wrap; justify-content: center; }
+.nf-inicio .nf-dica { margin: 0; text-align: center; }
+
+/* ===== mais estreito ===== */
+@container nf-dados (max-width: 779px) {
+  .nf-secs-cab, .nf-sec:not(.sozinha) { grid-template-columns: 232px minmax(0, 1fr); }
+}
+@container nf-dados (max-width: 719px) {   /* datas e números de dois em dois: a data inteira tem de caber no campo */
+  .nf-c3, .nf-c4, .nf-c5 { grid-column: span 6; }
+}
+@container nf-dados (max-width: 599px) {   /* sem lugar para as duas colunas: o que ele pediu vai em cima do campo, na mesma parte */
+  .nf-secs-cab { display: none; }
+  .nf-sec:not(.sozinha) { grid-template-columns: minmax(0, 1fr); }
+  .nf-sec-pediu .nf-pediu { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--esp-2) var(--esp-4); }
+  .nf-sec-vai { padding: var(--esp-4); }
+}
+@container nf-dados (max-width: 479px) {
+  .nf-c4, .nf-c5, .nf-c6, .nf-c8 { grid-column: span 12; }
+  .nf-item { grid-template-columns: minmax(0, 1fr) 136px; }
+}
+@media (max-width: 1180px) {   /* um lado de cada vez, pelo "Dados | Nota" */
+  .nf-cab-emite { gap: 0; }
+  .nf-cab-emite .nf-hotel-base { flex-direction: column; gap: 0; }
+  .nf-conf { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: var(--esp-3); }
+  .nf-vista { display: flex; justify-content: center; }
+  .nf-conf.vista-dados .nf-nota, .nf-conf.vista-nota .nf-dados { display: none; }
+  .nf .nf-nota > * { width: 100%; max-width: 860px; justify-self: center; }
+  .nf .nf-nota > .nf-nota-topo { width: auto; max-width: none; justify-self: stretch; }
+}
+@media (max-width: 760px) {
+  .nf-cab-pedido { gap: var(--esp-2) var(--esp-3); }
+  .nf-cab-quem h2 { font-size: var(--tx-5); }
+  .nf-cab-emite { flex: 1 1 100%; padding: var(--esp-3) 0 0; border-left: 0; border-top: 1px solid var(--linha); }
+  .nf-conf { grid-template-rows: auto auto; }
+  .nf-vista .abas-pilula { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .nf-vista .abas-pilula button { height: 44px; }
+  .nf-dados, .nf-nota { overflow: visible; }
+  .nf-dados { scrollbar-gutter: auto; padding-bottom: 0; mask-image: none; }
+  .nf-nota-topo { position: static; background: none; }
+  .nf-nota-topo .abas-pilula button { height: 44px; padding: 0 14px; }   /* 14 = as duas e o Ampliar numa linha só em 360 px */
+  .nf-lido-texto > span:not(.nf-barra) { display: none; }
+  .nf .campo { height: 44px; font-size: var(--tx-4); }   /* 16 px: o celular não dá zoom ao tocar no campo */
+  .nf-secs-cab { display: none; }   /* com a letra de 16, o CNPJ não cabe em duas colunas: aqui é sempre uma embaixo da outra */
+  .nf-sec:not(.sozinha) { grid-template-columns: minmax(0, 1fr); }
+  .nf-sec-pediu .nf-pediu { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--esp-2) var(--esp-4); }
+  .nf-sec-vai { padding: var(--esp-4); }
+  .nf-marca { min-height: 44px; }
+  .nf-atalho { display: none; }   /* sem teclado */
+  .nf-acao { position: sticky; bottom: 0; flex-wrap: wrap; padding: var(--esp-3) var(--esp-4); }
+  :root:has(.nf-acao) .avisos-canto { bottom: 252px; }   /* aqui a barra tem até três linhas e fica acima da cápsula */
+  .nf-acao-situacao { padding-left: var(--esp-4); }
+  .nf-acao-botoes { flex: 1 1 100%; }
+  .nf-acao-botoes .botao { flex: 1 1 0; min-width: 0; padding-inline: var(--esp-3); }
+  .nf-acao-botoes .botao-verde { flex: 1.4 1 0; min-width: 0; font-size: var(--tx-3); }
+  .nf-inicio { margin-top: 0; }
+  .nf-inicio .nf-solta { padding: var(--esp-6) var(--esp-4); }
+}
+@media (max-width: 389px) { .nf-acao-botoes .botao > .ico { display: none; } }   /* celular estreito: os dois botões se leem com folga sem o desenho */

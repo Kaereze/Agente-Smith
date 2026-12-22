@@ -1,10 +1,13 @@
-// O print da reserva: colar (Ctrl+V), arrastar ou escolher. Depois de lido vira uma faixa pequena com a miniatura,
-// para conferir com os olhos ("Ampliar") e corrigir o texto se o leitor errou.
+// O print da reserva: colar (Ctrl+V), arrastar ou escolher. Depois de lido vira uma faixa pequena com a miniatura, para conferir com os
+// olhos ("Ampliar") e, no menu, corrigir o texto se o leitor errou. Na demonstração há um print de exemplo, inventado.
 import { useEffect, useRef, useState } from "react";
 import Botao from "../../componentes/Botao.jsx";
 import Icone from "../../componentes/Icone.jsx";
 import Janela from "../../componentes/Janela.jsx";
+import MenuLinha from "./MenuLinha.jsx";
 import { pedir, TelaDesligada } from "./conversa.js";
+import { emDemo } from "./demo.js";
+import { lerPrintDemo, printDeExemplo } from "./demoNota.js";
 import { lerPrint } from "./ocr.js";
 import { daReserva } from "./regras.js";
 import { reaplicarFornecedor } from "./fornecedor.js";
@@ -42,7 +45,7 @@ async function receber(arquivo, aoDesligar) {
   const meu = (parte) => { if (minha === vez) mudar((e) => ({ print: { ...e.print, ...parte } })); };
   mudar({ aba: "emitir", leitura: null, print: { url, arquivo, lendo: true, etapa: "Preparando o leitor…", progresso: 0, texto: "", confianca: null, erro: "" } });
   try {
-    const { texto, confianca } = await lerPrint(arquivo, meu);
+    const { texto, confianca } = await (emDemo() ? lerPrintDemo(ler().pedido, meu) : lerPrint(arquivo, meu));
     meu({ texto, confianca });
     if (minha === vez) await conferirTexto(texto, minha);
     meu({ lendo: false });
@@ -77,6 +80,7 @@ export default function Print({ aoDesligar }) {
   }, []);
 
   const escolher = () => escolha.current?.click();
+  const lerDeNovo = () => receber(print.arquivo, aoDesligar);
   async function conferirCorrigido() {
     const t = texto;
     setTexto(null);
@@ -88,14 +92,14 @@ export default function Print({ aoDesligar }) {
   }
 
   return (
-    <section className={`entra nf-print${print ? " bloco vidro" : ""}${sobre ? " sobre" : ""}`} aria-label="Print da reserva"
+    <section className={`nf-print${sobre ? " sobre" : ""}`} aria-label="Print da reserva"
       onDragEnter={() => setSobre(true)} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setSobre(false); }}>
       <input ref={escolha} type="file" accept="image/*" hidden onChange={(e) => { receber(e.target.files[0], aoDesligar); e.target.value = ""; }} />
       {!print ? (
         <button type="button" className="nf-solta" onClick={escolher}>
-          <Icone nome="colar" tamanho={30} />
-          <b>Cole o print da reserva <span className="nf-atalho"><kbd>Ctrl</kbd> + <kbd>V</kbd></span></b>
-          <span>ou arraste o arquivo, ou clique para escolher. A imagem não sai deste computador.</span>
+          <Icone nome="colar" tamanho={22} />
+          <span><b>Cole o print da reserva <span className="nf-atalho"><kbd>Ctrl</kbd> + <kbd>V</kbd></span></b>
+            <small>ou arraste, ou clique para escolher. A imagem não sai deste computador.</small></span>
         </button>
       ) : (
         <div className="nf-lido">
@@ -109,12 +113,14 @@ export default function Print({ aoDesligar }) {
               : <span>{leitura ? "Confira os dados com o print." : "Preencha os dados à mão."}</span>}
           </div>
           <div className="nf-lido-acoes">
-            <Botao pequeno onClick={() => setAmpliado(true)}>Ampliar</Botao>
-            <Botao pequeno desligado={print.lendo} onClick={() => setTexto(print.texto)}>Texto lido</Botao>
-            <Botao pequeno desligado={print.lendo} icone="atualizar" onClick={() => receber(print.arquivo, aoDesligar)}>Ler de novo</Botao>
-            <Botao pequeno icone="colar" onClick={escolher}>Outro print</Botao>
+            {print.erro ? <Botao pequeno icone="atualizar" onClick={lerDeNovo}>Ler de novo</Botao> : <Botao pequeno onClick={() => setAmpliado(true)}>Ampliar</Botao>}
+            {!print.lendo && <MenuLinha itens={[{ texto: "Escolher outro print", aoEscolher: escolher }, { texto: "Ver o texto lido", aoEscolher: () => setTexto(print.texto) },
+              { texto: "Ler de novo", aoEscolher: lerDeNovo }]} />}
           </div>
         </div>
+      )}
+      {!print && emDemo() && (
+        <p className="nf-exemplo">Demonstração: <button type="button" className="nf-link" onClick={() => receber(printDeExemplo(ler().pedido), aoDesligar)}>usar um print de exemplo</button></p>
       )}
       {ampliado && print && (
         <Janela titulo="Print da reserva" largura={1200} aoFechar={() => setAmpliado(false)}>

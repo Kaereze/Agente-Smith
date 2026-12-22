@@ -102,5 +102,5 @@ export async function baixarPdf(chave, recado, nomePadrao = "") {
 }
 
 export async function copiar(texto, aviso, recado) {
-  try { await navigator.clipboard.writeText(texto); recado(aviso); } catch { recado("Não consegui copiar", true); }
+  try { await navigator.clipboard.writeText(texto); recado(aviso); return true; } catch { recado("Não consegui copiar", true); return false; }
 }

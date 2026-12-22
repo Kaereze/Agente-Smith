@@ -1,5 +1,5 @@
-// O conferente: abre depois de ler o print. À esquerda os dados, em três blocos; à direita a nota como vai (ou o print,
-// para comparar). Embaixo dos dados, sempre à vista, o que falta, o Conferir e o botão de emitir.
+// O conferente: à esquerda os dados, com o que o hóspede pediu ao lado do campo que vai na nota; à direita a nota como vai (ou o print, para
+// comparar). Cada lado rola sozinho. A barra de Conferir e Emitir fica embaixo dos dois (Emitir.jsx).
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Botao from "../../componentes/Botao.jsx";
 import Icone from "../../componentes/Icone.jsx";
@@ -7,16 +7,20 @@ import Janela from "../../componentes/Janela.jsx";
 import { AbasPilula } from "../../componentes/Bloco.jsx";
 import { useAvisos } from "../../componentes/Avisos.jsx";
 import { Campo, Texto, Data, Documento, Dinheiro, Marca } from "./Campos.jsx";
+import NotaFornecedor from "./NotaFornecedor.jsx";
+import { PediuDescricao, PediuEstadia, PediuItens, PediuQuem } from "./OQuePediu.jsx";
 import Print from "./Print.jsx";
 import Previa from "./Previa.jsx";
 import NotaPrevista, { Danfse } from "./NotaPrevista.jsx";
 import { composicao, modeloDaNota, modeloDoForm } from "./previa.js";
 import { copiar } from "./acoes.js";
 import { buscarEmpresa, useCadastroDaEmpresa } from "./cnpj.js";
+import { buscarCep } from "./cep.js";
 import { guardar, mudar, useLoja } from "./loja.js";
 import { herdarEstada } from "./secoes.js";
 import { ITENS, ENDERECO, so, brl, numero, aposMudarCampo, garantirCifrao, doRascunho, textoDoRascunho, referenciaDe,
-  ehCnpj, emailValido, marcaDaNota, detalheDasDiarias, formatarDoc } from "./regras.js";
+  ehCnpj, emailValido, faltaEndereco, marcaDaNota, detalheDasDiarias, virgula } from "./regras.js";
+import "./Conferente.css";
 
 const ICONE_DO_TOM = { erro: "fechar", grave: "alerta", aviso: "alerta", ok: "check" };
 const NOME_DO_TOM = { erro: "Ajustar", grave: "Atenção", aviso: "Conferir", ok: "Certo" };
@@ -47,11 +51,33 @@ export function Lista({ itens }) {
   );
 }
 
-function Grupo({ titulo, ok, travado, children }) {
+// O que já bate não disputa atenção com o que falta olhar: fica atrás de um clique.
+function Pontos({ itens }) {
+  const [verTudo, setVerTudo] = useState(false);
+  const certos = itens.filter((x) => x.tom === "ok"), olhar = itens.filter((x) => x.tom !== "ok");
+  if (!itens.length) return null;
   return (
-    <section className={`bloco vidro entra nf-grupo${ok ? " ok" : ""}`} aria-label={titulo}>
-      <h3 className="nf-titulo">{titulo}</h3>
-      <fieldset disabled={travado}>{children}</fieldset>
+    <section className="nf-quadro nf-olhar" aria-label="Pontos para olhar">
+      <div className="nf-olhar-cab">
+        <h3 className="nf-titulo">{olhar.length ? "Pontos para olhar" : "Nada para corrigir"}</h3>
+        {certos.length > 0 && <button type="button" className="nf-ligacao" aria-expanded={verTudo} onClick={() => setVerTudo((v) => !v)}>
+          {verTudo ? "Esconder" : "Ver"} o que já bate ({certos.length})</button>}
+      </div>
+      {olhar.length > 0 && <Lista itens={olhar} />}
+      {verTudo && <Lista itens={certos} />}
+    </section>
+  );
+}
+
+// Uma parte da nota: à esquerda o que ele pediu, à direita os campos que vão.
+function Secao({ titulo, pediu, travado, children }) {
+  return (
+    <section className={`nf-sec${pediu ? "" : " sozinha"}`} aria-label={titulo}>
+      {pediu && <div className="nf-sec-pediu">{pediu}</div>}
+      <div className="nf-sec-vai">
+        <h4>{titulo}</h4>
+        <fieldset disabled={travado}>{children}</fieldset>
+      </div>
     </section>
   );
 }
@@ -70,7 +96,7 @@ function DaReceita({ empresa }) {
 }
 
 function Endereco({ f }) {
-  const obrigatorio = ehCnpj(f.tomador_doc);
+  const obrigatorio = ehCnpj(f.tomador_doc), falta = obrigatorio && faltaEndereco(f);   // o âmbar é só para o que falta: completo, não chama atenção
   const [aberto, setAberto] = useState(() => !!so(f.tomador_cep));
   const [recado, setRecado] = useState({ texto: "", ruim: false });
   const buscando = useRef("");
@@ -79,7 +105,7 @@ function Endereco({ f }) {
     buscando.current = cep;
     setRecado({ texto: "Buscando o endereço…", ruim: false });
     try {
-      const j = await (await fetch(`https://viacep.com.br/ws/${cep}/json/`)).json();
+      const j = await buscarCep(cep);
       if (buscando.current !== cep) return;
       if (j.erro) { setRecado({ texto: "CEP não encontrado. Preencha à mão.", ruim: true }); return; }
       escreverForm((a) => ({ ...a, tomador_logradouro: j.logradouro || "", tomador_bairro: j.bairro || "", tomador_cmun: j.ibge || "", municipio: `${j.localidade} / ${j.uf}` }));
@@ -98,16 +124,16 @@ function Endereco({ f }) {
   }
   return (
     <div className="nf-endereco">
-      <p className={`nf-endereco-titulo${obrigatorio ? " obrigatorio" : ""}`}>{obrigatorio ? "Endereço (obrigatório para CNPJ)" : "Endereço (opcional)"}</p>
+      <p className={`nf-endereco-titulo${falta ? " falta" : ""}`}>{falta ? "Falta o endereço (obrigatório para CNPJ)" : obrigatorio ? "Endereço" : "Endereço (opcional)"}</p>
       <div className="nf-campos">
         <Campo id="nf-cep" rotulo="CEP" col={3}>
           <Texto id="nf-cep" valor={f.tomador_cep} aoMudar={mudarCep} inputMode="numeric" placeholder="00000-000" />
         </Campo>
         <Campo id="nf-logradouro" rotulo="Rua" col={6}><Texto id="nf-logradouro" valor={f.tomador_logradouro} aoMudar={definir("tomador_logradouro")} /></Campo>
         <Campo id="nf-numero" rotulo="Número" col={3}><Texto id="nf-numero" valor={f.tomador_numero} aoMudar={definir("tomador_numero")} placeholder="S/N" /></Campo>
-        <Campo id="nf-complemento" rotulo="Complemento" col={4}><Texto id="nf-complemento" valor={f.tomador_complemento} aoMudar={definir("tomador_complemento")} /></Campo>
+        <Campo id="nf-complemento" rotulo="Complemento" col={3}><Texto id="nf-complemento" valor={f.tomador_complemento} aoMudar={definir("tomador_complemento")} /></Campo>
         <Campo id="nf-bairro" rotulo="Bairro" col={4}><Texto id="nf-bairro" valor={f.tomador_bairro} aoMudar={definir("tomador_bairro")} /></Campo>
-        <Campo id="nf-municipio" rotulo="Cidade" col={4}><input id="nf-municipio" className="campo" readOnly value={f.municipio} placeholder="Vem do CEP" /></Campo>
+        <Campo id="nf-municipio" rotulo="Cidade" col={5}><input id="nf-municipio" className="campo" readOnly value={f.municipio} placeholder="Vem do CEP" /></Campo>
       </div>
       {recado.texto && <p className={`nf-dica nf-recado${recado.ruim ? " ruim" : ""}`} role="status">{recado.texto}</p>}
       {!obrigatorio && (
@@ -138,7 +164,7 @@ function Descricao({ f, travado }) {
   }
   return (
     <div className="nf-escrever">
-      <label className="campo-rot" htmlFor="nf-descricao">Descrição do serviço (dá para escrever aqui)</label>
+      <label className="campo-rot" htmlFor="nf-descricao">Texto que vai na nota (dá para escrever aqui)</label>
       <textarea id="nf-descricao" ref={area} className="nf-descricao" rows={3} spellCheck={false} value={texto} disabled={travado}
         placeholder="Monta sozinha a partir dos campos." onChange={escrever} />
       <div className="nf-botoes">
@@ -149,37 +175,43 @@ function Descricao({ f, travado }) {
   );
 }
 
-const NOMES_ITENS = { diarias: "diárias", consumo: "consumo", estacionamento: "estacionamento" };
-// O que o hóspede escreveu no formulário (para a pessoa conferir contra o print). O valor só vira campo por um clique, e o clique é dela.
-function DoFormulario({ pedido, c, f }) {
-  const pediu = pedido.itens ? Object.keys(NOMES_ITENS).filter((i) => pedido.itens[i]).map((i) => NOMES_ITENS[i]) : [];
-  const valor = pedido.valor_num;
-  const n = c.n || c.pelasDatas || 0;
-  const porNoite = valor && n > 1 && Math.round(valor * 100) % n === 0 ? valor / n : null;   // só quando dá certo, sem arredondar
-  const pondo = (v) => escreverForm((a) => ({ ...a, valor_diaria: Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), inc: { ...a.inc, diarias: true } }));
+// Diárias, consumo e estacionamento estão sempre à mão; os outros, menos usados, entram por um botão.
+const SEMPRE = ["diarias", "consumo", "estacionamento"];
+function Itens({ f, c }) {
+  const [focar, setFocar] = useState("");
+  useEffect(() => { if (focar) { document.getElementById(`nf-${focar}`)?.focus(); setFocar(""); } }, [focar]);
+  const incluir = (item, nome, sim) => { guardar(`${nome} ${sim ? "incluído" : "tirado"}`); escreverForm((a) => ({ ...a, inc: { ...a.inc, [item]: sim } })); };
+  const usado = ({ item, campo }) => SEMPRE.includes(item) || f.inc[item] || numero(f[campo]) > 0;
+  const outros = ITENS.filter((x) => !usado(x));
   return (
-    <div className="bloco vidro nf-olhar nf-formulario">
-      <h3 className="nf-titulo">O que o hóspede escreveu no formulário</h3>
-      <ul className="nf-form-dados">
-        <li><b>Pediu na nota:</b> {pediu.length ? pediu.join(", ") : "não respondeu"}{pedido.partes > 1 ? ` · nota dividida em ${pedido.partes}` : ""}</li>
-        {pedido.valor_informado && <li><b>Valor que escreveu:</b> {pedido.valor_num ? brl(pedido.valor_num) : pedido.valor_informado}</li>}
-        {pedido.descricao && <li><b>Descrição pedida:</b> {pedido.descricao}</li>}
-        {pedido.acompanhantes && <li><b>Acompanhantes:</b> {pedido.acompanhantes}</li>}
-        {pedido.telefone && <li><b>Telefone:</b> {pedido.telefone}</li>}
-      </ul>
-      {valor > 0 && f.inc.diarias && n >= 1 && (
-        <div className="nf-botoes">
-          <Botao pequeno onClick={() => pondo(valor)}>Usar como valor de uma diária</Botao>
-          {porNoite && <Botao pequeno onClick={() => pondo(porNoite)}>É o total: {brl(porNoite)} por noite</Botao>}
+    <>
+      <div className="nf-itens">
+        {ITENS.filter(usado).map(({ item, campo, nome }) => (
+          <div key={item} className={`nf-item${f.inc[item] ? "" : " fora"}`}>
+            <div>
+              <Marca marcado={!!f.inc[item]} rotulo={nome} aoMudar={(sim) => incluir(item, nome, sim)} />
+              {item === "diarias" && f.inc.diarias && (
+                <small>{c.valido && c.diaria > 0 ? <>{detalheDasDiarias(c)} <span className="nf-nunca-quebra">= {brl(c.diarias)}</span></> : "Escreva o valor de uma diária"}</small>
+              )}
+              {Number.isNaN(numero(f[campo])) && <small className="ruim">Valor não entendido: use 0,00</small>}
+            </div>
+            <Dinheiro id={`nf-${campo}`} rotulo={item === "diarias" ? "Valor de uma diária" : nome} valor={f[campo]}
+              aoDigitar={(v) => escreverForm((a) => ({ ...a, [campo]: v, inc: { ...a.inc, [item]: v.trim() ? true : a.inc[item] } }))}
+              aoArrumar={definir(campo)} />
+          </div>
+        ))}
+      </div>
+      {outros.length > 0 && (
+        <div className="nf-botoes nf-outros">
+          {outros.map(({ item, campo, nome }) => <Botao key={item} pequeno tipo="fantasma" icone="somar" onClick={() => { incluir(item, nome, true); setFocar(campo); }}>{nome}</Botao>)}
         </div>
       )}
-      <small className="nf-sub">O que vale é o print. O que está aqui é o que o hóspede pediu; você pode mudar tudo.</small>
-    </div>
+    </>
   );
 }
 
-export default function Conferente({ base, c, atual, lista, travado, emitida, conferindo, aviso, barra, aoDesligar }) {
-  const { form: f, conferido, print, pedido, secoes } = useLoja();
+export default function Conferente({ base, c, atual, lista, travado, emitida, conferindo, aviso, faixa, aoDesligar }) {
+  const { form: f, print, pedido, secoes, conferido } = useLoja();
   const { recado } = useAvisos();
   const empresa = useCadastroDaEmpresa();
   const [lado, setLado] = useState("nota");          // o que aparece à direita: a nota ou o print
@@ -197,8 +229,9 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
   const cidade = modelo.tomador?.endereco && so(f.tomador_cep) === modelo.tomador.endereco.cep ? f.municipio : "";
   const folha = <Previa modelo={modelo} itens={composicao(f)} base={base} cidade={cidade} estada={so(f.estada)} selo={selo} emitida={emitida} />;
   const verPrint = lado === "print" && !!print;
-  const podeVer = !!(atual?.ok && atual.xml);        // a pré-visualização sai do XML que passou na conferência
-  const comum = { ok: conferido === marcaDaNota(f), travado };
+  const podeVer = !!(atual?.ok && atual.xml) && !emitida;   // a pré-visualização sai do XML que passou na conferência; depois de emitida, vale o PDF oficial
+  const p = pedido && pedido.origem !== "manual" ? pedido : null;   // nota sem formulário: não há coluna do que o hóspede pediu
+  const usarValor = (v) => escreverForm((a) => ({ ...a, valor_diaria: virgula(v), inc: { ...a.inc, diarias: true } }));
 
   return (
     <div className={`nf-conf vista-${vista}`}>
@@ -207,79 +240,57 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
       </div>
 
       <div className="nf-dados">
-        <Print aoDesligar={aoDesligar} />
-        {pedido && pedido.origem !== "manual" && (pedido.titular || pedido.doc_titular) && (
-          <div className="bloco vidro nf-olhar nf-formulario">
-            <h3 className="nf-titulo">Hóspede da reserva</h3>
-            <ul className="nf-form-dados">
-              {pedido.titular && <li><b>Nome:</b> {String(pedido.titular).toUpperCase()}</li>}
-              {pedido.doc_titular && <li><b>CPF:</b> <span className="nf-nunca-quebra">{String(pedido.doc_titular).replace(/[^0-9A-Za-z]/g, "").toUpperCase()}</span></li>}
-            </ul>
-            <small className="nf-sub">Só para achar a reserva. Não entra na nota.</small>
-          </div>
-        )}
         {aviso}
-        {pedido && pedido.origem !== "manual" && <DoFormulario pedido={pedido} c={c} f={f} />}
-        {lista.length > 0 && <div className="bloco vidro nf-olhar"><h3 className="nf-titulo">Pontos para olhar</h3><Lista itens={lista} /></div>}
+        {(print || !emitida) && <div className="nf-entrada"><Print aoDesligar={aoDesligar} />{!travado && <NotaFornecedor />}</div>}
+        <Pontos itens={lista} />
 
-        <Grupo titulo="Para quem é a nota?" {...comum}>
-          <div className="nf-campos">
-            <Campo id="nf-nome" rotulo="Nome do hóspede ou empresa" col={12}><Texto id="nf-nome" valor={f.tomador_nome} aoMudar={definirQuem("tomador_nome")} placeholder="Como está no documento" /></Campo>
-            <Campo id="nf-doc" rotulo="CPF ou CNPJ" col={6} dica={<DaReceita empresa={empresa} />}><Documento id="nf-doc" valor={f.tomador_doc} aoMudar={definir("tomador_doc")} /></Campo>
-            <Campo id="nf-estada" rotulo="Nº da estada" col={6}><Texto id="nf-estada" inputMode="numeric" valor={f.estada} aoMudar={(v) => definirEstada(so(v).slice(0, 12))} placeholder="Do canto do print" /></Campo>
-          </div>
-          {secoes.length > 1 && (
+        <section className={`nf-quadro nf-da-nota${conferido === marcaDaNota(f) ? " conferida" : ""}`} aria-label="Dados da nota">
+          {faixa}
+          {p && <p className="nf-secs-cab" aria-hidden="true"><span>O hóspede pediu</span><span>Vai na nota</span></p>}
+
+          <Secao titulo="Para quem é a nota" travado={travado} pediu={p && <PediuQuem p={p} />}>
             <div className="nf-campos">
-              <Campo id="nf-envio" rotulo="E-mail para enviar esta nota (só se for outro)" col={12}
-                dica={emailValido(f.envio_email) || !String(f.envio_email || "").trim() ? "Em branco: a nota vai para o e-mail do pedido. Preencha quando esta nota é de outra pessoa que quer receber no e-mail dela." : "Esse e-mail não parece válido."}>
-                <Texto id="nf-envio" type="email" valor={f.envio_email || ""} aoMudar={definir("envio_email")} placeholder="nome@exemplo.com" />
-              </Campo>
+              <Campo id="nf-nome" rotulo="Nome do hóspede ou empresa" col={12}><Texto id="nf-nome" valor={f.tomador_nome} aoMudar={definirQuem("tomador_nome")} placeholder="Como está no documento" /></Campo>
+              <Campo id="nf-doc" rotulo="CPF ou CNPJ" col={6} dica={<DaReceita empresa={empresa} />}><Documento id="nf-doc" valor={f.tomador_doc} aoMudar={definir("tomador_doc")} /></Campo>
+              <Campo id="nf-estada" rotulo="Nº da estada" col={6}><Texto id="nf-estada" inputMode="numeric" valor={f.estada} aoMudar={(v) => definirEstada(so(v).slice(0, 12))} placeholder="Do canto do print" /></Campo>
+              {secoes.length > 1 && (
+                <Campo id="nf-envio" rotulo="E-mail para enviar esta nota (só se for outro)" col={12}
+                  dica={<p className="nf-dica">{emailValido(f.envio_email) || !String(f.envio_email || "").trim() ? "Em branco: a nota vai para o e-mail do pedido." : "Esse e-mail não parece válido."}</p>}>
+                  <Texto id="nf-envio" type="email" valor={f.envio_email || ""} aoMudar={definir("envio_email")} placeholder="nome@exemplo.com" />
+                </Campo>
+              )}
             </div>
-          )}
-          <Endereco key={print?.url || "sem-print"} f={f} />
-        </Grupo>
+            <Endereco key={print?.url || "sem-print"} f={f} />
+          </Secao>
 
-        <Grupo titulo="Quando foi a estadia?" {...comum}>
-          <div className="nf-campos">
-            <Campo id="nf-checkin" rotulo="Check-in" col={3}><Data id="nf-checkin" valor={f.checkin} aoMudar={definir("checkin")} /></Campo>
-            <Campo id="nf-checkout" rotulo="Check-out" col={3}><Data id="nf-checkout" valor={f.checkout} aoMudar={definir("checkout")} /></Campo>
-            <Campo id="nf-diarias" rotulo="Diárias (noites)" col={3}>
-              <Texto id="nf-diarias" inputMode="numeric" valor={f.diarias} aoMudar={(v) => definir("diarias")(so(v).slice(0, 3))} placeholder={c.pelasDatas >= 0 && c.pelasDatas !== null ? `pelas datas: ${c.pelasDatas}` : "pelas datas"} />
-            </Campo>
-            <Campo id="nf-aptos" rotulo="Apartamentos" col={3}><Texto id="nf-aptos" inputMode="numeric" valor={f.apartamentos} aoMudar={(v) => definir("apartamentos")(so(v).slice(0, 2))} placeholder="1" /></Campo>
-          </div>
-        </Grupo>
+          <Secao titulo="Estadia" travado={travado} pediu={p && <PediuEstadia p={p} />}>
+            <div className="nf-campos">
+              <Campo id="nf-checkin" rotulo="Check-in" col={3}><Data id="nf-checkin" valor={f.checkin} aoMudar={definir("checkin")} /></Campo>
+              <Campo id="nf-checkout" rotulo="Check-out" col={3}><Data id="nf-checkout" valor={f.checkout} aoMudar={definir("checkout")} /></Campo>
+              <Campo id="nf-diarias" rotulo="Diárias (noites)" col={3} dica={!String(f.diarias || "").trim() && <span className="nf-selo">pelas datas</span>}>
+                <Texto id="nf-diarias" inputMode="numeric" valor={f.diarias} aoMudar={(v) => definir("diarias")(so(v).slice(0, 3))} placeholder={c.pelasDatas !== null && c.pelasDatas >= 0 ? String(c.pelasDatas) : ""} />
+              </Campo>
+              <Campo id="nf-aptos" rotulo="Apartamentos" col={3}><Texto id="nf-aptos" inputMode="numeric" valor={f.apartamentos} aoMudar={(v) => definir("apartamentos")(so(v).slice(0, 2))} placeholder="1" /></Campo>
+            </div>
+          </Secao>
 
-        <Grupo titulo="O que entra na nota?" {...comum}>
-          <div className="nf-itens">
-            {ITENS.map(({ item, campo, nome }) => (
-              <div key={item} className={`nf-item${f.inc[item] ? "" : " fora"}`}>
-                <div>
-                  <Marca marcado={f.inc[item]} rotulo={nome} aoMudar={(sim) => { guardar(`${nome} ${sim ? "incluído" : "tirado"}`); escreverForm((a) => ({ ...a, inc: { ...a.inc, [item]: sim } })); }} />
-                  {item === "diarias" && (
-                    <small>{f.inc.diarias && c.valido && c.diaria > 0
-                      ? `${detalheDasDiarias(c)} = ${brl(c.diarias)}`
-                      : "Escreva o valor de uma diária"}</small>
-                  )}
-                  {Number.isNaN(numero(f[campo])) && <small className="ruim">Valor não entendido: use 0,00</small>}
-                </div>
-                <Dinheiro id={`nf-${campo}`} rotulo={item === "diarias" ? "Valor de uma diária" : nome} valor={f[campo]}
-                  aoDigitar={(v) => escreverForm((a) => ({ ...a, [campo]: v, inc: { ...a.inc, [item]: v.trim() ? true : a.inc[item] } }))}
-                  aoArrumar={definir(campo)} />
-              </div>
-            ))}
-          </div>
-          <Descricao f={f} travado={travado} />
-        </Grupo>
+          <Secao titulo="O que entra na nota" travado={travado} pediu={p && <PediuItens p={p} c={c} f={f} aoUsar={usarValor} />}>
+            <Itens f={f} c={c} />
+          </Secao>
+
+          <Secao titulo="Descrição" travado={travado} pediu={p && <PediuDescricao p={p} />}>
+            <Descricao f={f} travado={travado} />
+          </Secao>
+        </section>
       </div>
 
       <aside className="nf-nota" aria-label="Prévia da nota">
         <div className="nf-nota-topo">
-          {print ? <AbasPilula rotulo="Ver a nota ou o print" valor={lado} aoEscolher={setLado} opcoes={[["nota", "Nota"], ["print", "Print da reserva"]]} /> : <span />}
-          {verPrint && <Botao pequeno tipo="fantasma" icone="busca" onClick={() => setAmpliada(true)}>Ver grande</Botao>}
+          {print ? <AbasPilula rotulo="Ver a nota ou o print" valor={lado} aoEscolher={setLado} opcoes={[["nota", "Nota"], ["print", "Print da reserva"]]} /> : <h3 className="nf-titulo">{emitida ? "A nota emitida" : "Como a nota vai"}</h3>}
+          {verPrint && <Botao pequeno icone="busca" onClick={() => setAmpliada(true)}>Ampliar</Botao>}
           {!verPrint && !emitida && (
-            <Botao pequeno tipo="contorno" icone="nota" desligado={!podeVer} onClick={() => setPrevista(true)}
-              titulo={podeVer ? "Abrir a nota em tamanho grande (sem valor fiscal)" : "A nota igual à do governo aparece quando os dados passarem na conferência"}>Ampliar a nota</Botao>
+            <Botao pequeno icone="busca" desligado={!podeVer} onClick={() => setPrevista(true)}
+              titulo={podeVer ? "Abrir a nota em tamanho grande (sem valor fiscal)" : "A nota igual à do governo aparece quando os dados passarem na conferência"}>Ampliar</Botao>
           )}
         </div>
         {verPrint ? <img className="nf-comparar" src={print.url} alt="Print da reserva colado" /> : podeVer ? <Danfse xml={atual.xml} base={base} cidade={cidade} /> : folha}
@@ -295,8 +306,6 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
           </>
         )}
       </aside>
-
-      {barra}
 
       {ampliada && print && (
         <Janela titulo="Print da reserva" largura={1200} aoFechar={() => setAmpliada(false)}>

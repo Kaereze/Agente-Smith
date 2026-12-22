@@ -13,6 +13,9 @@ export function baseDoHotel(base, id) {
   return id === "cecomtur" ? { ...base, nome: h.nome } : { ...base, ...h };
 }
 
+// Filtros da lista de pendentes. Ficam na memória (não no disco): voltar da conferência encontra a lista como estava; abrir o Painel mostra tudo.
+export const SEM_FILTRO = { busca: "", situacao: "todas", agente: "", regiao: "" };
+
 const inicial = () => ({
   aba: "pendentes",  // "pendentes" (os pedidos do formulário), "emitir" ou "historico"
   etapa: "reserva",    // "reserva" (o print) ou "conferente" (dados + prévia da nota)
@@ -21,6 +24,8 @@ const inicial = () => ({
   form: formVazio(),
   hotel: "cecomtur",  // de qual hotel é a nota preenchida à mão (ver hotelDaTela)
   hotelLista: "",      // hotel escolhido na lateral dos Pendentes ("" = todos); não vai para o disco
+  filtros: { ...SEM_FILTRO, novoPrimeiro: false },   // novoPrimeiro: a ordem da lista (o padrão é o mais antigo primeiro)
+  ultimo: "",          // chave do último pedido aberto: ao voltar, a lista para nele
   leitura: null,       // resposta de /api/ler_reserva
   print: null,         // { url, arquivo, lendo, etapa, progresso, confianca, texto, erro }
   resposta: null,      // { chave, r }: conferência do que está em "chave"
@@ -90,7 +95,7 @@ export function esquecerHistoria() { historia.length = 0; }
 export function limpar(tudo = false) {
   if (estado.print?.url) URL.revokeObjectURL(estado.print.url);
   if (tudo) esquecerHistoria();
-  const { hotel, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas, leituras, solicitacoes, duvidosas } = estado;
-  estado = tudo ? { ...inicial(), prontas, rascunhos, leituras, feitas, escondidas, duvidosas } : { ...inicial(), hotel, aba: estado.aba, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas, leituras, solicitacoes, duvidosas };
+  const { hotel, hotelLista, filtros, ultimo, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas, leituras, solicitacoes, duvidosas } = estado;
+  estado = tudo ? { ...inicial(), prontas, rascunhos, leituras, feitas, escondidas, duvidosas } : { ...inicial(), hotel, hotelLista, filtros, ultimo, aba: estado.aba, emitidas, historico, erroHistorico, pendentes, erroPendentes, infoPendentes, novas, prontas, feitas, rascunhos, escondidas, leituras, solicitacoes, duvidosas };
   ouvintes.forEach((f) => f());
 }

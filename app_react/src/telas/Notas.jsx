@@ -2,7 +2,8 @@
 // envia a nota é o projeto NFS-e Automática, que roda no PC que o hospeda e é alcançado por /nfse/ (direto ou pela rede dos PCs).
 // Quem não é o administrador continua vendo a página como antes. As solicitações dos hóspedes continuam na Caixa de entrada.
 // Desligada no PC que a hospeda: o João digita a senha do certificado aqui e o Painel a liga sem janela preta (ADR-17).
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import "./notas/Notas.css";   // antes das telas: a folha de cada uma ajusta as peças comuns
 import { api } from "../api.js";
 import Botao from "../componentes/Botao.jsx";
 import Etiqueta from "../componentes/Etiqueta.jsx";
@@ -16,20 +17,20 @@ import { BASE_DEMO, ligarDemo } from "./notas/demo.js";
 import { carregarHistorico, carregarPendentes, definirHoteis } from "./notas/acoes.js";
 import { baseDoHotel, desfazerUltima, hotelDaTela, ler, limpar, mudar, useLoja } from "./notas/loja.js";
 import { useAvisos } from "../componentes/Avisos.jsx";
-import { definirEstilo, formatarDoc } from "./notas/regras.js";
-import "./notas/Notas.css";
+import { definirEstilo } from "./notas/regras.js";
+import { hoteisNaOrdem, naFila } from "./notas/organizar.js";
 
 let baseGuardada = null;   // voltar para esta aba não pisca "procurando…"
-const percentual = (v) => (v === null || v === undefined || v === "" ? "-" : String(v).replace(".", ","));
 
-function Ligada({ base, podeLigar, sair, aoDesligar }) {
+function Ligada({ base, estado, podeLigar, sair, aoDesligar }) {
   const { registrarDesfazer } = useAvisos();
   useEffect(() => registrarDesfazer(desfazerUltima), [registrarDesfazer]);   // Ctrl+Z
   const loja = useLoja();
-  const { aba, historico, emissao, pendentes, prontas, feitas, ativo } = loja;
+  const { aba, etapa, emissao, pendentes } = loja;
+  // Os hotéis na ordem da Caixa de entrada, com o agente e a região de cada um. Projeto de um hotel só não manda a lista: é o próprio.
+  const hoteis = useMemo(() => (base.hoteis?.length ? hoteisNaOrdem(base.hoteis, estado) : [{ ...base, id: "cecomtur" }]), [base, estado?.pcs, estado?.hoteis, estado?.pc]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Só a aba Emitir muda de hotel; pendentes, histórico e envio continuam sendo os do Cecomtur.
   const doHotel = baseDoHotel(base, aba === "emitir" ? hotelDaTela(loja) : aba === "pendentes" && loja.hotelLista ? loja.hotelLista : "cecomtur");
-  const real = doHotel.perfil === "producao";
   definirEstilo(doHotel.descricao_estilo);   // a prévia da descrição segue o formato da nota real do hotel (ex.: Rondonópolis)
   useEffect(() => { if (base.emissao) carregarHistorico(); }, [base.emissao, base.token]);
   definirHoteis(base.hoteis);   // antes dos efeitos: os pendentes já saem com os outros hotéis
@@ -52,39 +53,43 @@ function Ligada({ base, podeLigar, sair, aoDesligar }) {
     document.addEventListener("visibilitychange", volta);
     return () => { vivo = false; clearTimeout(relogio); window.removeEventListener("online", volta); document.removeEventListener("visibilitychange", volta); };
   }, []);
-  const esperando = (pendentes || []).filter((p) => !feitas.includes(p.chave));
+  const esperando = naFila(loja);
+  const dias = doHotel.certificado_dias;   // na lista, cada hotel mostra o dele; aqui vai o de quem emite
+  const etiquetas = (
+    <>
+      {doHotel.perfil !== "producao" && <Etiqueta tipo="azul" icone="alerta">Modo de teste: não vale como nota</Etiqueta>}
+      {(aba === "emitir" || !base.hoteis?.length) && Number.isInteger(dias) && dias <= 30 && (
+        <Etiqueta tipo={dias < 0 ? "vermelho" : "ambar"} icone="alerta">{dias < 0 ? "Certificado vencido: a nota será recusada" : `Certificado vence em ${dias} ${dias === 1 ? "dia" : "dias"}`}</Etiqueta>
+      )}
+      {podeLigar && aba !== "emitir" && <Botao pequeno tipo="fantasma" icone="cadeado" desligado={!!emissao?.enviando} onClick={sair}>Sair do certificado</Botao>}
+    </>
+  );
+  const conferindo = aba === "emitir" && etapa === "conferente";   // na conferência, o lugar das abas é da barra de Conferir e Emitir
+  const papel = useRef(null);
+  useLayoutEffect(() => { if (papel.current && !(aba === "pendentes" && ler().ultimo)) papel.current.scrollTop = 0; }, [aba]);   // no celular a página rola inteira: cada seção começa do alto (a lista volta ao pedido de onde ele saiu)
   return (
-    <main className="principal vidro nf">
+    <main ref={papel} className={`principal nf${conferindo ? " conferindo" : ""}`}>
       <div className="nf-tela">
-      <CabecalhoTela icone="nota" titulo="Notas fiscais"
-        explica={`NFS-e · ${aba === "pendentes" && !loja.hotelLista ? "" : `CNPJ ${formatarDoc(doHotel.prestador_cnpj)} · ${doHotel.municipio} · `}série ${doHotel.serie} · ${doHotel.p_tot_trib_sn ? `Simples Nacional, tributos aprox. ${percentual(doHotel.p_tot_trib_sn)}` : `tributos aprox. ${(doHotel.p_tot_trib || []).map(percentual).join(" / ")}`}%`}>
-        {(aba === "emitir" || aba === "pendentes") && (   // em qual hotel está / em qual se emite: no meio do cabeçalho, no estilo das etiquetas
-          <span className="nf-hotel-meio" role="status">
-            <small>{aba === "emitir" ? "Emitindo em" : "Pedidos de"}</small>
-            <b>{aba === "pendentes" && !loja.hotelLista ? "Todos os hotéis" : doHotel.nome}</b>
-            {!(aba === "pendentes" && !loja.hotelLista) && doHotel.municipio && <small>{doHotel.municipio}</small>}
-          </span>
+        {aba === "pendentes" ? <Pendentes base={base} hoteis={hoteis} etiquetas={etiquetas} aoDesligar={aoDesligar} />
+          : aba === "emitir" ? <Emitir base={doHotel} etiquetas={etiquetas} aoDesligar={aoDesligar} />
+            : (
+              <>
+                <CabecalhoTela icone="nota" titulo="Notas fiscais" explica={aba === "historico" ? "Notas emitidas hoje e ontem" : "Enviar as notas prontas aos hóspedes"}>{etiquetas}</CabecalhoTela>
+                <div className="nf-rola nf-secao">{aba === "historico" ? <Historico hoteis={base.hoteis} /> : <Enviar hoteis={base.hoteis} />}</div>
+              </>
+            )}
+        {!conferindo && (
+          <nav className="nf-baixo" aria-label="Seções de Notas fiscais">
+            <AbasPilula rotulo="Pendentes, histórico ou enviar" valor={aba} aoEscolher={(v) => mudar({ aba: v })}
+              opcoes={[["pendentes", pendentes ? `Pendentes (${esperando.length})` : "Pendentes"], ["historico", "Histórico"], ["enviar", "Enviar"]]} />
+          </nav>
         )}
-        {!real && <Etiqueta tipo="azul" icone="alerta">Modo de teste: não vale como nota</Etiqueta>}
-        {!(base.hoteis?.length > 1) && (base.hoteis || []).filter((h) => Number.isInteger(h.certificado_dias) && h.certificado_dias <= 30).map((h) => (
-          <Etiqueta key={h.id} tipo="ambar" icone="alerta">{h.certificado_dias < 0 ? `Certificado de ${h.nome} VENCIDO` : `Certificado de ${h.nome} vence em ${h.certificado_dias} ${h.certificado_dias === 1 ? "dia" : "dias"}`}</Etiqueta>
-        ))}
-        {aba === "emitir" && base.hoteis?.length > 1 && Number.isInteger(doHotel.certificado_dias) && doHotel.certificado_dias < 0 && (
-          <Etiqueta tipo="vermelho" icone="alerta">Certificado de {doHotel.nome} VENCIDO: a nota será recusada</Etiqueta>
-        )}
-        {podeLigar && <Botao pequeno icone="cadeado" desligado={!!emissao?.enviando} onClick={sair}>Sair do certificado</Botao>}
-      </CabecalhoTela>
-      {aba === "historico" ? <Historico hoteis={base.hoteis} /> : aba === "enviar" ? <Enviar hoteis={base.hoteis} /> : aba === "pendentes" ? <Pendentes base={base} aoDesligar={aoDesligar} /> : <Emitir base={doHotel} aoDesligar={aoDesligar} />}
-      <nav className="nf-baixo" aria-label="Seções de Notas fiscais">
-        <AbasPilula rotulo="Pendentes, histórico ou enviar" valor={aba} aoEscolher={(v) => mudar({ aba: v })}
-          opcoes={[["pendentes", pendentes ? `Pendentes (${esperando.length})` : "Pendentes"], ["historico", "Histórico"], ["enviar", "Enviar"]]} />
-      </nav>
       </div>
     </main>
   );
 }
 
-export default function Notas({ irPara, admin, demo = false }) {
+export default function Notas({ irPara, admin, estado, demo = false }) {
   ligarDemo(demo);   // antes de qualquer leitura: na demonstração a aba usa só dados inventados
   const [situacao, setSituacao] = useState(demo ? "ligada" : admin ? (baseGuardada ? "ligada" : "verificando") : "sem_acesso");   // verificando · ligada · desligada · sem_acesso
   const [base, setBase] = useState(demo ? BASE_DEMO : baseGuardada);
@@ -156,7 +161,7 @@ export default function Notas({ irPara, admin, demo = false }) {
   }
   const perdeu = () => { baseGuardada = null; setSituacao("verificando"); setTentativa((n) => n + 1); };
 
-  if (situacao === "ligada" && base) return <Ligada base={base} podeLigar={podeLigar} sair={sair} aoDesligar={perdeu} />;
+  if (situacao === "ligada" && base) return <Ligada base={base} estado={estado} podeLigar={podeLigar} sair={sair} aoDesligar={perdeu} />;
 
   if (situacao === "sem_acesso") {
     return (

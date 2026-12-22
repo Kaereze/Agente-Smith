@@ -4,6 +4,7 @@
 import { api } from "../../api.js";
 import { lerPrint } from "./ocr.js";
 import { guardar, ler, mudar } from "./loja.js";
+import { emDemo } from "./demo.js";
 
 export const ehPdf = (nome) => /\.pdf$/i.test(nome || "");
 export const ehImagem = (nome) => /\.(png|jpe?g|bmp|webp)$/i.test(nome || "");
@@ -17,6 +18,7 @@ const paraBase64 = (arquivo) => new Promise((ok, erro) => {
 
 // { nome, arquivo (Blob) } ou { nome, b64 } -> { ok, valor, trecho, motivo }
 export async function lerNotaFornecedor({ nome, arquivo, b64 }) {
+  if (emDemo()) return { ok: true, valor: "640,00", trecho: "VALOR A FATURAR: R$ 640,00 (exemplo inventado)", motivo: "" };   // nada é lido na demonstração
   try {
     if (ehPdf(nome)) return await api("/api/nfse/nota_fornecedor", { b64: b64 || await paraBase64(arquivo) });
     const { texto } = await lerPrint(arquivo, () => {});

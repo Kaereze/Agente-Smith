@@ -135,7 +135,7 @@ function Painel({ tela, irPara }) {
         {tela === "visao" && <VisaoGeral carga={carga} r={r} agente={estado?.agente} irPara={irPara} soVer={!!estado?.so_ver} saude={estado?.saude} />}
         {tela === "robo" && <Robo carga={carga} estado={estado} r={r} reler={reler} admin={admin} irPara={irPara} />}
         {tela === "maquinas" && admin && <Monitoramento estado={estado} />}
-        {tela === "fila" && <Notas irPara={irPara} admin={admin || !!estado?.nfse} demo={!!estado?.demo} />}
+        {tela === "fila" && <Notas irPara={irPara} admin={admin || !!estado?.nfse} estado={estado} demo={!!estado?.demo} />}
         {tela === "agentes" && admin && <Agentes />}
         {tela === "gerencia" && <Gerencia admin={admin} />}
         <Rodape estado={estado} erro={erro} demo={!!estado?.demo} lidoEm={lidoEm} irPara={irPara} admin={admin} tema={tema} trocarTema={trocarTema}
