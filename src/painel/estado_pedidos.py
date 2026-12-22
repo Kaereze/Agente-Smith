@@ -89,9 +89,9 @@ class PedidosMixin:
         resolvido). Os outros continuam indo pra Visão geral e Gerência (resolvida some depois de 24 h)."""
         chave = (dias, getattr(self, "versao_dados", 0), id(getattr(self, "pedidos_caixa", None)),
                  datetime.datetime.now().strftime("%Y%m%d%H"))   # a hora entra: "resolvida há 24 h" muda com o relógio
-        pronta = getattr(self, "_fila_pronta", None)
-        if pronta and pronta[0] == chave:
-            return pronta[1]
+        prontas = getattr(self, "_filas_prontas", None)   # uma lista pronta por período (dias): a volta e a tela não se atropelam
+        if prontas and chave in prontas:
+            return prontas[chave]
         limite = (datetime.datetime.now() - datetime.timedelta(hours=RESOLVIDA_HORAS)).isoformat(timespec="seconds")
         with self.lock:
             sols, caixas = list(self.solicitacoes), dict(getattr(self, "pedidos_caixa", {}) or {})
@@ -109,7 +109,12 @@ class PedidosMixin:
                 extra = dados.montar_fila([s for s in sols if s["chave"] in faltam], self.estados)
             saida += [{**s, "na_caixa": na_caixa[s["chave"]]} for s in hospedes.marcar(extra)]
         saida += sem_pedido
-        self._fila_pronta = (chave, saida)
+        # Só valem as listas da mesma versão dos dados e da mesma hora; guarda no máximo 4 períodos diferentes.
+        prontas = {k: v for k, v in (getattr(self, "_filas_prontas", None) or {}).items() if k[1:] == chave[1:]}
+        if len(prontas) >= 4:
+            prontas.pop(next(iter(prontas)))
+        prontas[chave] = saida
+        self._filas_prontas = prontas
         return saida
 
     def resumo_caixa(self):
@@ -127,6 +132,6 @@ class PedidosMixin:
         """Monta já, no ciclo de fundo, a lista de pedidos que a tela pede ao saber da novidade. Antes quem pagava a montagem
         (~0,4 s com tudo livre, vários segundos com o servidor ocupado) era a primeira consulta da tela depois de cada mudança."""
         try:
-            self.fila_da_tela(getattr(self, "dias_pedidos_pela_tela", None) or 60)   # o período que a tela pediu por último (60 = o padrão dela)
+            self.fila_da_tela(getattr(self, "dias_pedidos_pela_tela", None) or 30)   # o período que a tela pediu por último (30 = o que ela pede)
         except Exception as e:
             logger.debug(f"preparar a lista para a tela: {str(e)[:100]}")

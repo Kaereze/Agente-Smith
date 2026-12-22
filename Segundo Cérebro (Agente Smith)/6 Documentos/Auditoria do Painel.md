@@ -219,6 +219,17 @@ internet, falta de luz, PC lento ou travado. Feito na ramificação de trabalho,
 - **Queda de internet / Painel travado:** a lista fica na tela com aviso "a lista é a das HH:MM"; nova tentativa em 5, 10, 20, 40 s e depois 1 min;
   volta a tentar na hora quando a internet volta ou a janela é reaberta; leitura limitada a 45 s e uma por vez; primeira leitura lenta mostra "Tentar de novo".
 - **Falta de luz / F5:** já valia (notas conferidas e rascunhos ficam no navegador por 3 dias, `persistencia.js`); nada mudou.
+- **Medição no Servidor RA (21/12, 4,4 h desde as 16:54, só leitura):** volta completa média 5,1 s / p95 8 s / pior 83 s (789 voltas); `ler_central`
+  média 0,85 s / pior 37 s; `GET /api/estado` média 0,44 s / p95 2,3 s / pior 10,5 s em 5.399 pedidos, com ~165 lentos por hora, inclusive à noite;
+  `GET /api/correio` média 0,13 s. Ruído do log: 328 linhas em 24 h (1 erro, 89 avisos, todos "lento"), contra ~10 mil avisos por semana em 07/12.
+- **Causa achada (cache da lista de pedidos):** a volta preparava a lista de 60 dias (`app_servidor.py`), a tela pede 30 (`usePainel.js`) e o cache
+  só guardava um período: toda volta trocava o cache e o próximo pedido da tela refazia o cálculo. Corrigido (um resultado por período, até 4) com
+  teste `testes/test_fila_pronta_por_periodo.py`. **Falta medir o ganho com dados reais depois de publicar.**
+- **Central (`C:\ServidorCentral\central.sqlite`):** 62 MB mais 33 MB de arquivo de escrita (WAL), 102 mil linhas. Maiores abas: Log de Envios (35,6 mil linhas,
+  13,5 MB), Tratamento (35,3 mil, 7,5 MB), Envios_NF_Anexos (3,6 MB), Atividade_Robo (17,7 mil, 3,1 MB). Crescem sem limite: precisa de regra de poda.
+- **PCs (21:30):** os 4 PCs de trabalho e o de Camila na versão `ac2e13d`, Outlook aberto. Ingrid (`DESKTOP-EGTM86R`, visto em 03/12, versão `03928b2`) e PC de casa
+  (`DESKTOP-7J2E10S`, 26/11, `c3bc591`) estão parados e velhos.
+- **Não medido:** leitura do Outlook em cada PC (o Servidor RA não tem Outlook e não se abre o do chefe); precisa do `/api/desempenho` do PC do João.
 - **Teste novo:** `testes/test_tela_notas_pendentes.py` (3 testes, hóspedes inventados).
 - **Ainda não coberto:** a tela de emissão em si cair no meio de uma emissão (já tem o "não sei se saiu"), PC que demora para voltar depois de reiniciar
   (a tela de emissão fica desligada e exige a senha, ADR-17), e o Painel principal sem rede (só a Notas foi tratada).

@@ -271,7 +271,7 @@ class Estado(CorreioMixin, RedeMixin, EnvioMixin, RelatorioMixin, CadastroMixin,
             except Exception:
                 logger.debug("lido no Outlook", exc_info=True)
             try:   # deixa a lista da tela pronta: quem abre o Painel não espera o cálculo (usuário, 11/10/2026)
-                self.fila_da_tela(60)
+                self.fila_da_tela(getattr(self, "dias_pedidos_pela_tela", None) or 30)   # o mesmo período que a tela pede (antes 60: a lista pronta nunca servia)
             except Exception:
                 logger.debug("lista pronta da tela", exc_info=True)
         except Exception as e:

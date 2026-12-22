@@ -237,7 +237,7 @@ def test_lista_de_pedidos_fica_pronta_para_o_periodo_que_a_tela_pediu(monkeypatc
     app_servidor.Estado.preparar_para_a_tela(estado)
     del estado.dias_pedidos_pela_tela
     app_servidor.Estado.preparar_para_a_tela(estado)
-    assert chamadas == [60, 60]                                  # o pedido da tela; sem pedido ainda, o padrão dela (60)
+    assert chamadas == [60, 30]                                  # o pedido da tela; sem pedido ainda, os 30 dias que a tela pede (usePainel.js)
 
 
 def test_preparar_a_lista_nunca_derruba_o_ciclo():
