@@ -1,5 +1,7 @@
 // Conversa com o projeto de NFS-e pela ponte do Painel (/nfse/...). O código da tela (X-Tela-Token) só existe com o
 // certificado ligado e vai em todo pedido; emitir e ler o histórico exigem ele.
+import { emDemo } from "./demo.js";
+
 let codigo = "";
 export const usarCodigo = (c) => { codigo = c || ""; };
 
@@ -18,6 +20,7 @@ async function falar(caminho, corpo) {
 
 // Leitura, conferência e histórico: nada é enviado ao governo, então dá para tentar de novo sem risco.
 export async function pedir(caminho, corpo) {
+  if (emDemo()) return caminho.includes("historico") ? { notas: [] } : {};   // demonstração: nada sai do Painel
   const { status, corpo: j } = await falar(caminho, corpo);
   if (status === 403 || status === 503) throw new TelaDesligada(j?.erro || "A tela de emissão não está ligada.");
   if (status !== 200 || !j) {
@@ -30,6 +33,7 @@ export async function pedir(caminho, corpo) {
 
 // Emitir: só se acredita numa resposta que diz se a nota saiu. Qualquer outra coisa é "não sei", nunca "não saiu".
 export async function emitir(corpo) {
+  if (emDemo()) return { emitida: false, erro: "Demonstração: nada é emitido." };
   const naoSei = "Não consegui falar com a tela (o programa foi fechado?). NÃO sei se a nota saiu: consulte antes de tentar de novo.";
   try {
     const { status, corpo: j } = await falar("api/emitir", corpo);

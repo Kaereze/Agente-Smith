@@ -287,7 +287,7 @@
 .nf-pend-progresso p { margin: 0; font-size: var(--tx-4); color: var(--texto2); } .nf-pend-progresso b { font-size: var(--tx-6); color: var(--texto); line-height: 1; margin-right: var(--esp-1); }
 .nf-barra { height: 6px; border-radius: var(--raio-1); background: var(--vidro-borda); overflow: hidden; } .nf-barra i { display: block; height: 100%; background: var(--verde); border-radius: var(--raio-1); transition: width var(--mov-normal); }
 .nf-pend-lista { gap: 0; border: 1px solid var(--vidro-borda); border-radius: var(--raio-1); }
-.nf-pend-cab, .nf-pend { display: grid; grid-template-columns: minmax(190px, 1.7fr) 150px 96px minmax(150px, 1.2fr) 64px minmax(120px, .9fr) 150px; align-items: center; gap: var(--esp-1) var(--esp-4); }
+.nf-pend-cab, .nf-pend { display: grid; grid-template-columns: minmax(170px, 1.6fr) 140px 88px minmax(200px, 1.3fr) 56px minmax(120px, .9fr) 112px; align-items: center; gap: var(--esp-1) var(--esp-4); }
 .nf-pend-cab { padding: var(--esp-2) var(--esp-4) var(--esp-2) var(--esp-5); font-size: var(--tx-1); font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--apagado); }
 .nf-pend { padding: var(--esp-2) var(--esp-3) var(--esp-2) var(--esp-5); border-radius: 0; background: transparent; box-shadow: none; border-top: 1px solid var(--vidro-borda); }
 .nf-pend:first-child { border-top: 0; }

@@ -31,6 +31,13 @@ def notas(navegador, painel_demo):  # noqa: F811  (as peças importadas acima)
     pg = ctx.new_page()
     pg.erros, pg.rede, pg.chamadas = [], rede, []
     pg.on("pageerror", lambda e: pg.erros.append(f"JS: {e}"))
+    def sem_demo(r):   # este grupo simula a tela de emissão de verdade: o Painel de teste não pode se declarar "demonstração"
+        resposta = r.fetch()
+        corpo = resposta.json()
+        if "demo" in corpo:
+            corpo["demo"] = False
+        r.fulfill(response=resposta, json=corpo)
+    pg.route("**/api/estado*", sem_demo)
     pg.route("**/api/nfse/sessao", lambda r: r.fulfill(json={"ok": True, "entrar": False}))
     pg.route("**/nfse/api/base", lambda r: r.fulfill(json=BASE))
     pg.route("**/nfse/api/**", lambda r: r.fulfill(json={"notas": []} if "historico" in r.request.url else {}))
@@ -79,3 +86,22 @@ def test_a_nota_da_direita_nao_sai_da_tela_e_rola_dentro_de_si(notas):
     r = notas.evaluate("(()=>{const n=document.querySelector('.nf-nota'); const b=n.getBoundingClientRect(); return {top:b.top, bottom:b.bottom, rola:n.scrollHeight>n.clientHeight, janela:innerHeight}})()")
     assert r["rola"]                       # a nota alta rola dentro do painel
     assert 0 <= r["top"] and r["bottom"] <= r["janela"] - 64   # e o painel fica inteiro à vista, acima da barra de baixo
+
+
+def test_demonstracao_mostra_a_aba_com_hospedes_inventados_e_nao_emite(navegador, painel_demo):  # noqa: F811
+    """No modo demonstração (PAINEL_DEMO_EM_CASA.bat) a aba Notas funciona sem a tela de emissão: lista, hotéis e conferência."""
+    ctx = navegador.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    erros = []
+    pg.on("pageerror", lambda e: erros.append(f"JS: {e}"))
+    chamadas = []
+    pg.on("request", lambda r: chamadas.append(r.url) if "/nfse/" in r.url else None)   # nada fala com a tela de emissão
+    pg.goto(f"{painel_demo}/v2/#fila")
+    pg.wait_for_selector(".nf-pend", timeout=15000)
+    assert pg.locator(".nf-pend").count() >= 10
+    pg.click(".nf-pend-acoes .botao")
+    pg.wait_for_selector(".nf-nota", timeout=8000)
+    assert pg.locator("button:has-text('Emitir')").first.is_disabled()   # emissão desligada na demonstração
+    assert chamadas == [], chamadas
+    assert not erros, erros
+    ctx.close()

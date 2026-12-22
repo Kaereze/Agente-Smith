@@ -12,6 +12,7 @@ import Historico from "./notas/Historico.jsx";
 import Enviar from "./notas/Enviar.jsx";
 import Pendentes from "./notas/Pendentes.jsx";
 import { usarCodigo } from "./notas/conversa.js";
+import { BASE_DEMO, ligarDemo } from "./notas/demo.js";
 import { carregarHistorico, carregarPendentes, definirHoteis } from "./notas/acoes.js";
 import { baseDoHotel, desfazerUltima, hotelDaTela, ler, limpar, mudar, useLoja } from "./notas/loja.js";
 import { useAvisos } from "../componentes/Avisos.jsx";
@@ -83,9 +84,10 @@ function Ligada({ base, podeLigar, sair, aoDesligar }) {
   );
 }
 
-export default function Notas({ irPara, admin }) {
-  const [situacao, setSituacao] = useState(admin ? (baseGuardada ? "ligada" : "verificando") : "sem_acesso");   // verificando · ligada · desligada · sem_acesso
-  const [base, setBase] = useState(baseGuardada);
+export default function Notas({ irPara, admin, demo = false }) {
+  ligarDemo(demo);   // antes de qualquer leitura: na demonstração a aba usa só dados inventados
+  const [situacao, setSituacao] = useState(demo ? "ligada" : admin ? (baseGuardada ? "ligada" : "verificando") : "sem_acesso");   // verificando · ligada · desligada · sem_acesso
+  const [base, setBase] = useState(demo ? BASE_DEMO : baseGuardada);
   const [motivo, setMotivo] = useState("");
   const [tentativa, setTentativa] = useState(0);
   const [podeLigar, setPodeLigar] = useState(false);   // a tela é deste PC: mostra o campo de senha
@@ -96,6 +98,7 @@ export default function Notas({ irPara, admin }) {
   const { recado } = useAvisos();
 
   useEffect(() => {
+    if (demo) { setBase(BASE_DEMO); setSituacao("ligada"); return undefined; }
     if (!admin) { setSituacao("sem_acesso"); return undefined; }
     let vivo = true;
     (async () => {
@@ -123,7 +126,7 @@ export default function Notas({ irPara, admin }) {
       }
     })();
     return () => { vivo = false; };
-  }, [admin, tentativa]);
+  }, [admin, tentativa, demo]);
 
   async function entrar(ev) {
     ev.preventDefault();

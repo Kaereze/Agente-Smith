@@ -2,6 +2,7 @@
 import { api } from "../../api.js";
 import { pedir } from "./conversa.js";
 import { ler, mudar } from "./loja.js";
+import { emDemo, pendentesDemo } from "./demo.js";
 
 export async function carregarHistorico() {
   try {
@@ -47,6 +48,11 @@ export function carregarPendentes() {
   lendoPendentes ||= (async () => {
     mudar({ lendoLista: true });
     try {
+      if (emDemo()) {   // demonstração: hóspedes inventados, nada vem da planilha nem do Outlook
+        const p = pendentesDemo();
+        mudar({ pendentes: p, erroPendentes: "", falhasLista: 0, lidaEm: Date.now(), infoPendentes: { sem_pedido: 0, emails: p.length, por_hotel: null } });
+        return;
+      }
       const espera = new Promise((_, falha) => setTimeout(() => falha(new Error("demorou")), ESPERA_MAXIMA_MS));
       const r = await Promise.race([api("/api/nfse/pendentes", { hoteis: outrosHoteis }), espera]);
       if (!r?.ok) { mudar((e) => ({ erroPendentes: r?.motivo || "Não consegui ler os pendentes.", falhasLista: e.falhasLista + 1 })); return; }

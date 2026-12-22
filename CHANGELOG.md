@@ -10,6 +10,8 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
 ## [Não publicado]
+### Adicionado
+- Demonstração da aba Notas fiscais (`PAINEL_DEMO_EM_CASA.bat`): lista, hotéis e conferência com hóspedes inventados, sem tela de emissão, sem certificado e sem emitir nada. Ajuste nas colunas da lista de pendentes.
 
 ## [2026.12.21.5] — 2026-12-21 (Notas fiscais mais simples e Painel mais rápido)
 ### Mudou
