@@ -19,6 +19,10 @@ Com o notebook sem memória, as leituras formavam fila, cada PC desistia aos 20 
 quem já tinha ido embora e o vigia encerrava tudo aos 2 min, em ciclo. Agora: (1) quem lê usa conexões próprias, só de leitura (o
 WAL do SQLite deixa ler e gravar ao mesmo tempo); (2) no máximo `LEITORES` leituras de abas ao mesmo tempo; (3) pedido de quem já
 desistiu é descartado; (4) a resposta é montada com o texto que já está no banco, sem decodificar linha por linha.
+
+Inserir no topo sem renumerar (mesmo incidente): pôr UMA linha no topo do registro de envios regravava as 35 mil linhas dele, 2 a 3 s
+com o banco trancado. Agora a linha `n` da aba fica guardada com o número `n + base` (tabela `bases`): inserir ou apagar no topo só
+muda a base e o cabeçalho. Quem usa os métodos não percebe. Para voltar a um programa de antes disto, rodar `normalizar()` primeiro.
 """
 import contextlib
 import json
@@ -36,6 +40,7 @@ _FAIXA = re.compile(r"^([A-Za-z]+)(\d*)(?::([A-Za-z]*)(\d*))?$")       # A100:H 
 TEMPO_MAXIMO_DE_ESPERA = 25.0   # segundos que `esperar_mudanca` pode segurar uma chamada
 LEITORES = 3                    # leituras de abas ao mesmo tempo, cada uma com a sua conexão; as outras esperam a vez
 CONFERE_DESISTENCIA_A_CADA = 1.0   # segundos: quem espera a vez confere se o PC que pediu ainda está lá
+_FORA = 10 ** 12                # número de linha que aba nenhuma alcança: por onde passam as linhas que estão mudando de número
 ESPERA_DO_CHECKPOINT = 10.0     # segundos esperando as leituras em andamento terminarem para o WAL poder encolher
 
 
@@ -89,6 +94,7 @@ class Armazem:
             CREATE TABLE IF NOT EXISTS abas (p TEXT NOT NULL, aba TEXT NOT NULL, PRIMARY KEY (p, aba));
             CREATE TABLE IF NOT EXISTS linhas (p TEXT NOT NULL, aba TEXT NOT NULL, n INTEGER NOT NULL, v TEXT NOT NULL,
                                                PRIMARY KEY (p, aba, n));
+            CREATE TABLE IF NOT EXISTS bases (p TEXT NOT NULL, aba TEXT NOT NULL, b INTEGER NOT NULL, PRIMARY KEY (p, aba));
             CREATE TABLE IF NOT EXISTS versoes (p TEXT NOT NULL, aba TEXT NOT NULL, v INTEGER NOT NULL, PRIMARY KEY (p, aba));
             CREATE TABLE IF NOT EXISTS meta (chave TEXT PRIMARY KEY, valor TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS pedidos (id TEXT PRIMARY KEY, quando REAL NOT NULL, resultado TEXT NOT NULL);
@@ -210,28 +216,53 @@ class Armazem:
         if not self._existe(p, aba):
             raise ErroArmazem(f"A aba '{aba}' não existe")
 
+    @staticmethod
+    def _base(con, p, aba):
+        """Quanto somar ao número da linha para achar onde ela está guardada (0 = no próprio número)."""
+        r = con.execute("SELECT b FROM bases WHERE p=? AND aba=?", (p, aba)).fetchone()
+        return r[0] if r else 0
+
     def _fim(self, p, aba):
         """Número da última linha que tem algo (0 se a aba está vazia)."""
-        return self._con.execute("SELECT COALESCE(MAX(n), 0) FROM linhas WHERE p=? AND aba=?", (p, aba)).fetchone()[0]
+        maior = self._con.execute("SELECT MAX(n) FROM linhas WHERE p=? AND aba=?", (p, aba)).fetchone()[0]
+        return 0 if maior is None else maior - self._base(self._con, p, aba)
 
     def _deslocar(self, p, aba, a_partir_de, quantas):
-        """Empurra (quantas > 0) ou puxa (quantas < 0) as linhas de `a_partir_de` em diante. Passa por número negativo para a
-        chave (aba, n) nunca bater com a de uma linha que ainda não andou."""
-        if quantas == 0:
+        """Empurra (quantas > 0) ou puxa (quantas < 0) as linhas de `a_partir_de` em diante. Mexe no lado menor da aba: ou nelas mesmas,
+        ou nas de cima no sentido contrário, mudando a base (no topo, isso é só o cabeçalho). Passa por números muito altos para a chave
+        (aba, n) nunca bater com a de uma linha que ainda não andou."""
+        base, fim = self._base(self._con, p, aba), self._fim(p, aba)
+        if quantas == 0 or a_partir_de > fim:
             return
-        self._con.execute("UPDATE linhas SET n = -(n + ?) WHERE p=? AND aba=? AND n >= ?", (quantas, p, aba, a_partir_de))
-        self._con.execute("UPDATE linhas SET n = -n WHERE p=? AND aba=? AND n < 0", (p, aba))
+        corte = a_partir_de + base
+        if a_partir_de - 1 < fim - a_partir_de + 1:   # há menos linhas acima do que daqui para baixo
+            self._con.execute("INSERT INTO bases (p, aba, b) VALUES (?,?,?) ON CONFLICT(p, aba) DO UPDATE SET b = excluded.b",
+                              (p, aba, base - quantas))
+            self._con.execute("UPDATE linhas SET n = n + ? WHERE p=? AND aba=? AND n < ?", (_FORA - quantas, p, aba, corte))
+        else:
+            self._con.execute("UPDATE linhas SET n = n + ? WHERE p=? AND aba=? AND n >= ?", (_FORA + quantas, p, aba, corte))
+        self._con.execute("UPDATE linhas SET n = n - ? WHERE p=? AND aba=? AND n >= ?", (_FORA, p, aba, _FORA // 2))
 
-    def _gravar_linha(self, p, aba, n, linha):
+    def normalizar(self):
+        """Volta toda aba a guardar a linha `n` com o número `n`. Só serve para voltar a um programa de antes de 22/12/2026."""
+        with self._transacao():
+            for p, aba, base in self._con.execute("SELECT p, aba, b FROM bases").fetchall():
+                self._con.execute("UPDATE linhas SET n = n + ? WHERE p=? AND aba=?", (_FORA - base, p, aba))
+                self._con.execute("UPDATE linhas SET n = n - ? WHERE p=? AND aba=?", (_FORA, p, aba))
+            self._con.execute("DELETE FROM bases")
+
+    def _gravar_linha(self, p, aba, n, linha, base=None):
+        """base: para quem grava muitas linhas seguidas não perguntar de novo a cada uma."""
+        guardada = n + (self._base(self._con, p, aba) if base is None else base)
         linha = _sem_vazios_no_fim(texto(c) for c in linha)
         if linha:
             self._con.execute("INSERT OR REPLACE INTO linhas (p, aba, n, v) VALUES (?,?,?,?)",
-                              (p, aba, n, json.dumps(linha, ensure_ascii=False)))
+                              (p, aba, guardada, json.dumps(linha, ensure_ascii=False)))
         else:
-            self._con.execute("DELETE FROM linhas WHERE p=? AND aba=? AND n=?", (p, aba, n))
+            self._con.execute("DELETE FROM linhas WHERE p=? AND aba=? AND n=?", (p, aba, guardada))
 
     def _ler_linha(self, p, aba, n):
-        r = self._con.execute("SELECT v FROM linhas WHERE p=? AND aba=? AND n=?", (p, aba, n)).fetchone()
+        r = self._con.execute("SELECT v FROM linhas WHERE p=? AND aba=? AND n=?", (p, aba, n + self._base(self._con, p, aba))).fetchone()
         return json.loads(r[0]) if r else []
 
     # ---------------------------------------------------------------- leitura
@@ -272,8 +303,9 @@ class Armazem:
                     continue
                 inicio = int(m.group(2) or 1)
                 ultima_coluna = coluna_para_indice(m.group(3)) if m.group(3) else None
-            linhas, proxima = [], inicio
-            for n, v in con.execute("SELECT n, v FROM linhas WHERE p=? AND aba=? AND n >= ? ORDER BY n", (planilha_id, nome, inicio)).fetchall():
+            linhas, proxima, base = [], inicio, self._base(con, planilha_id, nome)
+            for n, v in con.execute("SELECT n, v FROM linhas WHERE p=? AND aba=? AND n >= ? ORDER BY n", (planilha_id, nome, inicio + base)).fetchall():
+                n -= base
                 if n > proxima:   # linha sem nada no meio da aba não fica guardada: aparece vazia, como no Google
                     linhas.extend(["[]"] * (n - proxima))
                 if ultima_coluna is not None:
@@ -346,8 +378,9 @@ class Armazem:
             self._exigir(planilha_id, aba)
             self._tocar(planilha_id, aba)
             self._deslocar(planilha_id, aba, 2, len(linhas))
+            base = self._base(self._con, planilha_id, aba)
             for i, linha in enumerate(linhas):
-                self._gravar_linha(planilha_id, aba, 2 + i, linha)
+                self._gravar_linha(planilha_id, aba, 2 + i, linha, base)
 
     def substituir_aba(self, planilha_id, aba, linhas):
         """Reescreve a aba inteira (cria se faltar)."""
@@ -356,8 +389,9 @@ class Armazem:
                 self._con.execute("INSERT INTO abas (p, aba) VALUES (?,?)", (planilha_id, aba))
             self._tocar(planilha_id, aba)
             self._con.execute("DELETE FROM linhas WHERE p=? AND aba=?", (planilha_id, aba))
+            self._con.execute("DELETE FROM bases WHERE p=? AND aba=?", (planilha_id, aba))
             for i, linha in enumerate(linhas, start=1):
-                self._gravar_linha(planilha_id, aba, i, linha)
+                self._gravar_linha(planilha_id, aba, i, linha, 0)
 
     def garantir_colunas(self, planilha_id, aba, cabecalho):
         """Deixa o cabeçalho (linha 1) com as colunas pedidas; o que já havia além delas fica."""
@@ -373,22 +407,24 @@ class Armazem:
         with self._transacao():
             self._exigir(planilha_id, aba)
             self._tocar(planilha_id, aba)
-            n = self._fim(planilha_id, aba)
+            n, base = self._fim(planilha_id, aba), self._base(self._con, planilha_id, aba)
             for linha in linhas:
                 n += 1
-                self._gravar_linha(planilha_id, aba, n, linha)
+                self._gravar_linha(planilha_id, aba, n, linha, base)
 
     def apagar_linhas(self, planilha_id, aba, inicio, fim, novas=None):
         """Apaga as linhas [inicio, fim) (1 = cabeçalho, 2 = 1ª de dados) e, no mesmo pedido, põe `novas` no lugar."""
         with self._transacao():
             self._exigir(planilha_id, aba)
             self._tocar(planilha_id, aba)
-            self._con.execute("DELETE FROM linhas WHERE p=? AND aba=? AND n >= ? AND n < ?", (planilha_id, aba, inicio, fim))
+            base = self._base(self._con, planilha_id, aba)
+            self._con.execute("DELETE FROM linhas WHERE p=? AND aba=? AND n >= ? AND n < ?", (planilha_id, aba, inicio + base, fim + base))
             self._deslocar(planilha_id, aba, fim, -(fim - inicio))
             if novas:
                 self._deslocar(planilha_id, aba, inicio, len(novas))
+                base = self._base(self._con, planilha_id, aba)
                 for i, linha in enumerate(novas):
-                    self._gravar_linha(planilha_id, aba, inicio + i, linha)
+                    self._gravar_linha(planilha_id, aba, inicio + i, linha, base)
 
     def apagar_aba(self, planilha_id, aba):
         with self._transacao():
@@ -396,6 +432,7 @@ class Armazem:
             self._tocar(planilha_id, aba)
             self._con.execute("DELETE FROM linhas WHERE p=? AND aba=?", (planilha_id, aba))
             self._con.execute("DELETE FROM abas WHERE p=? AND aba=?", (planilha_id, aba))
+            self._con.execute("DELETE FROM bases WHERE p=? AND aba=?", (planilha_id, aba))
 
     # ---------------------------------------------------------------- identidade e pedido repetido (troca de IP, 25/11/2026)
     def servidor_id(self):

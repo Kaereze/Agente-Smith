@@ -133,10 +133,13 @@ def criar_handler(armazem, token):
     return Handler
 
 
+class _Servidor(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 128   # conexões esperando ser aceitas. O padrão (5) recusava os PCs numa rajada: "servidor central não respondeu"
+
+
 def servir(armazem, token, porta=PORTA, endereco="0.0.0.0"):   # nosec B104: é o servidor da rede do escritório; o token protege
-    servidor = ThreadingHTTPServer((endereco, porta), criar_handler(armazem, token))
-    servidor.daemon_threads = True
-    return servidor
+    return _Servidor((endereco, porta), criar_handler(armazem, token))
 
 
 def main():
