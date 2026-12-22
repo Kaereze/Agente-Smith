@@ -14,6 +14,9 @@ ocasionalmente lento o bastante para estourar o tempo limite de quem pedia (nos 
 principal) estava com 20 MB depois de só 9 dias — toda leitura um pouco mais pesada do que precisava. Esta mesma
 rodada, que já pede a trava a cada passo, também devolve o WAL de tempos em tempos (`Armazem.checkpoint`, PASSIVE:
 nunca espera ninguém, só não termina se tiver leitor naquele instante — tenta de novo na próxima).
+
+22/12/2026: 12 quedas em 55 min. Os registros mostraram quem segurava a trava: a leitura das abas grandes, uma por vez, com mais de
+100 pedidos na fila. A leitura saiu da trava (ver o começo de armazem.py); aqui só mudou o nome do que se confere.
 """
 import datetime
 import faulthandler
@@ -31,7 +34,7 @@ def vigiar(armazem, registro, limite=LIMITE, passo=PASSO, parar=None, checkpoint
     try:
         while not parar.is_set():
             faulthandler.dump_traceback_later(limite, exit=True, file=registro)   # cada volta recomeça a contagem
-            armazem.planilhas()                                                   # precisa da trava do banco
+            armazem.conferir_trava()                                              # precisa da trava de quem grava e de uma vez na fila de leitura
             if relogio() >= proximo_checkpoint:
                 proximo_checkpoint = relogio() + checkpoint_a_cada
                 try:

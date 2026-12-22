@@ -75,7 +75,7 @@ def test_vigia_devolve_o_wal_de_tempos_em_tempos(tmp_path):
     chamadas = []
 
     class ArmazemFalso:
-        def planilhas(self):
+        def conferir_trava(self):
             return []
 
         def checkpoint(self):
@@ -99,7 +99,7 @@ def test_vigia_devolve_o_wal_de_tempos_em_tempos(tmp_path):
 def test_vigia_segue_vivo_se_o_checkpoint_falhar(tmp_path):
     """Erro no checkpoint (banco ocupado bem naquela hora, por exemplo) nunca derruba o vigia: tenta de novo depois."""
     class ArmazemQuebrado:
-        def planilhas(self):
+        def conferir_trava(self):
             return []
 
         def checkpoint(self):

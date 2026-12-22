@@ -11,6 +11,9 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicado]
 
+### Corrigido
+- **Servidor central caía em ciclo** (22/12, 12 quedas entre 11:27 e 12:30): a leitura das abas grandes acontecia com o banco trancado; com o notebook sem memória, mais de 100 pedidos se acumulavam e o vigia encerrava tudo. Agora a leitura tem conexão própria e não espera quem grava, só 3 leituras grandes correm ao mesmo tempo, pedido de PC que já desistiu é descartado e a resposta sai sem decodificar linha por linha (de 6,0 s para 1,6 s de processador para ler o banco inteiro). O formato das respostas é o mesmo: os PCs não precisam atualizar por causa disto.
+
 ## [2026.12.22.2] — 2026-12-22 (Fichas de Pampulha, Real e Vernon conferidas com notas reais)
 ### Corrigido
 - Fichas de NFS-e conferidas com o XML de uma nota real: inscrição municipal (Pampulha, Vernon) e código municipal 001 (Pampulha, Real).

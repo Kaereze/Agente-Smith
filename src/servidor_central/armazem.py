@@ -13,8 +13,16 @@ Pontos que copiam o jeito do Google:
   tempo), e é assim que um PC "fica sabendo" de um pedido de envio no instante em que ele chega, sem perguntar de segundo em segundo;
 - `anexar_linhas`, `apagar_linhas` e `inserir_no_topo` são atômicos (uma transação só): o que outro PC acrescentou no fim
   enquanto isso fica intacto. Aqui isso é de graça; no Google dependia de um pedido só.
+
+Leitura fora da trava (22/12/2026, incidente das 11:27): ler e decodificar uma aba de 35 mil linhas acontecia com o banco trancado.
+Com o notebook sem memória, as leituras formavam fila, cada PC desistia aos 20 s e pedia de novo, o servidor continuava lendo para
+quem já tinha ido embora e o vigia encerrava tudo aos 2 min, em ciclo. Agora: (1) quem lê usa conexões próprias, só de leitura (o
+WAL do SQLite deixa ler e gravar ao mesmo tempo); (2) no máximo `LEITORES` leituras de abas ao mesmo tempo; (3) pedido de quem já
+desistiu é descartado; (4) a resposta é montada com o texto que já está no banco, sem decodificar linha por linha.
 """
+import contextlib
 import json
+import queue
 import re
 import sqlite3
 import threading
@@ -26,10 +34,17 @@ _FAIXA = re.compile(r"^([A-Za-z]+)(\d*)(?::([A-Za-z]*)(\d*))?$")       # A100:H 
 
 
 TEMPO_MAXIMO_DE_ESPERA = 25.0   # segundos que `esperar_mudanca` pode segurar uma chamada
+LEITORES = 3                    # leituras de abas ao mesmo tempo, cada uma com a sua conexão; as outras esperam a vez
+CONFERE_DESISTENCIA_A_CADA = 1.0   # segundos: quem espera a vez confere se o PC que pediu ainda está lá
+ESPERA_DO_CHECKPOINT = 10.0     # segundos esperando as leituras em andamento terminarem para o WAL poder encolher
 
 
 class ErroArmazem(Exception):
     """Pedido que o armazém não consegue atender (aba que não existe, endereço de célula inválido...)."""
+
+
+class PedidoAbandonado(Exception):
+    """Quem pediu já foi embora (passou do tempo dele e vai pedir de novo): ler para ninguém só atrasa os outros."""
 
 
 def texto(valor):
@@ -84,7 +99,64 @@ class Armazem:
         self._versoes_na_memoria = {(p, a): v for p, a, v in self._con.execute("SELECT p, aba, v FROM versoes")}
         self._mudou = threading.Condition()
         self._tocadas = set()
+        self._id = ""
+        # Quem lê não passa pela trava de quem grava. Banco na memória (testes) só tem uma conexão: aí a leitura usa a principal.
+        self._leitores, self._leve, self._tranca_leve = None, None, threading.Lock()
+        if str(caminho) != ":memory:":
+            self._leve = self._abrir_leitor(caminho)   # perguntas pequenas ("está vivo?", nomes das abas): nunca esperam uma leitura grande
+            self._leitores = queue.LifoQueue()
+            for _ in range(LEITORES):
+                self._leitores.put(self._abrir_leitor(caminho))
         self.esperando = 0   # quantos PCs estão pendurados em esperar_mudanca agora (aparece em /v1/saude)
+
+    # ---------------------------------------------------------------- conexões de leitura
+    @staticmethod
+    def _abrir_leitor(caminho):
+        con = sqlite3.connect(caminho, check_same_thread=False, isolation_level=None)
+        con.execute("PRAGMA query_only=ON")
+        return con
+
+    @contextlib.contextmanager
+    def _leitura(self, desistiu=None):
+        """Uma conexão de leitura com um retrato só do banco (todas as abas do pedido são do mesmo instante, como era com a trava)."""
+        if self._leitores is None:
+            with self._tranca:
+                yield self._con
+            return
+        while True:
+            try:
+                con = self._leitores.get(timeout=CONFERE_DESISTENCIA_A_CADA if desistiu else None)
+                break
+            except queue.Empty:
+                if desistiu():
+                    raise PedidoAbandonado() from None
+        try:
+            if desistiu and desistiu():
+                raise PedidoAbandonado()
+            con.execute("BEGIN")
+            try:
+                yield con
+            finally:
+                if con.in_transaction:
+                    con.execute("ROLLBACK")   # só leu: nada a confirmar; solta o retrato (senão o WAL nunca encolhe)
+        finally:
+            self._leitores.put(con)
+
+    @contextlib.contextmanager
+    def _leitura_leve(self):
+        if self._leitores is None:
+            with self._tranca:
+                yield self._con
+        else:
+            with self._tranca_leve:
+                yield self._leve
+
+    def conferir_trava(self):
+        """O vigia pede isto de tempos em tempos: só volta se a trava de quem grava sair, o banco responder e a fila de leitura andar."""
+        with self._tranca:
+            self._con.execute("SELECT 1 FROM abas LIMIT 1").fetchone()
+        with self._leitura():
+            pass
 
     # ---------------------------------------------------------------- base
     def _transacao(self):
@@ -164,42 +236,51 @@ class Armazem:
 
     # ---------------------------------------------------------------- leitura
     def planilhas(self):
-        with self._tranca:
-            return [r[0] for r in self._con.execute("SELECT DISTINCT p FROM abas ORDER BY p")]
+        with self._leitura_leve() as con:
+            return [r[0] for r in con.execute("SELECT DISTINCT p FROM abas ORDER BY p")]
 
     def listar_abas(self, planilha_id):
-        with self._tranca:
-            return [r[0] for r in self._con.execute("SELECT aba FROM abas WHERE p=? ORDER BY rowid", (planilha_id,))]
+        with self._leitura_leve() as con:
+            return [r[0] for r in con.execute("SELECT aba FROM abas WHERE p=? ORDER BY rowid", (planilha_id,))]
 
     def ler_abas(self, planilha_id, nomes, faixas=None):
         """-> ({aba: linhas}, {aba: erro}). faixas: {aba: "A100:H"} lê só desta linha em diante (e só até esta coluna)."""
-        faixas = faixas or {}
+        with self._leitura() as con:
+            lidas, erros = self._ler_cruas(con, planilha_id, nomes, faixas or {})
+        return {nome: [json.loads(v) for v in linhas] for nome, linhas in lidas.items()}, erros
+
+    def ler_abas_json(self, planilha_id, nomes, faixas=None, desistiu=None):
+        """O mesmo que `ler_abas`, já em texto JSON (o que vai pela rede). Cada linha está guardada como JSON: juntar os textos dá
+        exatamente a mesma resposta e gasta uma fração do processador. desistiu() -> True se o PC que pediu já foi embora."""
+        with self._leitura(desistiu) as con:
+            lidas, erros = self._ler_cruas(con, planilha_id, nomes, faixas or {})
+        abas = ", ".join(f"{json.dumps(nome, ensure_ascii=False)}: [{', '.join(linhas)}]" for nome, linhas in lidas.items())
+        return "[{" + abas + "}, " + json.dumps(erros, ensure_ascii=False) + "]"
+
+    def _ler_cruas(self, con, planilha_id, nomes, faixas):
+        """-> ({aba: [texto JSON de cada linha]}, {aba: erro})"""
         lidas, erros = {}, {}
-        with self._tranca:
-            for nome in dict.fromkeys(nomes):
-                if not self._existe(planilha_id, nome):
-                    erros[nome] = f"A aba '{nome}' não existe"
+        for nome in dict.fromkeys(nomes):
+            if con.execute("SELECT 1 FROM abas WHERE p=? AND aba=?", (planilha_id, nome)).fetchone() is None:
+                erros[nome] = f"A aba '{nome}' não existe"
+                continue
+            inicio, ultima_coluna = 1, None
+            if nome in faixas:
+                m = _FAIXA.match(faixas[nome].strip())
+                if not m:
+                    erros[nome] = f"faixa inválida: {faixas[nome]}"
                     continue
-                inicio, ultima_coluna = 1, None
-                if nome in faixas:
-                    m = _FAIXA.match(faixas[nome].strip())
-                    if not m:
-                        erros[nome] = f"faixa inválida: {faixas[nome]}"
-                        continue
-                    inicio = int(m.group(2) or 1)
-                    ultima_coluna = coluna_para_indice(m.group(3)) if m.group(3) else None
-                linhas = {n: json.loads(v) for n, v in self._con.execute(
-                    "SELECT n, v FROM linhas WHERE p=? AND aba=? AND n >= ? ORDER BY n", (planilha_id, nome, inicio))}
-                if not linhas:
-                    lidas[nome] = []
-                    continue
-                corpo = []
-                for n in range(inicio, max(linhas) + 1):
-                    linha = linhas.get(n, [])
-                    if ultima_coluna is not None:
-                        linha = _sem_vazios_no_fim(linha[:ultima_coluna + 1])
-                    corpo.append(linha)
-                lidas[nome] = corpo
+                inicio = int(m.group(2) or 1)
+                ultima_coluna = coluna_para_indice(m.group(3)) if m.group(3) else None
+            linhas, proxima = [], inicio
+            for n, v in con.execute("SELECT n, v FROM linhas WHERE p=? AND aba=? AND n >= ? ORDER BY n", (planilha_id, nome, inicio)).fetchall():
+                if n > proxima:   # linha sem nada no meio da aba não fica guardada: aparece vazia, como no Google
+                    linhas.extend(["[]"] * (n - proxima))
+                if ultima_coluna is not None:
+                    v = json.dumps(_sem_vazios_no_fim(json.loads(v)[:ultima_coluna + 1]), ensure_ascii=False)
+                linhas.append(v)
+                proxima = n + 1
+            lidas[nome] = linhas
         return lidas, erros
 
     def versoes_das_abas(self, planilha_id, nomes):
@@ -320,13 +401,15 @@ class Armazem:
     def servidor_id(self):
         """Quem é este banco. Nasce na primeira vez e viaja junto com as cópias de segurança. Os PCs guardam o número para só
         aceitar de volta o MESMO servidor depois de uma troca de endereço (outro PC com a mesma chave não vale)."""
+        if self._id:   # não muda com o servidor no ar: o teste de "está vivo?" não espera quem grava
+            return self._id
         with self._tranca:
             linha = self._con.execute("SELECT valor FROM meta WHERE chave='servidor_id'").fetchone()
-            if linha:
-                return linha[0]
-            novo = uuid.uuid4().hex
-            self._con.execute("INSERT OR IGNORE INTO meta (chave, valor) VALUES ('servidor_id', ?)", (novo,))
-            return self._con.execute("SELECT valor FROM meta WHERE chave='servidor_id'").fetchone()[0]
+            if not linha:
+                self._con.execute("INSERT OR IGNORE INTO meta (chave, valor) VALUES ('servidor_id', ?)", (uuid.uuid4().hex,))
+                linha = self._con.execute("SELECT valor FROM meta WHERE chave='servidor_id'").fetchone()
+            self._id = linha[0]
+            return self._id
 
     def executar_uma_vez(self, id_pedido, funcao, guardar_horas=24):
         """Roda `funcao()` uma só vez por `id_pedido`. Se o MESMO pedido chegar de novo (o PC repetiu porque a resposta se perdeu na
@@ -358,10 +441,30 @@ class Armazem:
         a janela sem leitor que o PASSIVE exige, e o WAL ficou nos mesmos 20 MB dias depois do conserto. TRUNCATE
         espera os escritores (aqui dentro da própria trava do banco, então nunca há outro escritor Python) e, se
         conseguir, zera o arquivo do WAL; só não termina se outro processo tiver uma leitura aberta bem naquele
-        instante (a próxima chamada, 10 min depois, tenta de novo). -> (travado?, páginas no WAL, páginas levadas)."""
-        with self._tranca:
-            return tuple(self._con.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone())
+        instante (a próxima chamada, 10 min depois, tenta de novo). -> (travado?, páginas no WAL, páginas levadas).
+        22/12/2026: as leituras deste servidor têm conexão própria, então espera antes as que estão em andamento."""
+        parados = []
+        try:
+            limite = time.monotonic() + ESPERA_DO_CHECKPOINT
+            while self._leitores is not None and len(parados) < LEITORES:
+                try:
+                    parados.append(self._leitores.get(timeout=max(0.0, limite - time.monotonic())))
+                except queue.Empty:
+                    break
+            with self._tranca, self._tranca_leve:
+                return tuple(self._con.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone())
+        finally:
+            for con in parados:
+                self._leitores.put(con)
 
     def fechar(self):
+        for _ in range(LEITORES if self._leitores is not None else 0):
+            try:
+                self._leitores.get(timeout=5).close()
+            except queue.Empty:
+                break
+        if self._leve is not None:
+            with self._tranca_leve:
+                self._leve.close()
         with self._tranca:
             self._con.close()

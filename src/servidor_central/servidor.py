@@ -17,12 +17,14 @@ import hmac
 import json
 import os
 import re
+import select
+import socket
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 from servidor_central import vigia
-from servidor_central.armazem import Armazem, ErroArmazem
+from servidor_central.armazem import Armazem, ErroArmazem, PedidoAbandonado
 
 METODOS_DO_BACKEND = frozenset({"listar_abas", "ler_abas", "escrever", "criar_aba_status", "criar_aba_log", "inserir_no_topo",
                                 "substituir_aba", "garantir_colunas", "anexar_linhas", "apagar_linhas", "apagar_aba"})
@@ -51,13 +53,24 @@ def criar_handler(armazem, token):
             pass
 
         def _responder(self, corpo, codigo=200):
-            dados = json.dumps(corpo, ensure_ascii=False).encode("utf-8")
+            self._responder_texto(json.dumps(corpo, ensure_ascii=False), codigo)
+
+        def _responder_texto(self, texto, codigo=200):
+            dados = texto.encode("utf-8")
             self.send_response(codigo)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(dados)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(dados)
+
+        def _cliente_saiu(self):
+            """O PC que pediu já fechou a conexão? (passou do tempo dele: vai pedir de novo, e ler para ele só atrasa os outros)"""
+            try:
+                chegou, _, _ = select.select([self.connection], [], [], 0)
+                return bool(chegou) and self.connection.recv(1, socket.MSG_PEEK) == b""
+            except (OSError, ValueError):
+                return True
 
         def _token_ok(self):
             enviado = (self.headers.get("X-Token") or "").encode("utf-8")
@@ -98,8 +111,11 @@ def criar_handler(armazem, token):
             id_pedido = pedido.get("id_pedido")
             if id_pedido is not None and (not isinstance(id_pedido, str) or not _ID_VALIDO.match(id_pedido)):
                 return self._responder({"ok": False, "erro": "id_pedido inválido"}, 400)
+            pronto = None
             try:
-                if id_pedido and metodo in METODOS_QUE_ESCREVEM:
+                if metodo == "ler_abas":   # a leitura grande já sai em texto, sem decodificar cada linha
+                    pronto = armazem.ler_abas_json(*args, **kwargs, desistiu=self._cliente_saiu)
+                elif id_pedido and metodo in METODOS_QUE_ESCREVEM:
                     resultado = armazem.executar_uma_vez(id_pedido, lambda: getattr(armazem, metodo)(*args, **kwargs))
                 else:
                     resultado = getattr(armazem, metodo)(*args, **kwargs)
@@ -107,6 +123,11 @@ def criar_handler(armazem, token):
                 return self._responder({"ok": False, "tipo": "ErroArmazem", "erro": str(e)}, 409)
             except TypeError as e:     # argumento errado
                 return self._responder({"ok": False, "tipo": "TypeError", "erro": str(e)}, 400)
+            except PedidoAbandonado:
+                self.close_connection = True   # não há a quem responder
+                return
+            if pronto is not None:
+                return self._responder_texto('{"ok": true, "resultado": ' + pronto + "}")
             self._responder({"ok": True, "resultado": resultado})
 
     return Handler
