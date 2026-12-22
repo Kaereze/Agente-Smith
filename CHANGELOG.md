@@ -11,6 +11,10 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicado]
 
+## [2026.12.22.2] — 2026-12-22 (Fichas de Pampulha, Real e Vernon conferidas com notas reais)
+### Corrigido
+- Fichas de NFS-e conferidas com o XML de uma nota real: inscrição municipal (Pampulha, Vernon) e código municipal 001 (Pampulha, Real).
+
 ## [2026.12.22.1] — 2026-12-22 (Fichas de 6 hotéis conferidas com notas reais)
 ### Corrigido
 - Fichas de NFS-e conferidas com o XML de uma nota real de cada hotel: inscrição municipal (Piratininga, Rio Branco, Baía dos Corais, Guaíra) e código municipal (Piratininga 001, Ideal 001, Campo Grande 007).
