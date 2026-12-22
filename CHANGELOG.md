@@ -18,6 +18,7 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 - Notas fiscais, conferência: o que o hóspede pediu fica ao lado do que vai na nota, os "Pontos para olhar" vêm primeiro e a barra com o total, Conferir e Emitir fica sempre à vista.
 - Notas fiscais se ajusta da tela grande ao celular, no tema claro e no escuro.
 ### Corrigido
+- Tela de emissão: o Painel esperava só 40 s para ligá-la e recusava a senha certa quando o notebook estava frio (45 s logo depois de reiniciar; 22 s com tudo quente). Agora espera até 150 s, e a mensagem diz que foi demora, não senha.
 - Notas fiscais: o número da aba Pendentes baixa logo depois de emitir ou descartar (antes ficava no valor antigo).
 - Notas fiscais: abrir de novo o pedido que já estava em andamento não perde mais o que foi preenchido.
 - Notas fiscais: depois de consultar uma nota em dúvida e responder que ela não saiu, o pedido abre destravado para conferir e emitir.

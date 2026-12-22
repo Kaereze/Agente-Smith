@@ -155,7 +155,7 @@ def encaminhar_local(porta, metodo, caminho, corpo, cabecalhos, tempo=TEMPO_LOCA
 
 # ---------------------------------------------------------------- ligar a tela sem janela (ADR-17)
 _processo, _chave, _trava = None, "", threading.Lock()
-PRAZO_PARA_LIGAR = 40
+PRAZO_PARA_LIGAR = 150   # segundos. Ligar leva ~22 s com o notebook aquecido e passou de 45 s logo depois de reiniciar (22/12/2026): 40 s recusava a senha certa
 
 
 def pode_ligar_aqui(cfg):
@@ -232,7 +232,7 @@ def ligar(cfg, senha, senha2=""):
             r = json.loads(linhas.get(timeout=PRAZO_PARA_LIGAR))
         except (queue.Empty, ValueError):
             p.kill()
-            return False, "O projeto de NFS-e não respondeu ao ligar."
+            return False, f"O projeto de NFS-e demorou mais de {PRAZO_PARA_LIGAR} s para ligar. Espere o Painel terminar de abrir e tente de novo."
         if not r.get("ok"):
             return False, str(r.get("erro") or "não ligou")[:300]
         _processo, _chave = p, chave

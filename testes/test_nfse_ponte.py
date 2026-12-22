@@ -660,3 +660,8 @@ def test_segunda_senha_vai_so_pela_entrada_padrao_e_so_quando_digitada(monkeypat
     assert nfse_ponte.ligar(cfg, "so-uma-inventada") == (True, "")
     assert "--senhas-extras" not in Falso.comando and Falso.entrada.getvalue().count(b"\n") == 2
     assert nfse_ponte.ligar(cfg, "a", "b\nc") == (False, "A segunda senha não pode ter quebra de linha.")
+
+
+def test_prazo_para_ligar_a_tela_aguenta_o_notebook_frio_depois_de_reiniciar():
+    """22/12/2026: ligar levou 45 s logo depois do reinício (22 s com tudo quente) e o prazo de 40 s recusava a senha certa."""
+    assert nfse_ponte.PRAZO_PARA_LIGAR >= 120
