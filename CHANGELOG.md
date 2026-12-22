@@ -10,6 +10,8 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
   [Segundo Cérebro](Segundo%20C%C3%A9rebro/4%20Hist%C3%B3rico/Di%C3%A1rio/).
 
 ## [Não publicado]
+
+## [2026.12.22] — 2026-12-22 (Notas fiscais por hotel, conferência nova e telas mais firmes)
 ### Adicionado
 - Demonstração da aba Notas fiscais (`PAINEL_DEMO_EM_CASA.bat`): lista, hotéis e conferência com hóspedes inventados, sem tela de emissão, sem certificado e sem emitir nada. Ajuste nas colunas da lista de pendentes.
 - Mexer na tela em casa (`EDITAR_TELA_EM_CASA.bat`): abre a aba Notas fiscais da demonstração em modo de edição, e a página muda na hora em que um arquivo de `app_react/src` é salvo. Roda ao lado do Painel já aberto (portas 8795 e 8796, pasta de estado própria) e não emite nem envia nada. A montagem da tela (`npm run build`) sai igual.
