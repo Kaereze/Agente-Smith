@@ -19,6 +19,7 @@ Se você é o Claude: leia também `CLAUDE.md` e o índice `Segundo Cérebro (Ag
 | **Trocar o agente de um hotel, cadastrar hotel** | A **planilha de divisão de hotéis** (aba `DIVISÕES DE HOTEIS`): o PC principal lê a cada 2 min e leva ao Cadastro_Hoteis (ver `cadastros/LEIA-ME.md`) |
 | **Instalar ou atualizar** um PC | `INSTALAR_OU_ATUALIZAR.bat`, `ATUALIZAR_PAINEL.bat`, `INSTALAR_PC_SO_PAINEL.bat` (dê dois cliques) |
 | Abrir o Painel em casa, com dados fictícios | `PAINEL_DEMO_EM_CASA.bat` |
+| Mexer no **visual** em casa, vendo a mudança na hora | `EDITAR_TELA_EM_CASA.bat` |
 
 ## As pastas, uma por uma
 

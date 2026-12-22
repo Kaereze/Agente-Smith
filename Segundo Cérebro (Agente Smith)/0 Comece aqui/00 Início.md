@@ -18,7 +18,10 @@ r# Segundo Cérebro — Projeto Notas Fiscais
 5. Ao terminar: [[Como entregar]] e atualizar o cofre ([[Como usar este cérebro]]).
 6. Emissão de NFS-e (projeto separado): documentos dele em [[00 Início (NFS-e)]].
 
-## Onde paramos (12/12/2026)
+## Onde paramos (21/12/2026)
+- **21/12, PC de casa:** a aba Notas fiscais abre em casa para mexer no desenho, com dados inventados (`EDITAR_TELA_EM_CASA.bat`, ver [[Painel em casa]]). Ramificação `tela-em-casa`, feita em cima da `Home`; **não enviada** ao GitHub. Ver [[2026-12-21]].
+
+## Antes (12/12/2026)
 - **12/12, mudança de PC:** o João passou a programar pelo **Servidor RA**. Painel enviado ao GitHub e pedido de atualização para lá; o projeto NFS-e de lá precisa de `git pull`. Ver [[2026-12-12]].
 - **12/12, por último:** botão **Ver como fica a nota**, pré-visualização sem valor fiscal ([[ADR-21 Pré-visualização da nota antes de emitir]]). No PC do João; **não enviada** ao GitHub nem ao Servidor RA.
 - **12/12, depois:** a emissão ganhou o conferente com a prévia da nota ([[ADR-19 Todo print passa por um conferente com a prévia da nota]]). No PC do João; **não enviada** ao GitHub nem ao Servidor RA. Falta o João ver com uma reserva real.

@@ -89,6 +89,7 @@ A tela antiga (`app_ui/*.js`, `index.html`, `estilo.css`, `pecas/`) foi **apagad
 | **Outlook: guardião (abrir com janela), porta única do COM** | `outlook_vivo.py` → `estado`, `garantir`, `aplicativo`, `iniciar_guardiao` (ligado no `conferente.main`); estado no Painel via `rede_pcs.outlook_aberto` |
 | **Saúde: último e-mail recebido, alarme "nenhum e-mail chega"** | `saude.py` → `ultimo_recebido`, `problemas`; coletado no `app_servidor.vigiar_caixa_de_saida` |
 | **Modo demonstração / modo casa** | `demo.py`; servidor `main()` (`--demo`, `--visualizar`); `sheets.BackendSoLeitura`; `PAINEL_DEMO_EM_CASA.bat` |
+| **Mexer na tela em casa, vendo na hora (21/12)** | `EDITAR_TELA_EM_CASA.bat` → `ferramentas/tela_em_casa.py` (demonstração na porta 8795, Vite na 8796); `app_react/vite.config.js` (`PAINEL_DEMO_PORTA`); hóspedes inventados da aba em `telas/notas/demo.js`; `testes/test_tela_em_casa.py` |
 | **Avisos do Windows** | `avisos_windows.py` |
 | **Prévia 5: visual do Outlook escuro** (cores, espaços, ficha em 3 faixas, faixa de comandos) | `index.html`: camada "Prévia 5 no Painel" no fim do `<style>` |
 | **Leitura do e-mail igual ao Outlook** (cabeçalho, de onde veio, anexos em cima, ficha, texto) | `correio.js` → `desenharLeituraCorreio`, `fichaPedidoOl`, `linhaEmail` (urgente, formulário) |

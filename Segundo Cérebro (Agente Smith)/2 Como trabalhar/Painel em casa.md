@@ -33,6 +33,14 @@ Dê dois cliques em `PAINEL_DEMO_EM_CASA.bat` (na pasta do projeto). Ele instala
 - com a chave no lugar → abre com **dados reais (Modo casa · só visualização)**;
 - sem a chave → abre com dados fictícios (modo demonstração).
 
+## Mexer na tela em casa (21/12/2026)
+Dê dois cliques em `EDITAR_TELA_EM_CASA.bat`. Abre no navegador a aba **Notas fiscais** com hóspedes inventados e a emissão travada.
+Salvou um arquivo em `app_react/src`, a página muda na hora. Para fechar, feche a janela preta.
+- Pode deixar o Painel real aberto: esta tela usa outras portas (8795 e 8796) e uma pasta de estado própria (`%TEMP%\painel_tela_em_casa`).
+- **Por que não o `PAINEL_DEMO_EM_CASA.bat`:** neste PC existe a chave do Google, então ele abre em modo casa, com dados reais. Nesse modo a aba Notas fiscais fica fechada de propósito.
+- **Histórico** e **Enviar** abrem vazias: a demonstração (`telas/notas/demo.js`) só tem pedidos.
+- Terminou o desenho? `cd app_react` e `npm run build`, testes e commit. Ver [[Como entregar]].
+
 ## Lembrete
 Mexeu no código em casa? Envie ao GitHub no fim. Ao chegar ao trabalho, `git pull` antes de começar. Ver [[Como entregar]].
 

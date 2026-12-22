@@ -17,6 +17,7 @@ Os arquivos soltos na pasta `Solicitacoes NF`.
 - `robo.py`: entrada do robô de envio.
 - `requirements.txt`: bibliotecas.
 - `ATUALIZAR_PAINEL.bat`, `INSTALAR_OU_ATUALIZAR.bat`, `PAINEL_DEMO_EM_CASA.bat`: instalar/atualizar/casa.
+- `EDITAR_TELA_EM_CASA.bat`: abre a tela para mexer no visual em casa, com dados inventados (21/12/2026). Ver [[Painel em casa]].
 - `CLAUDE.md`: manda o Claude ler este cofre.
 - `README.md`: apresentação curta (aponta para o cofre).
 - `.gitignore`, `.gitattributes`: o que não sobe / fim de linha.
