@@ -86,5 +86,6 @@ A partir de 27/10/2026 as decisões grandes ganham uma nota cada, na pasta `Deci
 - [[ADR-23 Pedido com várias notas (NF 1 → NF 2)]]
 - [[ADR-24 Conferência automática dos pendentes com o print]]
 - [[ADR-25 Solicitações por e-mail lidas por regras]]
+- [[ADR-26 Pedidos de nota separados por hotel, com conferência nova]]
 
 Incidentes (o que deu errado e o que mudou): [[Incidentes]].

@@ -22,4 +22,11 @@ tags: [cerebro/trabalho]
 7. Mandar as capturas com zoom ao João e explicar em português simples.
 8. Atualizar este cérebro (ver [[Como usar este cérebro]]).
 
+## Design feito no PC de casa (22/12/2026)
+1. Desenho no artifact e OK do João.
+2. Commit na `Home`, com os testes passando.
+3. Teste de encaixe, que não muda nada: `git fetch origin` e `git merge-tree --write-tree origin/main Home` (termina sem erro = sem conflito).
+4. `git push origin Home`. Com o OK dele, `git push origin Home:main`, sem forçar e **sem etiqueta**.
+5. Na empresa ele dá o `git pull` e decide quando levar aos outros PCs (etiqueta ou "Atualizar todos os PCs").
+
 **Por quê:** os 4 PCs se atualizam pelo GitHub; um erro derruba a equipe toda.

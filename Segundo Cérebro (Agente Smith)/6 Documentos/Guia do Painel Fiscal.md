@@ -84,7 +84,16 @@ o que o Painel conferiu, os outros pedidos dele(a), **Copiar tudo para a emissã
   Desfazer por 10 s); se o envio falhar, ele volta e aparece "Não enviou · Ver" com **Escrever de novo**.
 
 ## Notas fiscais
-Página reservada para a **emissão automática** de NF (em construção). Os pedidos continuam na Caixa de entrada.
+Emissão de NFS-e, só nos PCs liberados e com o certificado ligado. Embaixo: **Pendentes**, **Histórico** e **Enviar**. (22/12/2026)
+
+| Parte | O que mostra / faz |
+|---|---|
+| Pendentes | Os pedidos do formulário sem nota, num quadro por hotel, na ordem da Caixa de entrada |
+| Coluna da esquerda | Filtro por **agente** e por **região**; clique num hotel para ver só ele, na estrela para fixar |
+| Quadro do hotel | Município de prestação e CNPJ (um clique copia), agente, região e **Dados do hotel** |
+| Nova nota fiscal | Nota de quem não preencheu o formulário (por telefone, por exemplo). Pergunta de qual hotel é |
+| Conferir | O que o hóspede pediu ao lado do que vai na nota. O valor vem do print ou digitado |
+| Emitir | Só depois de Conferir, com uma janela de confirmação. **Emitir conferidas** manda todas, uma de cada vez |
 
 ## Robô
 O que o robô (cópia dos formulários e envio ao hotel) está fazendo. Abas **Agora** e **Registro**.

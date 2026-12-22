@@ -13,6 +13,15 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 ### Adicionado
 - Demonstração da aba Notas fiscais (`PAINEL_DEMO_EM_CASA.bat`): lista, hotéis e conferência com hóspedes inventados, sem tela de emissão, sem certificado e sem emitir nada. Ajuste nas colunas da lista de pendentes.
 - Mexer na tela em casa (`EDITAR_TELA_EM_CASA.bat`): abre a aba Notas fiscais da demonstração em modo de edição, e a página muda na hora em que um arquivo de `app_react/src` é salvo. Roda ao lado do Painel já aberto (portas 8795 e 8796, pasta de estado própria) e não emite nem envia nada. A montagem da tela (`npm run build`) sai igual.
+### Mudou
+- Notas fiscais, aba Pendentes: um quadro por hotel, na ordem da Caixa de entrada, com agente, região, município de prestação e CNPJ à mão (um clique copia) e tudo o que o hóspede preencheu no formulário. Filtros por agente, por região e por hotel. "Todos os hotéis" virou a primeira linha da coluna da esquerda, e "Nova nota fiscal" pergunta de qual hotel é a nota.
+- Notas fiscais, conferência: o que o hóspede pediu fica ao lado do que vai na nota, os "Pontos para olhar" vêm primeiro e a barra com o total, Conferir e Emitir fica sempre à vista.
+- Notas fiscais se ajusta da tela grande ao celular, no tema claro e no escuro.
+### Corrigido
+- Notas fiscais: o número da aba Pendentes baixa logo depois de emitir ou descartar (antes ficava no valor antigo).
+- Notas fiscais: abrir de novo o pedido que já estava em andamento não perde mais o que foi preenchido.
+- Notas fiscais: depois de consultar uma nota em dúvida e responder que ela não saiu, o pedido abre destravado para conferir e emitir.
+- Notas fiscais: o aviso de certificado perto de vencer passa a aparecer também para o Cecomtur.
 
 ## [2026.12.21.5] — 2026-12-21 (Notas fiscais mais simples e Painel mais rápido)
 ### Mudou

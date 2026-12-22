@@ -21,6 +21,11 @@ Fica aqui o registro de cada pedido e da escolha do João; os links do claude.ai
 
 ## Revisões
 
+### Aba Notas fiscais por hotel e conferência nova · 22/12/2026
+Pedido do João: os pedidos do formulário separados por hotel, na ordem da Caixa de entrada, com agente, filtros por agente e região, município de prestação à mão, conferência mais organizada e tudo responsivo. Reclamou da pílula "Pedidos de Todos os hotéis" e dos 3 pontinhos em "Nova nota fiscal": os dois saíram.
+Uma opção só, com a aba inteira clicável e dados inventados, feita com o próprio código do Painel. Aprovada no mesmo dia ("gostei demais desse design"). Na `main` em 22/12/2026, ainda sem etiqueta. Decisão: [[ADR-26 Pedidos de nota separados por hotel, com conferência nova]].
+- claude.ai: https://claude.ai/artifact/WTRmmDmZLhHnFMd9EA4qSQ
+
 ### Aba "Agentes do Smith" (mapa + estado ao vivo) · 28/10/2026
 Pedido do João: pôr o mapa do sistema dentro do Painel, numa aba só dele (grupo Admin, abaixo de Monitoramento, só no PC principal),
 com o estado ao vivo dos agentes. Escolhas dele: mapa animado, estado vivo junto, posição no menu e nome exatos.
