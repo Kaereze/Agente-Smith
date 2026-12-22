@@ -18,7 +18,7 @@ import { contas, so } from "./regras.js";
 import { pedir } from "./conversa.js";
 import { emDemo } from "./demo.js";
 import { compararComPrint } from "./comparar.js";
-import { novoPedidoManual, andamento, chaveSecao, criarSecoes, rascunhosCom, trabalhoDe } from "./secoes.js";
+import { novoPedidoManual, andamento, chaveSecao, consultadaNaoSaiu, criarSecoes, rascunhosCom, trabalhoDe } from "./secoes.js";
 import { SEM_FILTRO, guardar, ler, mudar, useLoja } from "./loja.js";
 import { rotulo, tom } from "./status.js";
 import { hotelDoPedido } from "./hoteis.js";
@@ -28,7 +28,7 @@ import FichaPedido from "./FichaPedido.jsx";
 import EscolherHotel from "./EscolherHotel.jsx";
 import MenuLinha from "./MenuLinha.jsx";
 import { LIMITE_PEDIDOS, gravarFixados, lerFixados } from "./lateral.js";
-import { cortarPorHotel, naFila, noFiltro, porHotel, semFormulario } from "./organizar.js";
+import { cortarPorHotel, momentoDoPedido, naFila, noFiltro, porHotel, semFormulario } from "./organizar.js";
 import { comTransicao } from "./transicao.js";
 import "./Pendentes.css";
 
@@ -130,7 +130,7 @@ export default function Pendentes({ base, hoteis, etiquetas, aoDesligar }) {
         // 404 = Painel antigo, sem essa rota: só o aviso daqui vale
       }
     }
-    mudar((e) => ({ duvidosas: e.duvidosas.filter((k) => !ks.includes(k)), feitas: saiu ? [...new Set([...e.feitas, ...ks])] : e.feitas }));
+    mudar((e) => ({ duvidosas: e.duvidosas.filter((k) => !ks.includes(k)), ...(saiu ? { feitas: [...new Set([...e.feitas, ...ks])] } : consultadaNaoSaiu(e, p.chave, ks)) }));
     setLiberando(null);
   };
   useEffect(() => { carregarPendentes(); }, []);
@@ -171,7 +171,7 @@ export default function Pendentes({ base, hoteis, etiquetas, aoDesligar }) {
     const procurado = semAcento(busca), numeros = so(busca), daAba = abas.find(([v]) => v === situacao)?.[2] || (() => true);
     const vistas = daEscolha.filter(daAba).filter((p) => !procurado || semAcento(p.nome).includes(procurado) || (numeros.length >= 3 && so(p.doc).includes(numeros)));
     const sentido = novoPrimeiro ? -1 : 1;
-    vistas.sort((a, b) => Number(pedeAtencao(b)) - Number(pedeAtencao(a)) || sentido * String(a.carimbo || "").localeCompare(String(b.carimbo || "")));   // dentro do hotel, quem pede atenção vem primeiro
+    vistas.sort((a, b) => Number(pedeAtencao(b)) - Number(pedeAtencao(a)) || sentido * momentoDoPedido(a).localeCompare(momentoDoPedido(b)));   // dentro do hotel, quem pede atenção vem primeiro
     return cortarPorHotel(porHotel(vistas, hoteis), LIMITE_PEDIDOS, verTudo);
   })();
 

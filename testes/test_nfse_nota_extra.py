@@ -71,3 +71,33 @@ def test_nome_do_arquivo_e_o_hospede_do_print_e_nao_o_tomador():
     d = _node("console.log(JSON.stringify({ a: s.titularDaNota({ tomador_nome: 'CARLOS EXEMPLO' }, { hospede: 'MARIA EXEMPLO' }, { titular: 'OUTRA' }), "
               "b: s.titularDaNota({ tomador_nome: 'CARLOS EXEMPLO' }, null, null), c: s.titularDaNota({ tomador_nome: 'CARLOS EXEMPLO' }, { nome: 'ANA EXEMPLO' }, null) }))")
     assert d == {"a": "MARIA EXEMPLO", "b": "CARLOS EXEMPLO", "c": "ANA EXEMPLO"}
+
+
+DUVIDA = "{ chave: 'k', enviando: false, r: { emitida: false, erro: 'NÃO sei se a nota saiu' } }"
+
+
+def test_consultou_e_a_nota_nao_saiu_ela_volta_a_poder_ser_emitida():
+    """22/12/2026: "Não saiu: voltar para emitir" tirava só o aviso da lista; o pedido abria travado, com a resposta incerta guardada nele."""
+    d = _node(f"const duv = {DUVIDA}; const saiu = {{ chave: 'k', r: {{ emitida: true }} }};"
+              "const secoes = s.adicionarNota(estado([unica()])).map((x, i) => ({ ...x, emissao: i ? duv : saiu }));"
+              "const e = estado(secoes, { secao: 1, emissao: duv, rascunhos: { p1: { secoes, secao: 1 }, outro: { secoes: [{ emissao: duv }] } } });"
+              "const d = s.consultadaNaoSaiu(e, 'p1', ['p1#1']);"
+              "console.log(JSON.stringify({ guardado: d.rascunhos.p1.secoes.map((x) => !!x.emissao), aberto: d.secoes.map((x) => !!x.emissao), atual: d.emissao, outro: !!d.rascunhos.outro.secoes[0].emissao }))")
+    assert d == {"guardado": [True, False], "aberto": [True, False], "atual": None, "outro": True}   # a que já saiu e os outros pedidos não mudam
+
+
+def test_consultou_um_pedido_que_nao_esta_aberto_so_mexe_no_guardado():
+    d = _node(f"const duv = {DUVIDA}; const e = estado([unica()], {{ emissao: duv, rascunhos: {{ p2: {{ secoes: [{{ emissao: duv }}], secao: 0 }} }} }});"
+              "const d = s.consultadaNaoSaiu(e, 'p2', ['p2#0']);"
+              "console.log(JSON.stringify([d.rascunhos.p2.secoes[0].emissao, 'emissao' in d, s.consultadaNaoSaiu({ ...e, rascunhos: {} }, 'p3', ['p3#0']).rascunhos]))")
+    assert d == [None, False, {}]
+
+
+def test_sair_para_o_historico_guarda_a_nota_aberta():
+    """Nota sem formulário só existe no que está guardado: sem isto ela sumia da lista (e a dúvida ficava sem linha para resolver)."""
+    d = _node(f"const e = estado([unica()], {{ ativo: 'manual:1', pedido: {{ chave: 'manual:1', origem: 'manual' }}, rascunhos: {{}}, emissao: {DUVIDA} }});"
+              "const d = s.saindoPara('historico')(e);"
+              "console.log(JSON.stringify([d.aba, Object.keys(d.rascunhos), d.rascunhos['manual:1'].secoes[0].form.tomador_nome, d.rascunhos['manual:1'].pedido.origem]))")
+    assert d == ["historico", ["manual:1"], "ANA EXEMPLO", "manual"]
+    tela = (PASTA / "Emitir.jsx").read_text(encoding="utf-8")
+    assert 'mudar(saindoPara("historico"))' in tela and 'mudar({ aba: "historico" })' not in tela

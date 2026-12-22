@@ -16,10 +16,14 @@ LISTA = [
 
 
 def _filtra(texto):
+    return _node(f"h.filtrarHoteis({json.dumps(LISTA)}, {json.dumps(texto)}).map((x) => x.id)")
+
+
+def _node(expr):
     if not shutil.which("node"):
         pytest.skip("Node não instalado")
     programa = f"""import * as h from '{HOTEIS}';
-console.log(JSON.stringify(h.filtrarHoteis({json.dumps(LISTA)}, {json.dumps(texto)}).map((x) => x.id)));"""
+console.log(JSON.stringify({expr}));"""
     saida = subprocess.run(["node", "--input-type=module", "-e", programa], capture_output=True, text=True, encoding="utf-8", timeout=90)
     assert saida.returncode == 0, saida.stderr
     return json.loads(saida.stdout)
@@ -41,3 +45,13 @@ def test_acha_pela_cidade_e_pelo_cnpj():
 
 def test_hotel_inexistente_nao_acha_nada():
     assert _filtra("zzz") == []
+
+
+def test_dados_do_hotel_escolhido_por_cima_dos_do_projeto():
+    """O servidor manda o Cecomtur na raiz e também na lista; o prazo do certificado só vem na lista (22/12/2026: o aviso dele nunca aparecia)."""
+    base = {"emissao": True, "municipio": "Florianópolis / SC", "token": "t", "hoteis": [
+        {"id": "cecomtur", "nome": "Cecomtur", "certificado_dias": 5, "emissao": False}, {"id": "sinop", "nome": "Sinop", "municipio": "Sinop / MT", "certificado_dias": -1}]}
+    cecomtur, sinop, outro = _node(f"['cecomtur', 'sinop', 'nenhum'].map((id) => h.baseDoHotel({json.dumps(base)}, id))")
+    assert (cecomtur["nome"], cecomtur["certificado_dias"], cecomtur["emissao"], "id" in cecomtur) == ("Cecomtur", 5, True, False)
+    assert (sinop["municipio"], sinop["certificado_dias"], sinop["id"]) == ("Sinop / MT", -1, "sinop")
+    assert "nome" not in outro

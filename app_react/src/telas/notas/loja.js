@@ -6,12 +6,6 @@ import { agendador, restaurar } from "./persistencia.js";
 
 // O pedido da Caixa de entrada já diz de qual hotel é (sem marca = Cecomtur); a escolha na tela vale para a nota preenchida à mão.
 export const hotelDaTela = (e) => (e.ativo ? e.pedido?.hotel_id || "cecomtur" : e.hotel);
-// Os dados do hotel escolhido por cima dos do projeto. "hoteis" só vem de um projeto de NFS-e que atende mais de um.
-export function baseDoHotel(base, id) {
-  const h = (base.hoteis || []).find((x) => x.id === id);
-  if (!h) return base;
-  return id === "cecomtur" ? { ...base, nome: h.nome } : { ...base, ...h };
-}
 
 // Filtros da lista de pendentes. Ficam na memória (não no disco): voltar da conferência encontra a lista como estava; abrir o Painel mostra tudo.
 export const SEM_FILTRO = { busca: "", situacao: "todas", agente: "", regiao: "" };

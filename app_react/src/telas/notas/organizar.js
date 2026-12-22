@@ -3,6 +3,7 @@
 import { pcsNaOrdem } from "../../dados/caixas.js";
 import { semAcento } from "../../dados/formulario.js";
 import { hotelDoPedido } from "./hoteis.js";
+import { so } from "./regras.js";
 import { andamento } from "./secoes.js";
 
 const UFS = { Norte: "AC AP AM PA RO RR TO", Nordeste: "AL BA CE MA PB PE PI RN SE", "Centro-Oeste": "DF GO MT MS", Sudeste: "ES MG RJ SP", Sul: "PR RS SC" };
@@ -85,11 +86,23 @@ export function itensPorExtenso(p) {
   return texto[0].toUpperCase() + texto.slice(1);
 }
 
-// "2026-12-22 07:17:00" -> "Hoje, 07:17"
-export function quandoPediu(carimbo, hoje) {
-  const [dia, hora = ""] = String(carimbo || "").split(/[ T]/);
-  if (!dia) return "";
+// O hóspede da reserva é quem recebe a nota? Nome e documento têm de bater: quando o documento de quem recebe não veio, o servidor repete o do
+// hóspede da reserva, então documento igual, sozinho, não basta (e o nome dele é o que acha a reserva).
+export const mesmaPessoa = (p) => (!p.doc_titular || so(p.doc_titular) === so(p.doc)) && (!p.titular || semAcento(p.titular) === semAcento(p.nome));
+
+// O carimbo vem da planilha como está escrito lá (mês/dia ou dia/mês, hora com um ou dois dígitos); o dia certo é "data" (AAAA-MM-DD).
+const diaDe = (p) => p.data || /^\d{4}-\d{2}-\d{2}/.exec(p.carimbo || "")?.[0] || "";
+function horaDe(p) {
+  const [, h, m, s = "00"] = /(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(p.carimbo || "") || [];
+  return h ? `${h.padStart(2, "0")}:${m}:${s}` : "";
+}
+export const momentoDoPedido = (p) => `${diaDe(p)} ${horaDe(p)}`;   // para pôr a lista em ordem
+
+// { data: "2026-12-22", carimbo: "12/22/2026 7:17:00" } -> "Hoje, 07:17"
+export function quandoPediu(p, hoje) {
+  const dia = diaDe(p || {});
+  if (!dia) return String(p?.carimbo || "");
   const ontem = new Date(new Date(`${hoje}T12:00`).getTime() - 864e5).toLocaleDateString("sv-SE");
   const nome = dia === hoje ? "Hoje" : dia === ontem ? "Ontem" : dia.split("-").reverse().slice(0, 2).join("/");
-  return [nome, hora.slice(0, 5)].filter(Boolean).join(", ");
+  return [nome, horaDe(p).slice(0, 5)].filter(Boolean).join(", ");
 }

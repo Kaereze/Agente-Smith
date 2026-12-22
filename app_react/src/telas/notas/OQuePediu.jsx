@@ -3,7 +3,7 @@
 import Botao from "../../componentes/Botao.jsx";
 import Copiar from "./Copiar.jsx";
 import { emailInteiro } from "./FichaPedido.jsx";
-import { itensPorExtenso } from "./organizar.js";
+import { itensPorExtenso, mesmaPessoa } from "./organizar.js";
 import { telefone } from "./previa.js";
 import { brl, documentoLimpo, ehCnpj, isoDe, noites, so } from "./regras.js";
 
@@ -13,7 +13,7 @@ const Linha = ({ nome, copia, comoEsta, children }) => (children ? (
 const Doc = ({ doc }) => { const d = documentoLimpo(doc); return <Linha nome={ehCnpj(doc) ? "CNPJ" : "CPF"} copia={d}>{d}</Linha>; };
 
 export function PediuQuem({ p }) {
-  const mesma = p.doc_titular ? so(p.doc_titular) === so(p.doc) : !p.titular || p.titular === p.nome;
+  const mesma = mesmaPessoa(p);
   return (
     <>
       <dl className="nf-pediu">

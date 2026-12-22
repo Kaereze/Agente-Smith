@@ -264,3 +264,19 @@ export function rascunhosCom(e) {
   if (todas.every(emitidaSecao) || !todas.some((s) => emitidaSecao(s) || temAlgo(s.form))) return resto;
   return { ...resto, [e.ativo]: { secoes: todas, secao: e.secao, leitura: e.leitura, pedido: e.pedido } };
 }
+
+// Sair da conferência sem ser pelo "‹ Pendentes" (ex.: "Ver no Histórico"): o pedido aberto fica guardado como está. A nota sem formulário só
+// existe ali: sem guardar, ela sumia da lista.
+export const saindoPara = (aba) => (e) => ({ aba, rascunhos: rascunhosCom(e) });
+
+// Ele consultou e a nota em dúvida NÃO saiu: a resposta incerta sai do pedido (do guardado e do aberto) e a nota volta a poder ser mudada,
+// conferida e emitida. ks = as chaves em dúvida deste pedido.
+export function consultadaNaoSaiu(e, chave, ks) {
+  const era = (i) => ks.includes(chaveSecao(chave, i)) || ks.includes(chave);
+  const limpas = (secoes) => secoes.map((s, i) => (era(i) ? { ...s, emissao: null } : s));
+  const salvo = e.rascunhos[chave];
+  return {
+    rascunhos: salvo?.secoes ? { ...e.rascunhos, [chave]: { ...salvo, secoes: limpas(salvo.secoes) } } : e.rascunhos,
+    ...(e.ativo === chave ? { secoes: limpas(e.secoes), emissao: era(e.secao) ? null : e.emissao } : {}),
+  };
+}

@@ -15,7 +15,8 @@ import Pendentes from "./notas/Pendentes.jsx";
 import { usarCodigo } from "./notas/conversa.js";
 import { BASE_DEMO, ligarDemo } from "./notas/demo.js";
 import { carregarHistorico, carregarPendentes, definirHoteis } from "./notas/acoes.js";
-import { baseDoHotel, desfazerUltima, hotelDaTela, ler, limpar, mudar, useLoja } from "./notas/loja.js";
+import { desfazerUltima, hotelDaTela, ler, limpar, mudar, useLoja } from "./notas/loja.js";
+import { baseDoHotel } from "./notas/hoteis.js";
 import { useAvisos } from "../componentes/Avisos.jsx";
 import { definirEstilo } from "./notas/regras.js";
 import { hoteisNaOrdem, naFila } from "./notas/organizar.js";
@@ -58,7 +59,7 @@ function Ligada({ base, estado, podeLigar, sair, aoDesligar }) {
   const etiquetas = (
     <>
       {doHotel.perfil !== "producao" && <Etiqueta tipo="azul" icone="alerta">Modo de teste: não vale como nota</Etiqueta>}
-      {(aba === "emitir" || !base.hoteis?.length) && Number.isInteger(dias) && dias <= 30 && (
+      {(aba === "emitir" || !(base.hoteis?.length > 1)) && Number.isInteger(dias) && dias <= 30 && (
         <Etiqueta tipo={dias < 0 ? "vermelho" : "ambar"} icone="alerta">{dias < 0 ? "Certificado vencido: a nota será recusada" : `Certificado vence em ${dias} ${dias === 1 ? "dia" : "dias"}`}</Etiqueta>
       )}
       {podeLigar && aba !== "emitir" && <Botao pequeno tipo="fantasma" icone="cadeado" desligado={!!emissao?.enviando} onClick={sair}>Sair do certificado</Botao>}

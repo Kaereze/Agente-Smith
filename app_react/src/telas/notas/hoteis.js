@@ -17,4 +17,12 @@ export function filtrarHoteis(hoteis, texto) {
 // O pedido sem marca de hotel é do Cecomtur.
 export const hotelDoPedido = (p) => p?.hotel_id || "cecomtur";
 
+// Os dados do hotel escolhido por cima dos do projeto. "hoteis" só vem de um projeto de NFS-e que atende mais de um. O Cecomtur vem na raiz e na
+// lista: fica o da raiz, com o nome e o prazo do certificado, que só a lista traz.
+export function baseDoHotel(base, id) {
+  const h = (base.hoteis || []).find((x) => x.id === id);
+  if (!h) return base;
+  return id === "cecomtur" ? { ...base, nome: h.nome, certificado_dias: h.certificado_dias } : { ...base, ...h };
+}
+
 export const nomeDoHotel = (hoteis, id) => (hoteis || []).find((h) => h.id === id)?.nome || id;

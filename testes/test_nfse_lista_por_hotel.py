@@ -110,11 +110,32 @@ def test_o_que_o_hospede_pediu_em_palavras():
 
 
 def test_quando_pediu():
-    q = "o.quandoPediu(%s, '2026-12-22')"
-    assert _node(q % "'2026-12-22 07:17:00'") == "Hoje, 07:17"
-    assert _node(q % "'2026-12-21 21:40:10'") == "Ontem, 21:40"
-    assert _node(q % "'2026-12-18 10:02:00'") == "18/12, 10:02"
-    assert _node(q % "''") == ""
+    """O carimbo vem da planilha como está escrito lá (mês/dia ou dia/mês, hora com um ou dois dígitos); o dia certo é o campo "data"."""
+    q = "o.quandoPediu({data: '%s', carimbo: '%s'}, '2026-12-22')"
+    assert _node(q % ("2026-12-22", "12/22/2026 07:17:00")) == "Hoje, 07:17"
+    assert _node(q % ("2026-12-22", "22/12/2026 7:17:00")) == "Hoje, 07:17"
+    assert _node(q % ("2026-12-21", "12/21/2026 21:40:10")) == "Ontem, 21:40"
+    assert _node(q % ("2026-12-05", "12/5/2026 10:02:00")) == "05/12, 10:02"
+    assert _node(q % ("2026-12-22", "2026-12-22 07:17")) == "Hoje, 07:17"          # nota sem formulário e pedido por e-mail
+    assert _node(q % ("", "2026-12-21 21:40:10")) == "Ontem, 21:40"
+    assert _node(q % ("", "data estranha")) == "data estranha"                       # o que não dá para entender aparece como veio
+    assert _node(q % ("", "")) == ""
+
+
+def test_ordem_dos_pedidos_segue_o_dia_e_a_hora_nao_o_texto_da_planilha():
+    """Como texto, "1/2/2027" vem antes de "12/30/2026" e "10:05" antes de "9:30"."""
+    pedidos = [{"chave": "c", "data": "2027-01-02", "carimbo": "1/2/2027 9:00:00"}, {"chave": "b", "data": "2026-12-30", "carimbo": "12/30/2026 10:05:00"},
+               {"chave": "a", "data": "2026-12-30", "carimbo": "12/30/2026 9:30:00"}]
+    assert _node(f"{json.dumps(pedidos)}.sort((a, b) => o.momentoDoPedido(a).localeCompare(o.momentoDoPedido(b))).map((p) => p.chave)") == ["a", "b", "c"]
+
+
+def test_hospede_da_reserva_so_e_a_mesma_pessoa_quando_nome_e_documento_batem():
+    """Sem o documento de quem recebe a nota, o servidor usa o do hóspede da reserva: documento igual, sozinho, não diz que é a mesma pessoa."""
+    m = "o.mesmaPessoa({nome: '%s', doc: '%s', titular: '%s', doc_titular: '%s'})"
+    assert _node(m % ("Ana Exemplo", "11144477735", "ANA EXEMPLO", "111.444.777-35")) is True
+    assert _node(m % ("Ana Exemplo", "11144477735", "", "")) is True                       # não informou outro
+    assert _node(m % ("Exemplo Viagens Ltda", "52998224725", "Paulo Teste", "52998224725")) is False   # é o nome que acha a reserva
+    assert _node(m % ("Ana Exemplo", "11144477735", "Ana Exemplo", "52998224725")) is False
 
 
 def test_a_fila_e_uma_conta_so_para_a_lista_e_para_o_numero_da_aba():

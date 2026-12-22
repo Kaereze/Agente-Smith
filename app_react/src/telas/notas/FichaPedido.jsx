@@ -4,7 +4,7 @@ import Icone from "../../componentes/Icone.jsx";
 import Copiar from "./Copiar.jsx";
 import { cepPontuado, telefone } from "./previa.js";
 import { brl, documentoLimpo, ehCnpj, formatarDoc, isoDe, noites, so } from "./regras.js";
-import { itensPorExtenso, quandoPediu } from "./organizar.js";
+import { itensPorExtenso, mesmaPessoa, quandoPediu } from "./organizar.js";
 
 const curta = (t) => String(t).slice(0, 5);   // "10/12/2026" -> "10/12"
 function periodo(p) {
@@ -19,7 +19,7 @@ const Par = ({ nome, children }) => <span className="nf-par"><small>{nome}</smal
 const Doc = ({ doc }) => <Copiar texto={formatarDoc(doc)} copia={documentoLimpo(doc)} oque={ehCnpj(doc) ? "CNPJ" : "CPF"} />;
 
 export default function FichaPedido({ p, hoje, estada, motivos, sinais, situacao, classe, acoes, aoAbrir, aoExcluir }) {
-  const mesmaPessoa = p.doc_titular ? so(p.doc_titular) === so(p.doc) : !p.titular || p.titular === p.nome;
+  const mesma = mesmaPessoa(p);
   function tecla(ev) {
     if (ev.target !== ev.currentTarget) return;
     if (ev.key === "Delete") { ev.preventDefault(); aoExcluir(); }
@@ -41,7 +41,7 @@ export default function FichaPedido({ p, hoje, estada, motivos, sinais, situacao
         <small className="nf-z-rot">Reserva</small>
         <b>{periodo(p)}</b>
         <p><Par nome="Nº da estada">{estada ? <Copiar texto={estada} oque="Nº da estada" /> : <span className="nf-falta">falta</span>}</Par></p>
-        {p.origem !== "manual" && <p><Par nome="Titular">{mesmaPessoa ? "a mesma pessoa" : p.titular || "sem nome"}</Par>{!mesmaPessoa && p.doc_titular && <Par nome="CPF"><Doc doc={p.doc_titular} /></Par>}</p>}
+        {p.origem !== "manual" && <p><Par nome="Titular">{mesma ? "a mesma pessoa" : p.titular || "sem nome"}</Par>{!mesma && p.doc_titular && <Par nome="CPF"><Doc doc={p.doc_titular} /></Par>}</p>}
       </div>
       <div className="nf-z">
         <small className="nf-z-rot">Pediu na nota</small>
@@ -52,7 +52,7 @@ export default function FichaPedido({ p, hoje, estada, motivos, sinais, situacao
         {p.acompanhantes && <p><Par nome="Acompanhantes">{p.acompanhantes}</Par></p>}
       </div>
       <div className="nf-z nf-pend-fim">
-        <div className="nf-pend-situacao">{situacao}<time>{quandoPediu(p.carimbo, hoje)}</time></div>
+        <div className="nf-pend-situacao">{situacao}<time>{quandoPediu(p, hoje)}</time></div>
         <div className="nf-pend-acoes">{acoes}</div>
       </div>
       {(p.descricao || motivos.length > 0 || sinais) && (

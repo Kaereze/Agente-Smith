@@ -22,7 +22,7 @@ import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { baixarPdf, carregarHistorico, copiar, guardarNome } from "./acoes.js";
 import { guardar, ler, limpar, mudar, useLoja, hotelDaTela } from "./loja.js";
 import { rotulo } from "./status.js";
-import { titularEEstada, chaveSecao, envioDaNota, emitidaSecao, conservacao, rascunhosCom, secoesAtuais } from "./secoes.js";
+import { titularEEstada, chaveSecao, envioDaNota, emitidaSecao, conservacao, rascunhosCom, saindoPara, secoesAtuais } from "./secoes.js";
 import { so, brl, contas, corpoDaNota, temAlgo, dataIncompleta, conferencia, marcaDaNota } from "./regras.js";
 
 const incertaDe = (r) => !!r && !r.emitida && /NÃO sei se a nota/.test(`${r.erro || ""} ${r.relatorio || ""}`);
@@ -55,7 +55,7 @@ function Resultado({ r, recado }) {
     <div className={`nf-resultado ${r.emitida ? "ok" : "erro"}`} role="status">
       <b>{r.emitida ? `Nota emitida · DPS ${r.n_dps} · ${brl(r.valor)}` : incerta ? "Não sei se a nota saiu. Não emita de novo: consulte antes." : (r.erro || "A nota não foi emitida. Veja o motivo abaixo.")}</b>
       {incerta && r.erro && <p>{r.erro}</p>}
-      {incerta && <div className="nf-botoes"><Botao tipo="principal" pequeno icone="busca" onClick={() => mudar({ aba: "historico" })}>Ver no Histórico</Botao></div>}
+      {incerta && <div className="nf-botoes"><Botao tipo="principal" pequeno icone="busca" onClick={() => mudar(saindoPara("historico"))}>Ver no Histórico</Botao></div>}
       {r.emitida && <code>{r.chave}</code>}
       {r.emitida && (
         <div className="nf-botoes">
@@ -92,7 +92,7 @@ function Inicio({ aoDesligar }) {
 // O alto da conferência: voltar, de quem é o pedido e quem emite (o município de prestação à mão, para copiar).
 const DE_ONDE = { manual: "Nota sem formulário", email: "Pedido que veio por e-mail" };
 function Cabeca({ base, pedido, nome, etiquetas, travado, aoVoltar }) {
-  const quando = quandoPediu(pedido?.carimbo, new Date().toLocaleDateString("sv-SE"));
+  const quando = quandoPediu(pedido, new Date().toLocaleDateString("sv-SE"));
   return (
     <header className="nf-cab-pedido">
       <Botao icone="esquerda" titulo="Voltar para a lista. O que você preencheu fica guardado" desligado={travado} onClick={aoVoltar}>Pendentes</Botao>
@@ -253,7 +253,7 @@ export default function Emitir({ base, etiquetas, aoDesligar }) {
   return (
     <>
       {etapa === "conferente"
-        ? <Cabeca base={base} pedido={pedido} nome={pedido?.nome || f.tomador_nome} etiquetas={etiquetas} travado={enviando} aoVoltar={() => comTransicao(proxima)} />
+        ? <Cabeca base={base} pedido={pedido} nome={pedido?.origem === "manual" ? f.tomador_nome : pedido?.nome || f.tomador_nome} etiquetas={etiquetas} travado={enviando} aoVoltar={() => comTransicao(proxima)} />
         : <CabecalhoTela icone="nota" titulo="Notas fiscais" explica={`Nota nova de ${base.nome}`}>{etiquetas}</CabecalhoTela>}
       {etapa === "conferente"
         ? <Conferente base={base} c={c} atual={atual} lista={lista} travado={enviando || jaFoi} emitida={!!emissao?.r?.emitida && jaFoi}
