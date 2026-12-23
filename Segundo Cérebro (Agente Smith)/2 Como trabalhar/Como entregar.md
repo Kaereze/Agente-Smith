@@ -22,11 +22,20 @@ tags: [cerebro/trabalho]
 7. Mandar as capturas com zoom ao João e explicar em português simples.
 8. Atualizar este cérebro (ver [[Como usar este cérebro]]).
 
-## Design feito no PC de casa (22/12/2026)
-1. Desenho no artifact e OK do João.
-2. Commit na `Home`, com os testes passando.
-3. Teste de encaixe, que não muda nada: `git fetch origin` e `git merge-tree --write-tree origin/main Home` (termina sem erro = sem conflito).
-4. `git push origin Home`. Com o OK dele, `git push origin Home:main`, sem forçar e **sem etiqueta**.
-5. Na empresa ele dá o `git pull` e decide quando levar aos outros PCs (etiqueta ou "Atualizar todos os PCs").
+## Trabalho feito no PC de casa (regra do João, 23/12/2026)
+Em casa se trabalha só na `Home`. **Nada vai para a `main` durante o dia:** ela recebe tudo uma vez, no fim do dia.
 
-**Por quê:** os 4 PCs se atualizam pelo GitHub; um erro derruba a equipe toda.
+**De manhã**
+1. `git fetch origin`, `git switch Home` e `git merge --ff-only origin/main`: a `Home` começa o dia igual à `main`. Se o git recusar, a `Home` tem trabalho que ainda não foi: `git merge origin/main`.
+
+**Durante o dia, quantas vezes precisar**
+2. Tela nova ou mudança de visual: desenho no artifact e OK do João.
+3. Commit na `Home`, com os testes passando, e `git push origin Home`. Só a `Home`.
+
+**No fim do dia, uma vez, quando o João mandar**
+4. Teste de encaixe, que não muda nada: `git fetch origin` e `git merge-tree --write-tree origin/main Home` (termina sem erro = sem conflito).
+5. Sem conflito não quer dizer que o código funciona. Se a `main` andou durante o dia, juntar na `Home` (`git merge origin/main`) e rodar **todos** os testes no resultado.
+6. Só então `git push origin Home:main`, sem forçar e **sem etiqueta**.
+7. Na empresa ele dá o `git pull` e decide quando levar aos outros PCs (etiqueta ou "Atualizar todos os PCs").
+
+**Por quê:** os colegas emitem notas pelo Painel o dia todo e os 4 PCs se atualizam pelo GitHub; um erro derruba a equipe toda.

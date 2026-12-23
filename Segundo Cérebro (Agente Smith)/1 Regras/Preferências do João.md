@@ -12,7 +12,7 @@ tags: [cerebro/regras]
 ## Como trabalhar com ele
 - **Responder em português simples.**
 - **Desenho primeiro, código depois.** Telas novas: página que roda ao vivo (artifact) e salva em `6 Documentos/Designs`; só mexe no Painel depois do OK. Dúvida? Pergunta, dizendo se é possível.
-- **Design feito em casa (22/12/2026):** vai primeiro para a branch `Home`. Antes de cada envio, testar o encaixe com a `main`, como num pull request, para a casa e a empresa não entrarem em conflito. Passos em [[Como entregar]].
+- **Trabalho feito em casa (23/12/2026):** tudo na branch `Home`. A `main` só recebe **no fim do dia, uma vez**, e não a cada mudança: durante o dia os colegas emitem notas pelo Painel. Antes, testar o encaixe com a `main`, como num pull request, e rodar os testes no resultado. Passos em [[Como entregar]].
 - **Tudo responsivo (22/12/2026):** um desenho só, da tela grande ao celular.
 - **Nunca mexer em produção sem ele confirmar**, mesmo se pedir de passagem: Mail Analytics intocado, os 4 PCs, Outlook real, planilhas.
 - **Paleta das telas novas = a da Auditoria** (cinzas, azul, âmbar, vermelho). **Sem verde** e sem tom verde nos fundos.
