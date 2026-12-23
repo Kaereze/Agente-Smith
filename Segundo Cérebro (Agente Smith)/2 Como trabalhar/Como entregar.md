@@ -30,7 +30,7 @@ Em casa se trabalha só na `Home`. **Nada vai para a `main` durante o dia:** ela
 
 **Durante o dia, quantas vezes precisar**
 2. Tela nova ou mudança de visual: desenho no artifact e OK do João.
-3. Commit na `Home`, com os testes passando, e `git push origin Home`. Só a `Home`.
+3. Commit na `Home`, com os testes passando, e `git push origin Home`. Só a `Home`. O GitHub roda os testes a cada envio (aba Actions).
 
 **No fim do dia, uma vez, quando o João mandar**
 4. Teste de encaixe, que não muda nada: `git fetch origin` e `git merge-tree --write-tree origin/main Home` (termina sem erro = sem conflito).

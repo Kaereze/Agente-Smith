@@ -2,7 +2,8 @@ name: Testes
 
 on:
   push:
-    branches: [main, Bernardo, Christian, clara]
+    # Home: o que é feito em casa é conferido aqui antes de ir para a main (23/12/2026).
+    branches: [main, Home, Bernardo, Christian, clara]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -38,11 +39,12 @@ jobs:
       - name: Conferir erros com o ruff (nome indefinido, import sem uso; ver ruff.toml)
         run: python -m ruff check --output-format github .
 
-      - name: Segurança do código (bandit: só problema médio ou grave; os casos conhecidos estão justificados no próprio código)
-        run: python -m bandit -r src -ll -q
-
-      - name: Falhas conhecidas nas bibliotecas (pip-audit): falha o teste se alguma tiver correção publicada
-        run: python -m pip_audit -r requirements.txt -r requirements-dev.txt --disable-pip --no-deps --progress-spinner off
-
+      # Os testes vêm antes das conferências de segurança: um aviso novo numa biblioteca não pode impedir que eles rodem.
       - name: Rodar os testes (inclui a trava contra vazamento de credenciais)
         run: python -m pytest -q -p no:cacheprovider
+
+      - name: "Segurança do código (bandit: só problema médio ou grave; os casos conhecidos estão justificados no próprio código)"
+        run: python -m bandit -r src -ll -q
+
+      - name: "Falhas conhecidas nas bibliotecas (pip-audit): falha o teste se alguma tiver correção publicada"
+        run: python -m pip_audit -r requirements.txt -r requirements-dev.txt --disable-pip --no-deps --progress-spinner off

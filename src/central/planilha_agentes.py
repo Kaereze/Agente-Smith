@@ -124,7 +124,7 @@ def sincronizar(backend, central, cfg, linhas_central, aba, guardar=None, so_se_
         return parar("; ".join(problemas[:3]))
     if len(achados) < int(conf.get("minimo_hoteis", MINIMO_HOTEIS)):
         return parar(f"só reconheci {len(achados)} hotéis (o formato mudou?)")
-    marca = hashlib.sha1(json.dumps(sorted(achados.items()), ensure_ascii=False).encode("utf-8")).hexdigest()
+    marca = hashlib.sha1(json.dumps(sorted(achados.items()), ensure_ascii=False).encode("utf-8"), usedforsecurity=False).hexdigest()
     if so_se_mudou and marca == _VISTO["marca"] and relogio() - _VISTO["em"] < CONFERIR_DE_NOVO_SEGUNDOS:
         return False
     if callable(linhas_central):

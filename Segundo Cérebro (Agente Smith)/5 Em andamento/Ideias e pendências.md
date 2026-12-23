@@ -23,6 +23,7 @@ tags: [cerebro/andamento]
 - [ ] **CRICIÚMA**: auditoria da cópia mostra 1 solicitação de 29/09 (TRUE no hotel, pendente na Central) — o robô poderia reenviar; revisar
 
 ## Esperando decisão do João
+- [ ] **pypdf 6.21.4 → 7.x** (23/12/2026): falha conhecida CVE-2026-150312 (PDF preparado gasta memória demais). Os 4 PCs instalam a versão nova sozinhos ao atualizar: antes, conferir com NFs reais se o número continua sendo reconhecido
 - [x] **Aviso de pedido repetido no e-mail** (21/10): levado em 2026.10.21.2
 - [x] **Tela que não trava** (21/10, depois da tela verde): levado em 2026.10.21.3 (fila 128, sem desistir, faixa, F5, janela que confere)
 - [ ] **Reabrir a janela** para valer a vigia da tela (2026.10.21.3): no PC do João quando ele puder (estava usando o Painel às 11:01; não reabri para não atrapalhar); nos colegas no próximo liga/desliga do PC

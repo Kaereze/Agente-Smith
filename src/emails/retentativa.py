@@ -38,7 +38,7 @@ def classificar(erro):
 def chave_do_email(email):
     """Identifica o e-mail pelas solicitações dele (o código muda a cada rodada)."""
     partes = sorted("|".join(str(x) for x in s.chave) for s in email.solicitacoes)
-    return hashlib.sha1("\n".join(partes).encode("utf-8")).hexdigest()[:20]
+    return hashlib.sha1("\n".join(partes).encode("utf-8"), usedforsecurity=False).hexdigest()[:20]
 
 
 class Retentativas:
