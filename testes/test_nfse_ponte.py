@@ -218,8 +218,10 @@ def test_operador_liga_a_tela_pelo_servidor_ra_e_a_senha_so_viaja_no_pedido_cifr
     chamadas = []
     monkeypatch.setattr("painel.estado_rede.rede_local.perguntar",
                         lambda segredo, endereco, acao, pedido, tempo=0: chamadas.append((endereco, acao, pedido)) or {"ok": True, "motivo": ""})
+    # o nome do PC pode ter letra minúscula (o do GitHub tem): vai como é, e o Servidor RA compara sem ligar para isso
+    monkeypatch.setattr(socket, "gethostname", lambda: PC.lower())
     assert e.nfse_ligar_pelo_servidor("Bernardo", senha) == (True, "")
-    assert chamadas[0][1] == "nfse_ligar" and chamadas[0][2]["senha"] == senha and chamadas[0][2]["pc"] == PC
+    assert chamadas[0][1] == "nfse_ligar" and chamadas[0][2]["senha"] == senha and chamadas[0][2]["pc"].upper() == PC
     assert e.nfse_ligar_pelo_servidor("Bernardo", senha, sair=True) == (True, "") and chamadas[1][2]["senha"] == ""
     # no Servidor RA: confere quem pede e liga; recusa PC trocado, demonstração e PC que não hospeda a tela
     ligou = []
