@@ -10,6 +10,7 @@ tags: [cerebro/andamento]
 > **Lista única** do que fazer. A página [[00 Início]] só aponta para cá.
 
 ## Fazer agora (ordem combinada)
+- [ ] **Design do Painel** (23/12/2026): conferência sem rolar, "Emitir conferidas" em toda a aba e consertos, em 5 etapas ([[Prompt de design do Painel]])
 - [ ] **Notas fiscais por hotel** (22/12/2026, na `main` sem etiqueta): conferir na empresa com pedidos reais, colar um print de verdade e levar aos outros PCs ([[2026-12-22]])
 - [ ] **Trazer o commit do PC de casa** (branch `casa`) → revisar → juntar na `main`
 - [x] ~~**Guia de design** (`guia-painel-fiscal.html`)~~ → substituído pelo padrão de 27/11 em React; o rascunho foi apagado em 30/11/2026 ([[Padrão de design]])
