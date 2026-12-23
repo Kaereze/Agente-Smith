@@ -47,7 +47,7 @@ Hoje só existe no topo de Pendentes. Colocar também na conferência, no Histó
 - Não confundir com o botão de emitir a nota aberta: o texto diz exatamente o que sai.
 - Abre a mesma janela de hoje (lista, total, um clique). Nada sai sem ela.
 - Quando estiver apagado, o motivo aparece escrito (hoje só passando o mouse).
-- Proposta: entram todas as conferidas, agrupadas por hotel. **Confirmar comigo.** Hoje o botão segue o hotel, o agente e a região filtrados.
+- **Decidido pelo João (23/12):** entram todas as conferidas, de todos os hotéis, agrupadas por hotel. Hoje o botão segue o hotel, o agente e a região filtrados.
 
 ## Etapa 3: conferiu, segue para a próxima
 A nota já continua "Conferida" ao voltar e ao recarregar. Vale neste PC, por 3 dias.
