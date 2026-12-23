@@ -15,9 +15,9 @@ OUTRO = {"nome_hotel": "Hotel Bahia", "perfil": "teste", "prestador_cnpj": "1144
          "reg_esp_trib": 0, "p_tot_trib_sn": "2.00", "c_class_trib": "", "n_dps": "auto", "dh_emi": "auto", "competencia": "auto"}
 
 
-def _servidor(pc):
-    (pc / "bahia.json").write_text(json.dumps(OUTRO), encoding="utf-8")
-    return tela.criar_servidor(0, pc / "nota.json", raiz=pc, outros={"bahia": pc / "bahia.json"})
+def _servidor(pasta):
+    (pasta / "bahia.json").write_text(json.dumps(OUTRO), encoding="utf-8")
+    return tela.criar_servidor(0, pasta / "nota.json", raiz=pasta, outros={"bahia": pasta / "bahia.json"})
 
 
 def test_hotel_do_simples_passa_no_xsd_oficial(pc):  # noqa: F811
