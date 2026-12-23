@@ -34,7 +34,7 @@ Subir a nota de design da auditoria (hoje 8,5; nota geral 7,5). A régua: **um a
 Hoje, na janela do app, aparece só um terço da tela de conferência (469 de 1412 px, na demonstração) e há muito espaço entre as coisas.
 
 **Decidido pelo João (23/12):** pode rolar. Apertar só o espaçamento, **sem tirar informação**: a versão condensada, sem rolar, foi recusada ("acaba deixando passar algo muito importante").
-- "O hóspede pediu" continua ao lado de cada parte.
+- "O hóspede pediu" continua ao lado, numa faixa **do tamanho do que ele informou** (não estica para acompanhar o lado da nota), com a letra maior. Vale para pouco ou muito dado, em qualquer largura.
 - "Hóspede da reserva" só aparece quando for outra pessoa.
 - Check-in, check-out e noites do pedido numa linha, sem quadro só para isso.
 - A descrição fica por último, sem quadro só para o que o hóspede pediu.
