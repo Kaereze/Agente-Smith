@@ -17,6 +17,7 @@ PASTA_PROJETO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(PASTA_PROJETO, "src"))
 
 from sistema import armazem  # noqa: E402
+from aviso_github import pytest_terminal_summary  # noqa: E402,F401  (avisa no GitHub qual teste falhou)
 
 CENTRAL = "PLANILHA_CENTRAL"
 ESTRELA = "Solicitação Nota Fiscal (Estrela Centro) (respostas)"
