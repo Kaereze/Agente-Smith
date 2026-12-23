@@ -30,17 +30,16 @@ Subir a nota de design da auditoria (hoje 8,5; nota geral 7,5). A régua: **um a
 
 **Nunca:** tocar em Emitir, mudar o que a emissão envia, tirar a janela de confirmação, ou usar dado real em foto, artifact ou ferramenta de fora. Dúvida que envolva emissão, Outlook ou planilha: pare e pergunte.
 
-## Etapa 1: conferência sem rolar (prioridade)
-Hoje, na janela do app, aparece só um terço da tela de conferência (469 de 1468 px). O campo da Descrição fica quase três telas abaixo. O nome do hóspede aparece 4 vezes e o CPF 3.
+## Etapa 1: conferência com menos espaço (prioridade)
+Hoje, na janela do app, aparece só um terço da tela de conferência (469 de 1412 px, na demonstração) e há muito espaço entre as coisas.
 
-**Pronto quando** cabem sem rolar: quem recebe, nº da estada, datas, o que entra, valor, descrição (dá para mudar), problemas, total e o botão Conferir.
+**Decidido pelo João (23/12):** pode rolar. Apertar só o espaçamento, **sem tirar informação**: a versão condensada, sem rolar, foi recusada ("acaba deixando passar algo muito importante").
+- "O hóspede pediu" continua ao lado de cada parte.
+- "Hóspede da reserva" só aparece quando for outra pessoa.
+- Check-in, check-out e noites do pedido numa linha, sem quadro só para isso.
+- A descrição fica por último, sem quadro só para o que o hóspede pediu.
 
-Ideias para propor (não são obrigatórias):
-- "O hóspede pediu" aparece só onde for diferente do que vai na nota;
-- endereço em uma linha, que abre para editar;
-- um "+ Adicionar" no lugar dos três botões de despesas;
-- a caixa do print vira uma linha;
-- cada item de "Pontos para olhar" é clicável e leva ao campo.
+**Pronto quando** a tela rola bem menos que hoje e tudo o que aparece hoje continua aparecendo.
 
 ## Etapa 2: "Emitir conferidas (N)" em toda a aba Notas fiscais
 Hoje só existe no topo de Pendentes. Colocar também na conferência, no Histórico e no Enviar, no mesmo lugar e com a mesma cara.
