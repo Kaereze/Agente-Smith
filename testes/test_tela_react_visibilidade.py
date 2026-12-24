@@ -220,12 +220,28 @@ def test_espera_mostra_o_que_ja_chegou_e_nao_empilha_pedidos(navegador, painel_d
     contexto.close()
 
 
+def _o_que_veio(respostas):
+    """Uma linha com o que o servidor respondeu e o que estava guardado (o aviso do GitHub mostra só a primeira linha do erro)."""
+    from painel import relatorio_semana
+    vistas = []
+    for r in respostas:
+        try:
+            j = r.json()
+            vistas.append(f"{r.status} agentes={len(j.get('ultimo_dia') or {})} {j.get('erro') or j.get('motivo') or ''}".strip())
+        except Exception as e:
+            vistas.append(f"{r.status} ilegivel: {type(e).__name__}")
+    guardado = relatorio_semana._CACHE["dados"]
+    return f"respostas={vistas} guardado={None if guardado is None else {a: len(v) for a, v in guardado.items()}}"
+
+
 def test_gerencia_mail_analytics_mostra_dados_e_a_seta_anterior_vai_para_tras(pagina):
+    respostas = []   # em 24/12/2026 a tela veio sem os agentes no GitHub (e não aqui): se repetir, o erro diz o que veio
+    pagina.on("response", lambda r: respostas.append(r) if "/api/relatorio_semana" in r.url else None)
     pagina.goto(pagina.url.split("#")[0] + "#gerencia")
     pagina.wait_for_selector(".ger-numeros")
     pagina.locator(".abas-pilula button:has-text('Mail Analytics')").click()
     pagina.wait_for_selector(".ma-topo")
-    assert pagina.locator(".ma-frescor span").count() == 5                            # os 5 agentes, com a Camila
+    assert pagina.locator(".ma-frescor span").count() == 5, _o_que_veio(respostas)   # os 5 agentes, com a Camila
     assert pagina.locator(".ma-cartao").count() == 6                                  # os seis números do dia, cada um com mini-gráfico e comparação
     assert pagina.locator(".ma-cartao svg.sparkline").count() == 6
     assert pagina.locator(".ma-frases li").count() >= 2 and pagina.locator(".ma-taxa").count() == 3
