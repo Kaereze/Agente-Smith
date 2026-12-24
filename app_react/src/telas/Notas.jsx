@@ -12,6 +12,7 @@ import Emitir from "./notas/Emitir.jsx";
 import Historico from "./notas/Historico.jsx";
 import Enviar from "./notas/Enviar.jsx";
 import Pendentes from "./notas/Pendentes.jsx";
+import EmitirConferidas from "./notas/EmitirConferidas.jsx";
 import { usarCodigo } from "./notas/conversa.js";
 import { BASE_DEMO, ligarDemo } from "./notas/demo.js";
 import { carregarHistorico, carregarPendentes, definirHoteis } from "./notas/acoes.js";
@@ -72,10 +73,10 @@ function Ligada({ base, estado, podeLigar, sair, aoDesligar }) {
     <main ref={papel} className={`principal nf${conferindo ? " conferindo" : ""}`}>
       <div className="nf-tela">
         {aba === "pendentes" ? <Pendentes base={base} hoteis={hoteis} etiquetas={etiquetas} aoDesligar={aoDesligar} />
-          : aba === "emitir" ? <Emitir base={doHotel} etiquetas={etiquetas} aoDesligar={aoDesligar} />
+          : aba === "emitir" ? <Emitir base={doHotel} geral={base} etiquetas={etiquetas} aoDesligar={aoDesligar} />
             : (
               <>
-                <CabecalhoTela icone="nota" titulo="Notas fiscais" explica={aba === "historico" ? "Notas emitidas hoje e ontem" : "Enviar as notas prontas aos hóspedes"}>{etiquetas}</CabecalhoTela>
+                <CabecalhoTela icone="nota" titulo="Notas fiscais" explica={aba === "historico" ? "Notas emitidas hoje e ontem" : "Enviar as notas prontas aos hóspedes"}>{etiquetas}<EmitirConferidas base={base} aoDesligar={aoDesligar} /></CabecalhoTela>
                 <div className="nf-rola nf-secao">{aba === "historico" ? <Historico hoteis={base.hoteis} /> : <Enviar hoteis={base.hoteis} />}</div>
               </>
             )}

@@ -2,7 +2,7 @@
 // 1) a tela testa cada nota no esquema oficial (nada é enviado); 2) ele vê cada nota e o total em reais; 3) as notas saem UMA DE CADA
 // VEZ, e a primeira que falhar ou ficar na dúvida PARA o lote (as seguintes não são enviadas, e nada é repetido sozinho).
 import { GiradorPequeno } from "../../componentes/Carregando.jsx";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Botao from "../../componentes/Botao.jsx";
 import Etiqueta from "../../componentes/Etiqueta.jsx";
 import Janela from "../../componentes/Janela.jsx";
@@ -137,9 +137,14 @@ export default function EmitirLote({ base, chaves, aoFechar, aoDesligar }) {
             </div>
           )}
           <ul className="nf-lote">
-            {notas.map((n) => (
+            {[...new Set(notas.map((n) => n.hotel))].map((hotel) => {
+              const dele = notas.filter((n) => n.hotel === hotel), vale = dele.filter((n) => n.estado !== "fora");
+              return (
+                <Fragment key={hotel || "-"}>
+                  {hotel && <li className="nf-lote-hotel"><b>{hotel}</b><span>{dele.length} {dele.length === 1 ? "nota" : "notas"} · {brl(soma(vale))}</span></li>}
+                  {dele.map((n) => (
               <li key={n.chave} className={`nf-lote-nota ${n.estado}`}>
-                <div className="nf-lote-quem"><b>{n.nome}</b><small className="nf-sub">{n.hotel ? `${n.hotel} · ` : ""}{n.rotulo ? `${n.rotulo} · ` : ""}{n.doc ? formatarDoc(n.doc) : "sem documento"}{n.ref ? ` · ${n.ref}` : ""}</small></div>
+                <div className="nf-lote-quem"><b>{n.nome}</b><small className="nf-sub">{n.rotulo ? `${n.rotulo} · ` : ""}{n.doc ? formatarDoc(n.doc) : "sem documento"}{n.ref ? ` · ${n.ref}` : ""}</small></div>
                 <b className="nf-lote-valor">{n.estado === "fora" ? "—" : brl(n.valor)}</b>
                 <span className="nf-lote-estado">
                   {n.estado === "pronta" && <Etiqueta tipo="verde">Pronta</Etiqueta>}
@@ -154,7 +159,10 @@ export default function EmitirLote({ base, chaves, aoFechar, aoDesligar }) {
                 {fase === "revisar" && n.estado === "pronta" && n.descricao && <small className="nf-sub nf-lote-desc">{n.descricao}</small>}
                 {fase === "revisar" && n.estado === "pronta" && n.atencao.length > 0 && <Lista itens={n.atencao} />}
               </li>
-            ))}
+                  ))}
+                </Fragment>
+              );
+            })}
           </ul>
           <dl className="nf-resumo nf-lote-total">
             {fase === "fim"

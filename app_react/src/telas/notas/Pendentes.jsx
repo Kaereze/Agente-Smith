@@ -10,6 +10,8 @@ import Etiqueta from "../../componentes/Etiqueta.jsx";
 import { Bolinha, CabecalhoTela } from "../../componentes/Bloco.jsx";
 import { carregarPendentes } from "./acoes.js";
 import EmitirLote from "./EmitirLote.jsx";
+import EmitirConferidas from "./EmitirConferidas.jsx";
+import Passos from "./Passos.jsx";
 import Icone from "../../componentes/Icone.jsx";
 import { GiradorPequeno } from "../../componentes/Carregando.jsx";
 import Janela from "../../componentes/Janela.jsx";
@@ -164,7 +166,6 @@ export default function Pendentes({ base, hoteis, etiquetas, aoDesligar }) {
   });
   const vistos = hoteis.filter((h) => noFiltro(h, filtros));   // os hotéis do agente e da região escolhidos
   const daEscolha = lista.filter((p) => (hotelFiltro ? hotelDoPedido(p) === hotelFiltro : noFiltro(porId.get(hotelDoPedido(p)) || {}, filtros)));
-  const paraEmitir = daEscolha.flatMap(chavesProntas);         // segue o hotel, o agente e a região; a busca e a situação só mudam o que se vê
   const conferidos = lista.filter(pedidoPronto).length;
   const abas = [["todas", "Todas", () => true], ["falta", rotulo("a_conferir"), (p) => !pedidoPronto(p)], ["atencao", "Pedem atenção", pedeAtencao], ["conferidas", "Conferidas", pedidoPronto]];
   const { grupos, resta } = (() => {
@@ -185,17 +186,12 @@ export default function Pendentes({ base, hoteis, etiquetas, aoDesligar }) {
     aMao > 0 && `${plural(aMao, "nota", "notas")} sem formulário`].filter(Boolean).join(" e ");
   const cabecalho = (
     <CabecalhoTela icone="nota" titulo="Notas fiscais"
-      explica={pendentes === null ? "Pedidos do formulário" : (
-        <span className="nf-andamento">{quantos || "Nenhum pedido do formulário esperando"}
-          {lista.length > 0 && <span className="nf-andamento-feitos"><span className="nf-barra" aria-hidden="true"><i style={{ width: `${Math.round((conferidos / lista.length) * 100)}%` }} /></span>{plural(conferidos, "conferido", "conferidos")}</span>}</span>
-      )}>
-      {etiquetas}
+      explica={<span className="nf-andamento">{pendentes === null ? "Pedidos do formulário" : (quantos || "Nenhum pedido do formulário esperando")}{etiquetas}</span>}>
       <div className="nf-cab-acoes">
         <Botao tipo="contorno" icone="notaNova" titulo="Uma nota que não veio do formulário (por exemplo, um pedido por telefone)" onClick={pedirNova}>Nova nota fiscal</Botao>
-        <Botao tipo="verde" icone="enviar" desligado={paraEmitir.length === 0 || !base?.emissao}
-          titulo={!base?.emissao ? "A emissão está desligada: a tela foi aberta sem o certificado" : paraEmitir.length === 0 ? "Confira ao menos uma nota" : `Emitir todas as conferidas${nomeEscolhido ? ` de ${nomeEscolhido}` : ""}, uma de cada vez`}
-          onClick={() => setLote(paraEmitir)}>Emitir conferidas ({paraEmitir.length})</Botao>
       </div>
+      {pendentes !== null && <Passos conferir={lista.length - conferidos} aoConferir={() => filtrar({ situacao: "falta" })}
+        emitir={<EmitirConferidas base={base} aoDesligar={aoDesligar} numero={2} />} />}
     </CabecalhoTela>
   );
 

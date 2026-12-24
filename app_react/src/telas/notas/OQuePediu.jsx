@@ -2,10 +2,10 @@
 // comparar). Tudo em MAIÚSCULAS e documento só com números, como o João pediu; um clique copia. Nada daqui muda a nota sozinho.
 import Botao from "../../componentes/Botao.jsx";
 import Copiar from "./Copiar.jsx";
-import { emailInteiro } from "./FichaPedido.jsx";
+import { emailInteiro, periodo } from "./FichaPedido.jsx";
 import { itensPorExtenso, mesmaPessoa } from "./organizar.js";
 import { telefone } from "./previa.js";
-import { brl, documentoLimpo, ehCnpj, isoDe, noites, so } from "./regras.js";
+import { brl, documentoLimpo, ehCnpj, so } from "./regras.js";
 
 const Linha = ({ nome, copia, comoEsta, children }) => (children ? (
   <div className={comoEsta ? "como-esta" : undefined}><dt>{nome}</dt><dd>{copia ? <Copiar texto={children} copia={copia} oque={nome} /> : children}</dd></div>
@@ -23,10 +23,10 @@ export function PediuQuem({ p }) {
         <Linha nome="Telefone" copia={so(p.telefone)}>{p.telefone && telefone(p.telefone)}</Linha>
         <Linha nome="E-mail" copia={p.email} comoEsta>{p.email && emailInteiro(p.email)}</Linha>
       </dl>
-      {(p.titular || p.doc_titular) && (
+      {!mesma && (p.titular || p.doc_titular) && (   // a mesma pessoa: o nome já está em cima
         <div className="nf-titular">
           <h4>Hóspede da reserva</h4>
-          <dl className="nf-pediu">{mesma ? <Linha nome="Nome">A mesma pessoa</Linha> : <><Linha nome="Nome">{p.titular}</Linha><Doc doc={p.doc_titular} /></>}</dl>
+          <dl className="nf-pediu"><Linha nome="Nome">{p.titular}</Linha><Doc doc={p.doc_titular} /></dl>
           <p>Só para achar a reserva. Não entra na nota.</p>
         </div>
       )}
@@ -35,12 +35,9 @@ export function PediuQuem({ p }) {
 }
 
 export function PediuEstadia({ p }) {
-  const n = noites(isoDe(p.checkin), isoDe(p.checkout));
   return (
     <dl className="nf-pediu">
-      <Linha nome="Check-in">{p.checkin}</Linha>
-      <Linha nome="Check-out">{p.checkout}</Linha>
-      <Linha nome="Noites">{n > 0 && String(n)}</Linha>
+      <Linha nome="Check-in e check-out" comoEsta>{periodo(p)}</Linha>
       <Linha nome="Acompanhantes">{p.acompanhantes}</Linha>
     </dl>
   );
@@ -68,5 +65,3 @@ export function PediuItens({ p, c, f, aoUsar }) {
     </>
   );
 }
-
-export const PediuDescricao = ({ p }) => <dl className="nf-pediu"><Linha nome="Descrição pedida">{p.descricao || "Não pediu nada"}</Linha></dl>;

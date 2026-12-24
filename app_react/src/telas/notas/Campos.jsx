@@ -23,7 +23,7 @@ export function Data({ id, valor, aoMudar }) {
       <input id={id} className="campo" inputMode="numeric" autoComplete="off" placeholder="dd/mm/aaaa" value={valor} aria-invalid={ruim || undefined}
         onChange={(e) => aoMudar(mascaraData(e.target.value))} />
       {ruim && <span className="nf-selo ruim">Essa data não existe</span>}
-      {!ruim && isoDe(valor) && <span className="nf-selo">{new Date(isoDe(valor) + "T12:00").toLocaleDateString("pt-BR", { weekday: "long" })}</span>}
+      {!ruim && isoDe(valor) && <span className="nf-selo">{new Date(isoDe(valor) + "T12:00").toLocaleDateString("pt-BR", { weekday: "long" }).replace("-feira", "")}</span>}
     </>
   );
 }

@@ -7,7 +7,7 @@ import { brl, documentoLimpo, ehCnpj, formatarDoc, isoDe, noites, so } from "./r
 import { itensPorExtenso, mesmaPessoa, quandoPediu } from "./organizar.js";
 
 const curta = (t) => String(t).slice(0, 5);   // "10/12/2026" -> "10/12"
-function periodo(p) {
+export function periodo(p) {
   const n = noites(isoDe(p.checkin), isoDe(p.checkout));
   if (p.checkin && p.checkout) return `${curta(p.checkin)} a ${curta(p.checkout)}${n > 0 ? ` · ${n} ${n === 1 ? "noite" : "noites"}` : ""}`;
   return p.checkin ? `Entrada ${curta(p.checkin)}` : p.checkout ? `Saída ${curta(p.checkout)}` : "Período não informado";

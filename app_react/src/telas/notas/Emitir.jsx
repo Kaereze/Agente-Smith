@@ -10,7 +10,9 @@ import { CabecalhoTela } from "../../componentes/Bloco.jsx";
 import Janela from "../../componentes/Janela.jsx";
 import { useAvisos } from "../../componentes/Avisos.jsx";
 import Conferente, { Lista } from "./Conferente.jsx";
-import { useExcluirPedido } from "./Pendentes.jsx";
+import { abrirPedido, useExcluirPedido } from "./Pendentes.jsx";
+import EmitirConferidas, { chavesConferidas } from "./EmitirConferidas.jsx";
+import { naFila } from "./organizar.js";
 import Print from "./Print.jsx";
 import BaseDoHotel from "./BaseDoHotel.jsx";
 import FaixaDeNotas from "./FaixaDeNotas.jsx";
@@ -22,7 +24,7 @@ import { pedir, emitir, TelaDesligada } from "./conversa.js";
 import { baixarPdf, carregarHistorico, copiar, guardarNome } from "./acoes.js";
 import { guardar, ler, limpar, mudar, useLoja, hotelDaTela } from "./loja.js";
 import { rotulo } from "./status.js";
-import { titularEEstada, chaveSecao, envioDaNota, emitidaSecao, conservacao, rascunhosCom, saindoPara, secoesAtuais } from "./secoes.js";
+import { titularEEstada, chaveSecao, envioDaNota, emitidaSecao, conservacao, rascunhosCom, saindoPara, secoesAtuais, andamento } from "./secoes.js";
 import { so, brl, contas, corpoDaNota, temAlgo, dataIncompleta, conferencia, marcaDaNota } from "./regras.js";
 
 const incertaDe = (r) => !!r && !r.emitida && /NÃO sei se a nota/.test(`${r.erro || ""} ${r.relatorio || ""}`);
@@ -91,7 +93,7 @@ function Inicio({ aoDesligar }) {
 
 // O alto da conferência: voltar, de quem é o pedido e quem emite (o município de prestação à mão, para copiar).
 const DE_ONDE = { manual: "Nota sem formulário", email: "Pedido que veio por e-mail" };
-function Cabeca({ base, pedido, nome, etiquetas, travado, aoVoltar }) {
+function Cabeca({ base, pedido, nome, etiquetas, travado, aoVoltar, conferidas }) {
   const quando = quandoPediu(pedido, new Date().toLocaleDateString("sv-SE"));
   return (
     <header className="nf-cab-pedido">
@@ -104,12 +106,13 @@ function Cabeca({ base, pedido, nome, etiquetas, travado, aoVoltar }) {
         <span className="nf-par"><Icone nome="hotel" tamanho={16} /><small>Quem emite</small><b>{base.nome}</b></span>
         <BaseDoHotel hotel={base} />
       </div>
+      {conferidas}
     </header>
   );
 }
 
-export default function Emitir({ base, etiquetas, aoDesligar }) {
-  const { etapa, form: f, leitura, print, resposta, emissao, emitidas, historico, conferido, empresa, ativo, pedido, emitirAoPronto, secoes, secao, feitas } = useLoja();
+export default function Emitir({ base, geral = base, etiquetas, aoDesligar }) {
+  const { etapa, form: f, leitura, print, resposta, emissao, emitidas, historico, conferido, empresa, ativo, pedido, emitirAoPronto, secoes, secao, feitas, duvidosas } = useLoja();
   const { recado } = useAvisos();
   const [confirmar, setConfirmar] = useState(null);
   const [perguntarProxima, setPerguntarProxima] = useState(false);
@@ -136,8 +139,15 @@ export default function Emitir({ base, etiquetas, aoDesligar }) {
   }
   const erros = lista.filter((x) => x.tom === "erro").length;
   const atencao = lista.filter((x) => x.tom === "grave" || x.tom === "aviso");
+  const tudo = useLoja();
+  const fila = naFila(tudo);
+  const faltamConferir = fila.filter((p) => { if (p.chave === ativo) return false; const a = andamento(p, tudo); return a.faltam > 0; });
+  const k = ativo ? (secoes.length ? chaveSecao(ativo, secao) : ativo) : "";
+  const saiuNoLote = !!k && feitas.includes(k);   // emitida pelo "Emitir conferidas" enquanto estava aberta
+  const emDuvida = !!k && duvidosas.includes(k);   // ficou sem resposta do governo: pode ter saído
+  const fechada = jaFoi || saiuNoLote || emDuvida;   // não se mexe e não se emite de novo, nem pelo Ctrl + Enter
   const conferida = conferido === marcaDaNota(f);
-  const pronta = !!base.emissao && !!atual?.ok && (atual.hotel || "cecomtur") === hotel && !erros && conferida && !enviando && !jaFoi;
+  const pronta = !!base.emissao && !!atual?.ok && (atual.hotel || "cecomtur") === hotel && !erros && conferida && !enviando && !fechada;
 
   // Pedido da lista de pendentes: conferida = a linha fica verde (e guarda a nota como está); mudou algo, deixa de estar.
   useEffect(() => {
@@ -217,8 +227,11 @@ export default function Emitir({ base, etiquetas, aoDesligar }) {
     return () => window.removeEventListener("keydown", tecla);
   });
 
+  const proximaAConferir = () => { const p = faltamConferir[0]; if (p) comTransicao(() => abrirPedido(p)); };
   const situacao = enviando ? ["", `${rotulo("enviando")} ao governo… pode levar até um minuto e meio.`]
+    : saiuNoLote ? ["ok", "Nota emitida."]
     : jaFoi ? (emissao.r.emitida ? ["ok", "Nota emitida."] : ["ruim", "Consulte antes de emitir de novo."])
+    : emDuvida ? ["ruim", "Consulte antes de emitir de novo."]
       : print?.lendo ? ["", "Lendo o print…"]
         : !temAlgo(f) ? ["", "Preencha os dados ou cole o print."]
           : incompleta ? ["ruim", "Complete as datas para conferir."]
@@ -226,26 +239,30 @@ export default function Emitir({ base, etiquetas, aoDesligar }) {
               : erros ? ["ruim", `${erros} ${erros === 1 ? "coisa precisa" : "coisas precisam"} de ajuste.`]
                 : !conferida ? ["atencao", "Olhe a nota e toque em Conferir."]
                   : atencao.length ? ["atencao", `Conferido. Há ${atencao.length} ${atencao.length === 1 ? "ponto" : "pontos"} para olhar.`]
-                    : ["ok", "Conferido. Nada foi enviado ainda."];
+                    : faltamConferir.length ? ["ok", "Conferido. Nada foi enviado ainda."]
+                      : ["ok", "Tudo conferido. Agora é “Emitir conferidas”, lá em cima."];
 
   const barra = (
     <section className="nf-acao" aria-label="Conferir e emitir">
       <p className="nf-acao-total"><small>Total da nota</small><b>{c.valido && c.total > 0 ? brl(c.total) : "R$ —"}</b></p>
       <div className="nf-acao-situacao">
         <p className={`nf-situacao ${situacao[0]}`} role="status">{enviando && <GiradorPequeno />}{situacao[1]}</p>
-        {!jaFoi && !base.emissao && <small>Emissão desligada: {base.motivo || "a tela foi aberta sem o certificado"}.</small>}
+        {!fechada && !base.emissao && <small>Emissão desligada: {base.motivo || "a tela foi aberta sem o certificado"}.</small>}
       </div>
       <div className="nf-acao-botoes">
         {atual?.falhou && <Botao icone="atualizar" onClick={() => { mudar({ resposta: null }); setDeNovo((n) => n + 1); }}>Tentar de novo</Botao>}
-        {(jaFoi || !ativo) && <Botao tipo={jaFoi ? "principal" : "fantasma"} desligado={enviando} onClick={proxima}>{ativo ? "Voltar aos pendentes" : "Próxima reserva"}</Botao>}
-        {!jaFoi && (
+        {!ativo && <Botao tipo={jaFoi ? "principal" : "fantasma"} desligado={enviando} onClick={proxima}>Próxima reserva</Botao>}
+        {!fechada && (
           <Botao tipo={conferida ? "contorno" : "principal"} icone="check" desligado={enviando || !atual?.ok || erros > 0}
             titulo={conferida ? "Conferido. Toque para desmarcar" : "Confirma todos os dados de uma vez"}
             onClick={() => { guardar(conferida ? "Conferido tirado" : "Conferido"); mudar({ conferido: conferida ? "" : marcaDaNota(f) }); }}>
             {conferida ? "Conferido" : "Conferir"}
           </Botao>
         )}
-        {!jaFoi && <Botao tipo="verde" icone="enviar" titulo="Emitir (Ctrl + Enter)" desligado={!pronta} onClick={abrirConfirmacao}>{real ? "Emitir nota" : "Emitir nota de teste"}</Botao>}
+        {!fechada && <Botao tipo="verde" icone="enviar" titulo="Emitir (Ctrl + Enter)" desligado={!pronta} onClick={abrirConfirmacao}>{real ? "Emitir nota" : "Emitir nota de teste"}</Botao>}
+        {ativo && (fechada || conferida) && (faltamConferir.length
+          ? <Botao tipo="principal" desligado={enviando} onClick={proximaAConferir}>Próxima a conferir ({faltamConferir.length})</Botao>
+          : <Botao tipo="principal" desligado={enviando} onClick={() => comTransicao(voltar)}>Voltar aos pendentes</Botao>)}
       </div>
     </section>
   );
@@ -253,10 +270,11 @@ export default function Emitir({ base, etiquetas, aoDesligar }) {
   return (
     <>
       {etapa === "conferente"
-        ? <Cabeca base={base} pedido={pedido} nome={pedido?.origem === "manual" ? f.tomador_nome : pedido?.nome || f.tomador_nome} etiquetas={etiquetas} travado={enviando} aoVoltar={() => comTransicao(proxima)} />
-        : <CabecalhoTela icone="nota" titulo="Notas fiscais" explica={`Nota nova de ${base.nome}`}>{etiquetas}</CabecalhoTela>}
+        ? <Cabeca base={base} pedido={pedido} nome={pedido?.origem === "manual" ? f.tomador_nome : pedido?.nome || f.tomador_nome} etiquetas={etiquetas} travado={enviando} aoVoltar={() => comTransicao(proxima)}
+            conferidas={<EmitirConferidas base={geral} aoDesligar={aoDesligar} />} />
+        : <CabecalhoTela icone="nota" titulo="Notas fiscais" explica={`Nota nova de ${base.nome}`}>{etiquetas}<EmitirConferidas base={geral} aoDesligar={aoDesligar} /></CabecalhoTela>}
       {etapa === "conferente"
-        ? <Conferente base={base} c={c} atual={atual} lista={lista} travado={enviando || jaFoi} emitida={!!emissao?.r?.emitida && jaFoi}
+        ? <Conferente base={base} c={c} atual={atual} lista={fechada ? [] : lista} travado={enviando || fechada} emitida={(!!emissao?.r?.emitida && jaFoi) || saiuNoLote}
             conferindo={podeConferir && !atual} faixa={<FaixaDeNotas />} aoDesligar={aoDesligar}
             aviso={<>
               {resultado && <Resultado key={emissao.chave} r={resultado} recado={recado} />}

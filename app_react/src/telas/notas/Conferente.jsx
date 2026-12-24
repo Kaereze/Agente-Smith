@@ -8,7 +8,7 @@ import { AbasPilula } from "../../componentes/Bloco.jsx";
 import { useAvisos } from "../../componentes/Avisos.jsx";
 import { Campo, Texto, Data, Documento, Dinheiro, Marca } from "./Campos.jsx";
 import NotaFornecedor from "./NotaFornecedor.jsx";
-import { PediuDescricao, PediuEstadia, PediuItens, PediuQuem } from "./OQuePediu.jsx";
+import { PediuEstadia, PediuItens, PediuQuem } from "./OQuePediu.jsx";
 import Print from "./Print.jsx";
 import Previa from "./Previa.jsx";
 import NotaPrevista, { Danfse } from "./NotaPrevista.jsx";
@@ -70,10 +70,9 @@ function Pontos({ itens }) {
 }
 
 // Uma parte da nota: à esquerda o que ele pediu, à direita os campos que vão.
-function Secao({ titulo, pediu, travado, children }) {
+function Secao({ titulo, travado, children }) {
   return (
-    <section className={`nf-sec${pediu ? "" : " sozinha"}`} aria-label={titulo}>
-      {pediu && <div className="nf-sec-pediu">{pediu}</div>}
+    <section className="nf-sec" aria-label={titulo}>
       <div className="nf-sec-vai">
         <h4>{titulo}</h4>
         <fieldset disabled={travado}>{children}</fieldset>
@@ -146,7 +145,7 @@ function Endereco({ f }) {
 }
 
 // A descrição cresce com o texto (sem barra de rolagem) e o cursor fica onde estava.
-function Descricao({ f, travado }) {
+function Descricao({ f, travado, pedido }) {
   const { recado } = useAvisos();
   const area = useRef(null), cursor = useRef(null);
   const texto = textoDoRascunho(f);
@@ -164,13 +163,15 @@ function Descricao({ f, travado }) {
   }
   return (
     <div className="nf-escrever">
-      <label className="campo-rot" htmlFor="nf-descricao">Texto que vai na nota (dá para escrever aqui)</label>
+      <div className="nf-sec-cab">
+        <h4>Descrição que vai na nota</h4>
+        {pedido && <p className={pedido.descricao ? "pediu" : undefined}>{pedido.descricao ? <>O hóspede pediu: <b>{pedido.descricao}</b></> : "O hóspede não pediu nada"}</p>}
+        {f.manual && <button type="button" className="nf-ligacao" disabled={travado} onClick={() => mudar((e) => ({ form: { ...e.form, manual: false, rascunho: "" } }))}>Refazer pelos campos</button>}
+        {texto.trim() && <button type="button" className="nf-ligacao" onClick={() => copiar(texto, "Descrição copiada", recado)}>Copiar</button>}
+      </div>
+      <label className="so-leitor" htmlFor="nf-descricao">Descrição que vai na nota (dá para escrever aqui)</label>
       <textarea id="nf-descricao" ref={area} className="nf-descricao" rows={3} spellCheck={false} value={texto} disabled={travado}
         placeholder="Monta sozinha a partir dos campos." onChange={escrever} />
-      <div className="nf-botoes">
-        {f.manual && <Botao pequeno icone="atualizar" desligado={travado} onClick={() => mudar((e) => ({ form: { ...e.form, manual: false, rascunho: "" } }))}>Refazer pelos campos</Botao>}
-        {texto.trim() && <Botao pequeno tipo="fantasma" icone="copiar" onClick={() => copiar(texto, "Descrição copiada", recado)}>Copiar</Botao>}
-      </div>
     </div>
   );
 }
@@ -248,7 +249,16 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
           {faixa}
           {p && <p className="nf-secs-cab" aria-hidden="true"><span>O hóspede pediu</span><span>Vai na nota</span></p>}
 
-          <Secao titulo="Para quem é a nota" travado={travado} pediu={p && <PediuQuem p={p} />}>
+          <div className={p ? "nf-lados" : "nf-lados sozinha"}>
+          {p && (   // o que o hóspede informou: uma faixa só, do tamanho do que tem (não estica para acompanhar o lado da nota)
+            <div className="nf-hosp">
+              <div className="nf-hosp-parte de-quem" role="group" aria-label="O que o hóspede pediu: para quem é a nota"><PediuQuem p={p} /></div>
+              <div className="nf-hosp-parte de-estadia" role="group" aria-label="O que o hóspede pediu: estadia"><PediuEstadia p={p} /></div>
+              <div className="nf-hosp-parte de-itens" role="group" aria-label="O que o hóspede pediu: o que entra na nota"><PediuItens p={p} c={c} f={f} aoUsar={usarValor} /></div>
+            </div>
+          )}
+          <div className="nf-form">
+          <Secao titulo="Para quem é a nota" travado={travado}>
             <div className="nf-campos">
               <Campo id="nf-nome" rotulo="Nome do hóspede ou empresa" col={12}><Texto id="nf-nome" valor={f.tomador_nome} aoMudar={definirQuem("tomador_nome")} placeholder="Como está no documento" /></Campo>
               <Campo id="nf-doc" rotulo="CPF ou CNPJ" col={6} dica={<DaReceita empresa={empresa} />}><Documento id="nf-doc" valor={f.tomador_doc} aoMudar={definir("tomador_doc")} /></Campo>
@@ -263,7 +273,7 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
             <Endereco key={print?.url || "sem-print"} f={f} />
           </Secao>
 
-          <Secao titulo="Estadia" travado={travado} pediu={p && <PediuEstadia p={p} />}>
+          <Secao titulo="Estadia" travado={travado}>
             <div className="nf-campos">
               <Campo id="nf-checkin" rotulo="Check-in" col={3}><Data id="nf-checkin" valor={f.checkin} aoMudar={definir("checkin")} /></Campo>
               <Campo id="nf-checkout" rotulo="Check-out" col={3}><Data id="nf-checkout" valor={f.checkout} aoMudar={definir("checkout")} /></Campo>
@@ -274,13 +284,15 @@ export default function Conferente({ base, c, atual, lista, travado, emitida, co
             </div>
           </Secao>
 
-          <Secao titulo="O que entra na nota" travado={travado} pediu={p && <PediuItens p={p} c={c} f={f} aoUsar={usarValor} />}>
+          <Secao titulo="O que entra na nota" travado={travado}>
             <Itens f={f} c={c} />
           </Secao>
+          </div>
+          </div>
 
-          <Secao titulo="Descrição" travado={travado} pediu={p && <PediuDescricao p={p} />}>
-            <Descricao f={f} travado={travado} />
-          </Secao>
+          <section className="nf-sec sozinha nf-sec-desc" aria-label="Descrição">
+            <div className="nf-sec-vai"><fieldset disabled={travado}><Descricao f={f} travado={travado} pedido={p} /></fieldset></div>
+          </section>
         </section>
       </div>
 

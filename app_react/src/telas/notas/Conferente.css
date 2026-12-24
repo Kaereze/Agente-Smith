@@ -13,8 +13,8 @@
 /* ===== os dois lados ===== */
 .nf-conf { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(500px, 38%); grid-template-rows: minmax(0, 1fr); gap: var(--esp-4); }   /* 500 = o CNPJ cabe inteiro numa casa da folha */
 .nf-vista { display: none; }
-.nf-dados { container: nf-dados / inline-size; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: var(--esp-3); padding-bottom: var(--esp-5); border-radius: var(--raio-2);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--esp-5)), transparent); }   /* o fim esmaece: dá para ver que tem mais embaixo */
+.nf-dados { container: nf-dados / inline-size; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: var(--esp-2); padding-bottom: var(--esp-3); border-radius: var(--raio-2);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--esp-3)), transparent); }   /* o fim esmaece: dá para ver que tem mais embaixo */
 .nf-dados > * { flex: none; }
 .nf-nota { container: nf-nota / inline-size; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: var(--esp-3); align-content: start; padding: 0 var(--esp-4) var(--esp-4);   /* max-content: a folha vem inteira e quem rola é o quadro */
   border-radius: var(--raio-2); background: linear-gradient(var(--folha), var(--folha)), var(--cena1); border: 1px solid var(--vidro-borda); }   /* opaco: aqui se lê documento */
@@ -27,7 +27,7 @@
 .nf-entrada .nf-print { flex: 1 1 380px; min-width: 0; }
 .nf-entrada .nf-forn { flex: 0 1 auto; }
 .nf-print.sobre { border-radius: var(--raio-2); outline: 2px solid var(--verde); outline-offset: -2px; }
-.nf-solta { display: flex; align-items: center; gap: var(--esp-3); width: 100%; min-height: 60px; padding: var(--esp-2) var(--esp-4); text-align: left; border-radius: var(--raio-2); border: 1.5px dashed var(--verde); background: var(--verde-suave); color: var(--texto2);
+.nf-solta { display: flex; align-items: center; gap: var(--esp-3); width: 100%; min-height: 44px; padding: var(--esp-1) var(--esp-3); text-align: left; line-height: 1.35; border-radius: var(--raio-2); border: 1.5px dashed var(--verde); background: var(--verde-suave); color: var(--texto2);
   transition: background var(--mov-rapido); }
 .nf-solta:hover, .nf-print.sobre .nf-solta { background: color-mix(in srgb, var(--verde) 20%, transparent); }
 .nf-solta > .ico { flex: none; color: var(--verde-texto); }
@@ -36,7 +36,7 @@
 .nf-solta small { font-size: var(--tx-1); }
 .nf-atalho { display: inline-flex; align-items: center; gap: var(--esp-1); margin-left: var(--esp-1); font-size: var(--tx-1); font-weight: 400; color: var(--texto2); }
 .nf-atalho kbd { padding: 1px 6px; border-radius: 6px; border: 1px solid var(--linha); background: var(--vidro-forte); font: 600 var(--tx-1)/1.5 inherit; font-family: inherit; }   /* 6 = canto de uma tecla */
-.nf-lido { display: flex; align-items: center; gap: var(--esp-3); min-height: 60px; padding: var(--esp-2) var(--esp-2) var(--esp-2) var(--esp-2); border-radius: var(--raio-2); background: var(--vidro-forte); border: 1px solid var(--vidro-borda); }
+.nf-lido { display: flex; align-items: center; gap: var(--esp-3); min-height: 48px; padding: var(--esp-1) var(--esp-2); border-radius: var(--raio-2); background: var(--vidro-forte); border: 1px solid var(--vidro-borda); }
 .nf-miniatura { width: 64px; height: 44px; flex: none; border-radius: var(--raio-1); overflow: hidden; border: 1px solid var(--linha); background: #fff; cursor: zoom-in; }
 .nf-miniatura img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
 .nf-lido-texto { flex: 1; min-width: 0; display: grid; gap: 2px; }
@@ -47,14 +47,15 @@
 .nf-exemplo { margin: var(--esp-1) 0 0; padding-left: var(--esp-1); font-size: var(--tx-1); color: var(--apagado); }
 
 /* ===== pontos para olhar ===== */
-.nf-quadro.nf-olhar { display: grid; gap: var(--esp-2); padding: var(--esp-3) var(--esp-4); }
+.nf-quadro.nf-olhar { display: grid; gap: var(--esp-1); padding: var(--esp-2) var(--esp-3); }
+.nf-olhar .nf-lista { gap: var(--esp-1); }
 .nf-olhar-cab { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 var(--esp-3); }
 
 /* ===== os dados da nota: duas colunas, o que ele pediu e o que vai ===== */
 .nf-quadro.nf-da-nota { padding: 0; overflow: clip; transition: border-color var(--mov-normal), box-shadow var(--mov-normal); }
 .nf-da-nota.conferida { border-color: var(--verde); box-shadow: inset 0 0 0 1px var(--verde); }
-.nf-da-nota > .nf-titulo { padding: var(--esp-3) var(--esp-4); }
-.nf-notas { display: grid; gap: var(--esp-3); padding: var(--esp-3) var(--esp-4); }
+.nf-da-nota > .nf-titulo { padding: var(--esp-2) var(--esp-3); }
+.nf-notas { display: grid; gap: var(--esp-2); padding: var(--esp-1) var(--esp-3); }
 .nf-notas-topo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--esp-1) var(--esp-3); min-height: 34px; }
 .nf-notas-acoes { display: flex; flex-wrap: wrap; gap: var(--esp-1); margin-left: auto; margin-right: calc(var(--esp-2) * -1); }
 .nf-notas-abas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--esp-2); }
@@ -67,34 +68,40 @@
 .nf-nota-aba[aria-current="step"] { background: var(--sel-fundo); color: var(--sel-texto); border-color: transparent; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .45); }
 .nf-nota-aba[aria-current="step"] small { color: inherit; opacity: .75; }
 
-.nf-secs-cab, .nf-sec { display: grid; grid-template-columns: 248px minmax(0, 1fr); border-top: 1px solid var(--linha); }
-.nf-sec.sozinha { grid-template-columns: minmax(0, 1fr); }
-.nf-secs-cab { margin: 0; font-size: var(--tx-1); font-weight: 600; color: var(--texto2); }
-.nf-secs-cab span { padding: var(--esp-2) var(--esp-4); }
-.nf-secs-cab span:last-child { padding-inline: var(--esp-5); }
-.nf-secs-cab span:first-child, .nf-sec-pediu { background: color-mix(in srgb, var(--cinza) 45%, transparent); }   /* o que é dele fica num tom à parte; o que vai na nota, no claro */
-.nf-sec-pediu { min-width: 0; padding: var(--esp-4); display: grid; gap: var(--esp-3); align-content: start; }
-.nf-sec-pediu p { margin: 0; font-size: var(--tx-1); color: var(--apagado); }
-.nf-sec-vai { min-width: 0; padding: var(--esp-4) var(--esp-5) var(--esp-5); }
-.nf-sec.sozinha .nf-sec-vai { padding-inline: var(--esp-4); }   /* sem a coluna do hóspede, os campos alinham com o título do quadro */
-.nf-sec-vai h4 { margin: 0 0 var(--esp-3); font-size: var(--tx-4); font-weight: 600; letter-spacing: -.01em; }
-.nf-sec-vai fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.nf-secs-cab, .nf-lados { display: grid; grid-template-columns: 248px minmax(0, 1fr); border-top: 1px solid var(--linha); }
+.nf-lados.sozinha { grid-template-columns: minmax(0, 1fr); }
+.nf-form { min-width: 0; }
+.nf-sec { min-width: 0; border-top: 1px solid var(--linha); }
+.nf-form > .nf-sec:first-child { border-top: 0; }
+.nf-secs-cab { margin: 0; font-size: var(--tx-2); font-weight: 600; color: var(--texto2); }
+.nf-secs-cab span { padding: var(--esp-1) var(--esp-3); }
+.nf-secs-cab span:last-child { padding-inline: var(--esp-4); }
+.nf-secs-cab span:first-child, .nf-hosp { background: color-mix(in srgb, var(--cinza) 45%, transparent); }   /* o que é dele fica num tom à parte; o que vai na nota, no claro */
+.nf-hosp { align-self: start; min-width: 0; border-bottom: 1px solid var(--linha); border-bottom-right-radius: var(--raio-1); }   /* a faixa acaba onde acaba o que ele informou */
+.nf-hosp-parte { min-width: 0; padding: var(--esp-2) var(--esp-3); display: grid; gap: var(--esp-2); align-content: start; }
+.nf-hosp-parte + .nf-hosp-parte { position: relative; }
+.nf-hosp-parte + .nf-hosp-parte::before { content: ""; position: absolute; top: 0; left: var(--esp-3); right: var(--esp-3); border-top: 1px solid var(--linha); }   /* risco por dentro: a faixa é uma coisa só, não precisa bater com as linhas do outro lado */
+.nf-hosp-parte p { margin: 0; font-size: var(--tx-2); color: var(--apagado); }
+.nf-sec-vai { min-width: 0; padding: var(--esp-2) var(--esp-4) var(--esp-3); }
+.nf-sec.sozinha .nf-sec-vai, .nf-lados.sozinha .nf-sec-vai { padding-inline: var(--esp-3); }   /* sem a coluna do hóspede, os campos alinham com o título do quadro */
+.nf-sec-vai h4 { margin: 0 0 var(--esp-2); font-size: var(--tx-3); font-weight: 600; }
+.nf-sec-vai fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-2); min-width: 0; margin: 0; padding: 0; border: 0; }
 
 .nf-pediu { display: grid; gap: var(--esp-2); margin: 0; }
 .nf-pediu > div { min-width: 0; }
-.nf-pediu dt { font-size: var(--tx-1); line-height: 1.4; color: var(--apagado); }
-.nf-pediu dd { margin: 0; font-weight: 600; line-height: 1.35; text-transform: uppercase; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.nf-pediu dt { font-size: var(--tx-2); line-height: 1.25; color: var(--apagado); }
+.nf-pediu dd { margin: 0; font-size: var(--tx-4); font-weight: 600; line-height: 1.3; text-transform: uppercase; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .nf-pediu .como-esta dd { text-transform: none; }
 .nf-pediu .nf-copiar { width: calc(100% + 12px); max-width: none; justify-content: space-between; font-weight: inherit; text-transform: inherit; }   /* a linha inteira copia (Fitts) e os ícones ficam na mesma coluna */
-.nf-titular { display: grid; gap: var(--esp-2); padding-top: var(--esp-3); border-top: 1px solid var(--linha); }
-.nf-titular h4 { margin: 0; font-size: var(--tx-2); font-weight: 600; }
+.nf-titular { display: grid; gap: var(--esp-1); padding-top: var(--esp-2); border-top: 1px solid var(--linha); }
+.nf-titular h4 { margin: 0; font-size: var(--tx-3); font-weight: 600; }
 
 /* ===== campos ===== */
-.nf-campos { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--esp-3); }
+.nf-campos { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--esp-2); align-items: start; }
 .nf-campos > * { min-width: 0; }
 .nf-c3 { grid-column: span 3; } .nf-c4 { grid-column: span 4; } .nf-c5 { grid-column: span 5; } .nf-c6 { grid-column: span 6; } .nf-c8 { grid-column: span 8; } .nf-c12 { grid-column: span 12; }
-.nf .campo-rot { margin: 0 0 var(--esp-1); }
-.nf .campo { height: 40px; font-variant-numeric: tabular-nums; background: var(--vidro-forte); }
+.nf .campo-rot { margin: 0 0 2px; line-height: 1.3; }
+.nf .campo { height: 36px; font-variant-numeric: tabular-nums; background: var(--vidro-forte); }
 .nf .campo[readonly] { color: var(--texto2); border-style: dashed; }
 .nf .campo[aria-invalid="true"] { border-color: var(--vermelho); }
 .nf fieldset:disabled { opacity: .6; }
@@ -102,20 +109,27 @@
 .nf-selo.ok { color: var(--verde-texto); font-weight: 600; }
 .nf-selo.ruim { color: var(--vermelho-texto); font-weight: 600; }
 .nf-campos .nf-dica { margin-top: var(--esp-1); font-size: var(--tx-1); }
-.nf-endereco { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-2); padding-top: var(--esp-2); }
+/* o dia da semana e o "CPF confere" dividem a linha com o nome do campo; se não couber, o selo desce sozinho */
+.nf-campos > div:has(> .campo-rot) { display: flex; flex-wrap: wrap; align-items: flex-end; align-content: flex-start; column-gap: var(--esp-1); }
+.nf-campos > div:has(> .campo-rot) > * { order: 2; flex: 1 1 100%; min-width: 0; }
+.nf-campos > div > .campo-rot:first-child { order: 0; flex: 0 0 auto; }
+.nf-campos > div > .nf-selo:not(.ruim) { order: 1; flex: 0 0 auto; margin: 0 0 2px auto; line-height: 1.3; }
+.nf-campos > div:has(> #nf-diarias) { position: relative; }
+.nf-campos #nf-diarias ~ .nf-selo { position: absolute; right: var(--esp-2); bottom: 0; height: 36px; pointer-events: none; }   /* "pelas datas" vai dentro do campo */
+.nf-endereco { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-1); }
 .nf-endereco .nf-dica { margin: 0; }
 .nf-endereco-titulo { margin: 0; font-size: var(--tx-2); font-weight: 600; }
 .nf-endereco-titulo.falta { color: var(--ambar-texto); }
 
 /* o que entra na nota: marcar, e o valor do lado */
 .nf-itens { display: grid; }
-.nf-item { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: var(--esp-3); align-items: center; padding: var(--esp-2) 0; border-top: 1px solid var(--linha); }
+.nf-item { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: var(--esp-3); align-items: center; padding: var(--esp-1) 0; border-top: 1px solid var(--linha); }
 .nf-item:first-child { border-top: 0; padding-top: 0; }
 .nf-item small { display: block; margin-left: 34px; font-size: var(--tx-2); color: var(--apagado); font-variant-numeric: tabular-nums; }   /* 34 = a caixinha e a folga dela: o detalhe alinha com o nome */
 .nf-item small.ruim { color: var(--vermelho-texto); }
 .nf-item.fora b { color: var(--texto2); font-weight: 400; }
 .nf-item.fora .campo:not(:focus) { background: transparent; }
-.nf-marca { display: flex; align-items: center; gap: var(--esp-3); min-height: 32px; cursor: pointer; }
+.nf-marca { display: flex; align-items: center; gap: var(--esp-3); min-height: 28px; cursor: pointer; }
 .nf-marca input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .nf-marca > span { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 7px; border: 1.5px solid var(--apagado); color: transparent; transition: background var(--mov-rapido), border-color var(--mov-rapido); }   /* 7 = canto de uma caixinha de 22 */
 .nf-marca input:checked + span { background: var(--verde-esc); border-color: var(--verde-esc); color: #fff; }
@@ -124,10 +138,14 @@
 .nf-dinheiro { position: relative; display: block; }
 .nf-dinheiro > span { position: absolute; left: var(--esp-3); top: 50%; transform: translateY(-50%); font-size: var(--tx-2); color: var(--apagado); pointer-events: none; }
 .nf-dinheiro .campo { padding-left: var(--esp-6); text-align: right; font-weight: 600; }
-.nf-botoes.nf-outros { margin-left: calc(var(--esp-3) * -1); gap: var(--esp-1); }
-.nf-descricao { display: block; width: 100%; resize: none; overflow: hidden; padding: var(--esp-3); border-radius: 12px; border: 1px solid var(--linha); background: var(--vidro-forte); color: var(--texto); font: inherit; font-size: var(--tx-3); line-height: 1.55; font-variant-numeric: tabular-nums; }   /* 12 = o canto dos campos do Painel */
+.nf-botoes.nf-outros { margin-left: calc(var(--esp-2) * -1); gap: var(--esp-1); }
+.nf .nf-outros .botao { padding-inline: var(--esp-2); }   /* os três numa linha só */
+.nf-descricao { display: block; width: 100%; resize: none; overflow: hidden; padding: var(--esp-2) var(--esp-3); border-radius: 12px; border: 1px solid var(--linha); background: var(--vidro-forte); color: var(--texto); font: inherit; font-size: var(--tx-3); line-height: 1.45; font-variant-numeric: tabular-nums; }   /* 12 = o canto dos campos do Painel */
 .nf-descricao:focus { outline: 2px solid var(--verde); outline-offset: 1px; }
-.nf-escrever .nf-botoes { margin-top: var(--esp-2); }
+.nf-sec-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--esp-3); margin-bottom: var(--esp-1); }
+.nf-sec-vai .nf-sec-cab h4 { margin: 0 auto 0 0; }
+.nf-sec-cab p { margin: 0; font-size: var(--tx-2); color: var(--apagado); }
+.nf-sec-cab p.pediu { flex: 1 1 100%; order: 1; color: var(--texto2); }   /* o pedido dele, inteiro, logo acima do texto */
 
 /* senha do certificado de um hotel que não abriu */
 .nf-senha { display: grid; gap: var(--esp-2); padding: var(--esp-3) var(--esp-4) var(--esp-4); border-radius: var(--raio-2); background: var(--ambar-suave); border: 1px solid var(--ambar-texto); }
@@ -188,16 +206,26 @@
 
 /* ===== mais estreito ===== */
 @container nf-dados (max-width: 779px) {
-  .nf-secs-cab, .nf-sec:not(.sozinha) { grid-template-columns: 232px minmax(0, 1fr); }
+  .nf-secs-cab, .nf-lados:not(.sozinha) { grid-template-columns: 232px minmax(0, 1fr); }
+  .nf-botoes.nf-outros { gap: 0; }
+  .nf .nf-outros .botao { padding-inline: var(--esp-1); }
 }
-@container nf-dados (max-width: 719px) {   /* datas e números de dois em dois: a data inteira tem de caber no campo */
-  .nf-c3, .nf-c4, .nf-c5 { grid-column: span 6; }
-}
-@container nf-dados (max-width: 599px) {   /* sem lugar para as duas colunas: o que ele pediu vai em cima do campo, na mesma parte */
+@container nf-dados (max-width: 719px) {   /* sem lugar para as duas colunas: o que ele pediu vai em cima de cada parte */
   .nf-secs-cab { display: none; }
-  .nf-sec:not(.sozinha) { grid-template-columns: minmax(0, 1fr); }
-  .nf-sec-pediu .nf-pediu { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--esp-2) var(--esp-4); }
-  .nf-sec-vai { padding: var(--esp-4); }
+  .nf-lados:not(.sozinha) { grid-template-columns: minmax(0, 1fr); }
+  .nf-hosp, .nf-form { display: contents; }
+  .nf-hosp-parte { background: color-mix(in srgb, var(--cinza) 45%, transparent); border-top: 1px solid var(--linha); }
+  .nf-hosp-parte + .nf-hosp-parte::before { content: none; }
+  .nf-form > .nf-sec:first-child { border-top: 1px solid var(--linha); }
+  .de-quem { order: 1; } .nf-form > .nf-sec:nth-child(1) { order: 2; }
+  .de-estadia { order: 3; } .nf-form > .nf-sec:nth-child(2) { order: 4; }
+  .de-itens { order: 5; } .nf-form > .nf-sec:nth-child(3) { order: 6; }
+  .nf-hosp-parte .nf-pediu { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--esp-2) var(--esp-4); }
+  .nf-hosp-parte .nf-pediu .como-esta { grid-column: 1 / -1; }   /* e-mail e datas inteiros numa linha */
+  .nf-sec-vai { padding: var(--esp-2) var(--esp-3) var(--esp-3); }
+}
+@container nf-dados (max-width: 559px) {   /* datas e números de dois em dois: a data inteira tem de caber no campo */
+  .nf-c3, .nf-c4, .nf-c5 { grid-column: span 6; }
 }
 @container nf-dados (max-width: 479px) {
   .nf-c4, .nf-c5, .nf-c6, .nf-c8 { grid-column: span 12; }
@@ -226,8 +254,9 @@
   .nf-lido-texto > span:not(.nf-barra) { display: none; }
   .nf .campo { height: 44px; font-size: var(--tx-4); }   /* 16 px: o celular não dá zoom ao tocar no campo */
   .nf-secs-cab { display: none; }   /* com a letra de 16, o CNPJ não cabe em duas colunas: aqui é sempre uma embaixo da outra */
-  .nf-sec:not(.sozinha) { grid-template-columns: minmax(0, 1fr); }
-  .nf-sec-pediu .nf-pediu { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--esp-2) var(--esp-4); }
+  .nf-lados:not(.sozinha) { grid-template-columns: minmax(0, 1fr); }
+  .nf-hosp-parte .nf-pediu { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--esp-2) var(--esp-4); }
+  .nf-hosp-parte .nf-pediu .como-esta { grid-column: 1 / -1; }   /* e-mail e datas inteiros numa linha */
   .nf-sec-vai { padding: var(--esp-4); }
   .nf-marca { min-height: 44px; }
   .nf-atalho { display: none; }   /* sem teclado */
@@ -241,3 +270,24 @@
   .nf-inicio .nf-solta { padding: var(--esp-6) var(--esp-4); }
 }
 @media (max-width: 389px) { .nf-acao-botoes .botao > .ico { display: none; } }   /* celular estreito: os dois botões se leem com folga sem o desenho */
+
+/* janela do app num monitor de 1080p (≈1480×770): menos folga em volta, mais nota à vista */
+@media (min-width: 761px) and (max-height: 860px) {
+  .nf-tela { gap: var(--esp-3); }
+  .nf-acao { padding-block: var(--esp-2); }
+}
+
+/* o botão universal */
+.nf-conferidas { display: flex; align-items: center; gap: var(--esp-3); }
+.nf-conferidas small { font-size: var(--tx-1); color: var(--apagado); text-align: right; }
+.nf-cab-pedido .nf-conferidas { margin-left: auto; }
+.nf-cab-pedido .nf-conferidas .botao { height: 46px; }
+@media (max-width: 760px) {
+  .nf-cab-pedido > .botao { order: 0; }
+  .nf-cab-pedido .nf-conferidas { order: 1; flex: 1 1 0; justify-content: flex-end; margin-left: 0; }
+  .nf-cab-pedido .nf-cab-quem { order: 2; flex-basis: 100%; }
+  .nf-cab-pedido .nf-cab-emite { order: 3; }
+  .nf-acao-botoes:has(> :nth-child(3)) { flex-wrap: wrap; }
+  .nf-acao-botoes > :nth-child(3) { flex: 1 1 100%; }
+  .nf-campos #nf-diarias ~ .nf-selo { height: 44px; }
+}
