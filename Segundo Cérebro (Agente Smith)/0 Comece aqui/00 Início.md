@@ -1,7 +1,7 @@
 ---
 tipo: guia
 pasta: "0 Comece aqui"
-atualizado: 2026-10-21
+atualizado: 2026-12-24
 tags: [cerebro/inicio]
 ---
 # Segundo Cérebro — Projeto Notas Fiscais
@@ -18,7 +18,10 @@ tags: [cerebro/inicio]
 5. Ao terminar: [[Como entregar]] e atualizar o cofre ([[Como usar este cérebro]]).
 6. Emissão de NFS-e (projeto separado): documentos dele em [[00 Início (NFS-e)]].
 
-## Onde paramos (23/12/2026)
+## Onde paramos (24/12/2026)
+- **24/12, PC de casa:** o desenho aprovado da conferência e o "Emitir conferidas" em toda a aba estão na `Home` e no GitHub, para continuar no PC da empresa (`git fetch`, mudar para a `Home`, `git pull`). Não está na `main`. Falta conferir com pedidos reais. Ver [[2026-12-24]].
+
+## Antes (23/12/2026)
 - **23/12, PC de casa:** `Home` atualizada com tudo o que o João fez na empresa em 22/12. Os colegas estão emitindo notas pelo Painel: o trabalho de casa fica na `Home` e vai para a `main` **só no fim do dia, uma vez**. Passos em [[Como entregar]]. Ver [[2026-12-23]].
 
 ## Antes (22/12/2026)

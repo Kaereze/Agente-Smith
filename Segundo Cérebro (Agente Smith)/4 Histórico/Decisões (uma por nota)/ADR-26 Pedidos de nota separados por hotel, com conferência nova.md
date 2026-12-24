@@ -21,5 +21,9 @@ tags: [cerebro/historico, decisao, nfse]
 - Ele chega às 7h, cansado, e precisa saber em segundos o que falta em cada hotel. Os dados do hotel ficam ali para não procurar em outro lugar.
 - Leis usadas ([[ADR-13 Design do Painel justificado pelas Leis da UX e por Nielsen]]): proximidade (um quadro por hotel), Jakob (a ordem e a coluna da Caixa de entrada), Hick (filtros que só oferecem o que existe), Nielsen (reconhecer em vez de lembrar; situação sempre escrita), Fitts (Conferir e Emitir grandes e no mesmo lugar), Murphy (trava de clique duplo e Desfazer).
 
+## O que mudou em 23 e 24/12
+- "Emitir conferidas" leva as conferidas de **todos os hotéis**, qualquer que seja o filtro (João, 23/12), e aparece em toda a aba.
+- A conferência ficou mais apertada, sem tirar informação: a versão condensada, sem rolar, foi recusada. Ver [[2026-12-24]].
+
 ## O que não mudou
 - Quem confere e quem emite é o João. O valor vem do print ou digitado, nunca do formulário ([[ADR-22 Pendentes do formulário do Cecomtur na aba Notas fiscais]]).

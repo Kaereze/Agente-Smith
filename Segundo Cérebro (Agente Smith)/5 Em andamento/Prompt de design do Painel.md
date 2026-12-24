@@ -2,7 +2,7 @@
 tipo: plano
 pasta: "5 Em andamento"
 pai: "[[00 Início]]"
-atualizado: 2026-12-23
+atualizado: 2026-12-24
 tags: [cerebro/andamento]
 ---
 # Prompt de design do Painel Fiscal
@@ -30,7 +30,7 @@ Subir a nota de design da auditoria (hoje 8,5; nota geral 7,5). A régua: **um a
 
 **Nunca:** tocar em Emitir, mudar o que a emissão envia, tirar a janela de confirmação, ou usar dado real em foto, artifact ou ferramenta de fora. Dúvida que envolva emissão, Outlook ou planilha: pare e pergunte.
 
-## Etapa 1: conferência com menos espaço (prioridade)
+## Etapa 1: conferência com menos espaço (feita na `Home` em 24/12)
 Hoje, na janela do app, aparece só um terço da tela de conferência (469 de 1412 px, na demonstração) e há muito espaço entre as coisas.
 
 **Decidido pelo João (23/12):** pode rolar. Apertar só o espaçamento, **sem tirar informação**: a versão condensada, sem rolar, foi recusada ("acaba deixando passar algo muito importante").
@@ -41,14 +41,14 @@ Hoje, na janela do app, aparece só um terço da tela de conferência (469 de 14
 
 **Pronto quando** a tela rola bem menos que hoje e tudo o que aparece hoje continua aparecendo.
 
-## Etapa 2: "Emitir conferidas (N)" em toda a aba Notas fiscais
+## Etapa 2: "Emitir conferidas (N)" em toda a aba Notas fiscais (feita na `Home` em 24/12)
 Hoje só existe no topo de Pendentes. Colocar também na conferência, no Histórico e no Enviar, no mesmo lugar e com a mesma cara.
 - Não confundir com o botão de emitir a nota aberta: o texto diz exatamente o que sai.
 - Abre a mesma janela de hoje (lista, total, um clique). Nada sai sem ela.
 - Quando estiver apagado, o motivo aparece escrito (hoje só passando o mouse).
 - **Decidido pelo João (23/12):** entram todas as conferidas, de todos os hotéis, agrupadas por hotel. Hoje o botão segue o hotel, o agente e a região filtrados.
 
-## Etapa 3: conferiu, segue para a próxima
+## Etapa 3: conferiu, segue para a próxima (feita na `Home` em 24/12)
 A nota já continua "Conferida" ao voltar e ao recarregar. Vale neste PC, por 3 dias.
 - Depois de Conferir, o botão principal vira "Próxima a conferir (N)".
 - Mostrar o caminho: 1 Conferir, 2 Emitir, 3 Enviar, com a quantidade de cada um.

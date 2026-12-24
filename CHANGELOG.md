@@ -11,6 +11,14 @@ O que mudou em cada entrega do robô Solicitações NF e do Painel Fiscal, da ma
 
 ## [Não publicado]
 
+### Adicionado
+- Notas fiscais: "Emitir conferidas (N)" aparece em toda a aba (Pendentes, conferência, Histórico e Enviar), leva as conferidas de **todos os hotéis** e agrupa por hotel na revisão. Apagado, o motivo aparece escrito. Nada sai sem o clique dentro da revisão. A nota aberta que saiu (ou pode ter saído) por ele fica travada, também no Ctrl + Enter.
+- Notas fiscais: depois de Conferir, "Próxima a conferir (N)" abre o pedido seguinte; no fim, "Voltar aos pendentes".
+- Notas fiscais, Pendentes: o caminho da nota no alto (1 Conferir, 2 Emitir, 3 Enviar), com a quantidade de cada passo.
+
+### Mudou
+- Notas fiscais, conferência: menos espaço, sem tirar informação. "O hóspede pediu" é uma faixa do tamanho do que ele informou, com letra maior; "Hóspede da reserva" só quando é outra pessoa; check-in, check-out e noites numa linha; a descrição vem embaixo, na largura toda, com o que o hóspede pediu em cima do texto.
+
 ### Corrigido
 - **Servidor central caía em ciclo** (22/12, 12 quedas entre 11:27 e 12:30): a leitura das abas grandes acontecia com o banco trancado; com o notebook sem memória, mais de 100 pedidos se acumulavam e o vigia encerrava tudo. Agora a leitura tem conexão própria e não espera quem grava, só 3 leituras grandes correm ao mesmo tempo, pedido de PC que já desistiu é descartado e a resposta sai sem decodificar linha por linha (de 6,0 s para 1,6 s de processador para ler o banco inteiro). O formato das respostas é o mesmo: os PCs não precisam atualizar por causa disto.
 - **Inserir no topo do registro de envios regravava a aba inteira** (35 mil linhas, 2 a 3 s com o banco trancado por linha nova): era a segunda causa das quedas, vista só depois da primeira correção. Agora mexe apenas no cabeçalho (0,01 s). Conferido com 12 mil operações iguais no programa antigo e no novo. O servidor também passa a aceitar rajadas de conexões (antes recusava a partir da sexta). Para voltar a uma versão de antes disto, rodar `Armazem.normalizar()` no banco primeiro.
