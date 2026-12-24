@@ -80,6 +80,7 @@ def abrir(navegador, painel_demo):  # noqa: F811  (as peças importadas acima)
     for ctx, pg in abertas:
         assert not pg.erros, pg.erros
         assert pg.emitidas == []
+        pg.unroute_all(behavior="ignoreErrors")   # uma resposta simulada no meio do caminho estourava no teste seguinte
         ctx.close()
 
 

@@ -57,6 +57,7 @@ def notas(navegador, painel_demo):  # noqa: F811  (as peças importadas acima)
     pg.wait_for_selector(".nf-pend", timeout=15000)
     yield pg
     assert not pg.erros, pg.erros
+    pg.unroute_all(behavior="ignoreErrors")   # uma resposta simulada no meio do caminho estourava no teste seguinte
     ctx.close()
 
 
